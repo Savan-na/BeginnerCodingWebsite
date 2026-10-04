@@ -52,3 +52,7 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Reproducible browser assets copied/bundled from pinned dependencies
+/public/vendor/
+/public/workers/

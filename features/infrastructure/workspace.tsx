@@ -1,0 +1,59 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { PythonEditor } from "../code-editor/python-editor";
+import { PythonWorkerClient, initialRuntimeState } from "../runtime/worker-client";
+import { parsePython } from "../../lib/parser/python-parser";
+import type { CodeAnalysis } from "../../lib/contracts/analysis";
+import type { ExecutionMode } from "../../lib/contracts/runtime";
+
+const STARTER = 'message = "Python is ready"\nprint(message)\n';
+export function InfrastructureWorkspace() {
+  const [source, setSource] = useState(STARTER);
+  const [runtime, setRuntime] = useState(initialRuntimeState);
+  const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
+  const [parseStatus, setParseStatus] = useState("Parser loading…");
+  const client = useRef<PythonWorkerClient | null>(null);
+  useEffect(() => {
+    client.current = new PythonWorkerClient(setRuntime);
+    return () => { client.current?.dispose(); client.current = null; };
+  }, []);
+  useEffect(() => {
+    let stale = false;
+    const timer = setTimeout(() => {
+      void parsePython(source).then((result) => {
+        if (stale) return;
+        setAnalysis(result);
+        setParseStatus(result.syntaxState === "parseable" ? "Python syntax tree available" : result.syntaxState === "empty" ? "Empty source" : "Partial syntax tree available · inspect diagnostics");
+      }).catch(() => { if (!stale) { setAnalysis(null); setParseStatus("Parser unavailable or source too large. Reload to retry; Python Run remains available."); } });
+    }, 150);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [source]);
+  const active = runtime.status === "loading" || runtime.status === "running";
+  const run = (mode: ExecutionMode) => client.current?.run(source, mode);
+  return <div className="workspace">
+    <section className="panel" aria-labelledby="source-heading">
+      <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
+      <PythonEditor initialSource={STARTER} onChange={setSource} />
+      <div className="controls">
+        <button className="primary" disabled={active} onClick={() => run("run")}>Run</button>
+        <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>
+        <button disabled={active} onClick={() => run("trace")}>Capture trace</button>
+      </div>
+      <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
+    </section>
+    <section className="panel" aria-labelledby="runtime-heading">
+      <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
+      <p role="status" aria-live="polite">{runtime.message}</p>
+      {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}
+      <h3>Standard output</h3><pre data-testid="stdout">{runtime.result?.stdout || "No output yet."}</pre>
+      <h3>Standard error</h3><pre data-testid="stderr">{runtime.result?.stderr || "No standard-error output."}</pre>
+      {runtime.result?.error && <div role="alert"><h3>{runtime.result.error.type}</h3><pre data-testid="python-error">{runtime.result.error.traceback}</pre></div>}
+      {runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are reserved for the learning workspace.</p></details>}
+    </section>
+    <section className="panel parser-panel" aria-label="Parser inspection">
+      <h2>Python syntax inspection</h2><p role="status" data-testid="parser-status">{parseStatus}</p>
+      {analysis && analysis.source === source && <><p>{analysis.namedNodeCount} named syntax nodes · {analysis.diagnostics.length} diagnostics</p><ul>{analysis.diagnostics.map((item, i) => <li key={i}>Line {item.line}, column {item.column}: {item.message}</li>)}</ul><details><summary>Inspect syntax tree</summary><pre data-testid="syntax-tree">{analysis.rootExpression}</pre></details></>}
+      <p className="note">A syntax tree is structural information. It does not prove that a program works or satisfies a learning objective.</p>
+    </section>
+  </div>;
+}

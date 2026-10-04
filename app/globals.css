@@ -1,0 +1,30 @@
+@import "tailwindcss";
+@source "../features";
+
+:root { color-scheme: light; color: #172e38; background: #f4f6f5; font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; }
+main { max-width: 1400px; margin: auto; padding: 40px 32px; }
+h1 { font-size: 2.4rem; line-height: 1.2; font-weight: 700; margin: 10px 0 16px; }
+h2 { font-size: 1.1rem; font-weight: 700; }
+h3 { font-size: .9rem; font-weight: 700; margin: 20px 0 8px; }
+p { line-height: 1.6; }
+.eyebrow { font-size: .8rem; font-weight: 700; color: #386156; letter-spacing: .08em; text-transform: uppercase; }
+.intro { max-width: 780px; color: #4a626b; }
+.orientation { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 20px 24px; background: #e8f0ed; border: 1px solid #cbdad4; border-radius: 12px; }
+.orientation strong, .orientation span { display: block; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+.panel { background: white; border: 1px solid #d4deda; border-radius: 12px; padding: 20px; min-width: 0; }
+.panel-heading { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.panel-heading span, .component-status, .note { font-size: .85rem; color: #4b626b; }
+.component-status { margin-bottom: 8px; }
+.editor-host { height: 320px; border: 1px solid #d4deda; }
+.source-orientation { background: #e8f0ed55; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+button { border: 1px solid #758c88; border-radius: 7px; padding: 9px 18px; font-weight: 700; cursor: pointer; background: #fff; }
+button.primary { background: #225b4e; color: #fff; border-color: #225b4e; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, summary:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
+pre { background: #f3f6f5; padding: 12px; border-radius: 6px; font: .85rem/1.5 Consolas, monospace; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; }
+summary { cursor: pointer; margin-top: 12px; }
+.parser-panel { grid-column: 1 / -1; }
+@media (max-width: 850px) { main { padding: 24px 16px; } .workspace, .orientation { grid-template-columns: 1fr; } }
