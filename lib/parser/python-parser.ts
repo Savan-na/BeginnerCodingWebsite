@@ -1,5 +1,7 @@
 import type { Parser, Node } from "web-tree-sitter";
 import type { CodeAnalysis, ParseDiagnostic } from "../contracts/analysis";
+import { snapshotSyntax } from "./syntax-snapshot";
+import type { SyntaxSnapshot } from "../contracts/semantic";
 let parserPromise: Promise<Parser> | undefined;
 
 async function initialise(): Promise<Parser> {
@@ -10,6 +12,15 @@ async function initialise(): Promise<Parser> {
   const parser = new binding.Parser();
   parser.setLanguage(language);
   return parser;
+}
+
+export async function parsePythonStructure(source: string): Promise<SyntaxSnapshot> {
+  if (new TextEncoder().encode(source).length > 50 * 1024) throw new Error("Source exceeds the parser's 50 KiB limit.");
+  parserPromise ??= initialise().catch((error: unknown) => { parserPromise = undefined; throw error; });
+  const parser = await parserPromise;
+  const tree = parser.parse(source);
+  if (!tree) throw new Error("Parser returned no syntax tree.");
+  try { return snapshotSyntax(source, tree.rootNode); } finally { tree.delete(); }
 }
 
 export async function parsePython(source: string): Promise<CodeAnalysis> {

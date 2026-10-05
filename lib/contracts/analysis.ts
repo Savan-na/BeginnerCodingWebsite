@@ -10,12 +10,7 @@ export interface CodeAnalysis {
 }
 // Analysis is syntax evidence only. Phase 2 recognisers must not infer success
 // from parseability or exact source equality.
-export interface SemanticAnalysis {
-  source: string;
-  recognisedStepIds: string[];
-  recognisedConceptObjectiveIds: string[];
-  confidence: "high" | "medium" | "low";
-}
+export type { SemanticRecognition as SemanticAnalysis } from "./semantic";
 export interface AtomicEditPlan {
   sourceBefore: string;
   stepId: string;

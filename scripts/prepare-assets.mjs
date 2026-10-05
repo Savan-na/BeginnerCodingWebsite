@@ -19,6 +19,7 @@ for (const name of await readdir(resolve(root, "node_modules/pyodide"))) {
 }
 await copy("node_modules/monaco-editor/LICENSE", "public/vendor/monaco/LICENSE");
 await Promise.all([
+  build({ entryPoints: ["lib/step-engine/browser.ts"], outfile: "public/vendor/analysis/semantic.js", bundle: true, format: "esm", platform: "browser", target: "es2022" }),
   build({ entryPoints: ["features/code-editor/monaco-entry.ts"], outfile: "public/vendor/monaco/editor.js", bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, loader: { ".ttf": "file" } }),
   build({ entryPoints: ["node_modules/monaco-editor/esm/vs/editor/editor.worker.js"], outfile: "public/vendor/monaco/editor.worker.js", bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true }),
   build({ entryPoints: ["workers/python.worker.ts"], outfile: "public/workers/python.worker.js", bundle: true, format: "esm", platform: "browser", target: "es2022", loader: { ".py": "text" } }),
