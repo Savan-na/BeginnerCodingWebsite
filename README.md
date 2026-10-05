@@ -2,7 +2,7 @@
 
 Beginner Python learning platform: verified Phase 1 foundation, Unit 1 authored reasoning workspace, and Unit 2 deterministic semantic recognition.
 
-Read the complete [canonical product specification](Product_Specification_v1.0.md), [repository instructions](AGENTS.md), and [approved V0.1 policy](docs/decisions/0001-v01-implementation-policy.md) before product or architectural work. Subsequent product-owner approvals authorised [Unit 1](docs/phase-2-unit-1-review.md) and then [Unit 2](docs/phase-2-unit-2-review.md). The [implementation plan](V0.1_IMPLEMENTATION_PLAN.md) describes later work; automatic Next Step and Unit 3 still require approval.
+Read the complete [canonical product specification](Product_Specification_v1.0.md), [repository instructions](AGENTS.md), and [approved V0.1 policy](docs/decisions/0001-v01-implementation-policy.md) before product or architectural work. Subsequent product-owner approvals authorised [Unit 1](docs/phase-2-unit-1-review.md), [Unit 2](docs/phase-2-unit-2-review.md), and [Unit 3 read-only selection](docs/phase-2-unit-3-review.md). The [implementation plan](V0.1_IMPLEMENTATION_PLAN.md) describes later work; edit planning and automatic Next Step edits remain unapproved.
 
 ## Run locally
 
@@ -31,8 +31,10 @@ npm run test:e2e
 
 Playwright starts the **production build** on `127.0.0.1:3100`; that port must be free. It shuts down its server after the suite. On Linux CI, install browser system dependencies with `npx playwright install --with-deps chromium`. Failure traces and the HTML report are generated in ignored test-output directories.
 
-Content validation checks one authored problem, its two assessment expectation fixtures, and the synthetic infrastructure fixture. The authored fixture pair distinguishes correct output from the required stored-result objective; it is not an assessment engine. Hint reveals record category, strength, band and code-revealing status in memory. Next-action selection/editing, completion classification, session pools and persistence remain deferred.
+Content validation checks one authored problem, its two assessment expectation fixtures, and the synthetic infrastructure fixture. The authored fixture pair distinguishes correct output from the required stored-result objective; it is not an assessment engine. Hint reveals record category, strength, band and code-revealing status in memory. Source edit planning/application, completion classification, session pools and persistence remain deferred.
 
 Unit 2 adds pure semantic recognition under `lib/step-engine/`, with real Tree-sitter tests and a browser adapter bundled at `/vendor/analysis/semantic.js`. The adapter is verified directly by browser tests; it does not introduce learner-facing assessment or code edits. It reports completed/incomplete/uncertain/absent actions with source evidence, and treats unsupported forms conservatively. Consumers must reject stale results using `isRecognitionCurrent` before using their ranges. See the Unit 2 review for supported forms and limitations.
+
+Unit 3 adds `selectNextAction` and the browser adapter `/vendor/analysis/next-action.js`. Proposals contain one action/recovery reason, authored Hint metadata, or structural completion; they contain no generated Python or edit ranges. Consumers must check `isProposalCurrent` against the current source/content and latest runtime evidence. These adapters have no learner-facing controls or source-editing capability.
 
 See [Phase 1 architecture](docs/architecture/phase-1.md) for contracts, lifecycle, limits, and scope; see [Phase 1 review](docs/phase-1-review.md) for the verified results and complete file inventory.
