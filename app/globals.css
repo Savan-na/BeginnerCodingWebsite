@@ -52,5 +52,9 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .next-step-panel { border-bottom: 1px solid #d4deda; padding-bottom: 12px; margin-bottom: 12px; }
 .step-explanation, .repair-proposal { border-left: 3px solid #225b4e; padding: 4px 12px; margin: 12px 0; }
 .next-step-code { background: #e0eee8; border-bottom: 2px solid #225b4e; }
+.assessment-results { display: grid; gap: 12px; margin-bottom: 24px; }
+.assessment-results section { border: 1px solid #cbdad4; border-radius: 8px; padding: 12px; }
+.assessment-results h3 { margin-top: 0; }
+.assessment-results section:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }

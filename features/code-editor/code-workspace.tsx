@@ -8,6 +8,10 @@ import { PythonWorkerClient, initialRuntimeState } from "../runtime/worker-clien
 import { parsePython } from "../../lib/parser/python-parser";
 import type { CodeAnalysis } from "../../lib/contracts/analysis";
 import type { ExecutionMode } from "../../lib/contracts/runtime";
+import type { ProblemAssessment } from "../../lib/contracts/assessment";
+import { additionAssessment } from "../../content/variables/add-two-numbers-assessment";
+import { AssessmentSession } from "../assessment/session";
+import { AssessmentResults } from "../assessment/assessment-results";
 
 export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
@@ -15,6 +19,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
   const [parseStatus, setParseStatus] = useState("Parser loading…");
   const client = useRef<PythonWorkerClient | null>(null);
+  const assessmentSession = useRef<AssessmentSession | null>(null);
+  const [assessment, setAssessment] = useState<ProblemAssessment | null>(null);
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
@@ -25,12 +31,20 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
   }, [problem]);
   const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
+    const session = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), setAssessment) : null;
+    assessmentSession.current = session;
+    session?.start();
     client.current = new PythonWorkerClient((next) => {
       const previous = liveRuntime.current.state;
       if (previous.runId !== next.runId || previous.result !== next.result) liveRuntime.current.epoch++;
       liveRuntime.current.state = next; setRuntime(next);
+      session?.runtimeChanged(next);
     });
-    return () => { client.current?.dispose(); client.current = null; };
+    return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; };
+  }, [problem, initialSource]);
+  const sourceChanged = useCallback((next: string) => {
+    setSource(next);
+    assessmentSession.current?.sourceChanged(next);
   }, []);
   useEffect(() => {
     let stale = false;
@@ -44,12 +58,17 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
     return () => { stale = true; clearTimeout(timer); };
   }, [source]);
   const active = runtime.status === "loading" || runtime.status === "running";
-  const run = (mode: ExecutionMode) => client.current?.run(handle?.editor.getModel()?.getValue() ?? source, mode);
+  const run = (mode: ExecutionMode) => {
+    if (!client.current || ["loading", "running"].includes(liveRuntime.current.state.status)) return;
+    const captured = handle?.editor.getModel()?.getValue() ?? source;
+    if (assessmentSession.current && !assessmentSession.current.captureRun(captured)) return;
+    client.current.run(captured, mode);
+  };
   return <div className="workspace">
     <section className="panel" aria-labelledby="source-heading">
       {plan}
       <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
-      <PythonEditor initialSource={initialSource} onChange={setSource} onReady={setHandle} highlight={highlight} />
+      <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} />
       {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} />}
       <div className="controls">
         <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
@@ -61,6 +80,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
     <section className="panel" aria-labelledby="runtime-heading">
       {help}
       {problem && <div ref={setStepContext} data-testid="next-step-context" />}
+      {problem && <AssessmentResults value={assessment} />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
       <p role="status" aria-live="polite">{runtime.message}</p>
       {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}
