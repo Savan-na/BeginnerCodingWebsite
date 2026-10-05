@@ -40,7 +40,7 @@ test("production planner validates one action without applying it to Monaco", as
   expect(rows[2].candidate).toBe("x=5\ny=10\nresult = x + y\n");
   expect(rows[3].candidate).toBe("a=5\nb=10\nresult = a + b\nprint(a+b)\n");
   expect(rows[5].candidate).toBe('result="notes"\nα=5\nβ=10\nresult_2 = α + β\n');
-  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });
 
 test("real grammar constrains repair and preserves unfinished learner source", async ({ page }) => {

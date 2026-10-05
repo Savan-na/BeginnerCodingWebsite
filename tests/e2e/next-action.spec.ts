@@ -54,5 +54,5 @@ test("edits while selecting invalidate the read-only proposal", async ({ page })
     return { current: api.isProposalCurrent(proposal, model.getValue(), problem), source: model.getValue() };
   }, problem);
   expect(result).toEqual({ current: false, source: "a=5\nb=10" });
-  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });

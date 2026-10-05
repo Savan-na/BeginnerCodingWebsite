@@ -1,19 +1,35 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PythonEditor } from "./python-editor";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { PythonEditor, type PythonEditorHandle } from "./python-editor";
+import { NextStepPanel } from "../next-step/next-step-panel";
+import type { ProblemDefinition } from "../../content/schema/problem";
+import type { StepHighlight } from "../../lib/contracts/next-step-flow";
 import { PythonWorkerClient, initialRuntimeState } from "../runtime/worker-client";
 import { parsePython } from "../../lib/parser/python-parser";
 import type { CodeAnalysis } from "../../lib/contracts/analysis";
 import type { ExecutionMode } from "../../lib/contracts/runtime";
 
-export function CodeWorkspace({ initialSource, plan, help }: { initialSource: string; plan?: ReactNode; help?: ReactNode }) {
+export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
   const [parseStatus, setParseStatus] = useState("Parser loading…");
   const client = useRef<PythonWorkerClient | null>(null);
+  const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
+  const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
+  const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
+  const nextContext = useCallback(() => {
+    if (!problem) throw new Error("Problem context unavailable");
+    const { state, epoch } = liveRuntime.current;
+    return { problem, runtimeEpoch: epoch, latestRuntime: state.result ? { problemId: problem.id, contentVersion: problem.version, result: state.result } : undefined };
+  }, [problem]);
+  const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
-    client.current = new PythonWorkerClient(setRuntime);
+    client.current = new PythonWorkerClient((next) => {
+      const previous = liveRuntime.current.state;
+      if (previous.runId !== next.runId || previous.result !== next.result) liveRuntime.current.epoch++;
+      liveRuntime.current.state = next; setRuntime(next);
+    });
     return () => { client.current?.dispose(); client.current = null; };
   }, []);
   useEffect(() => {
@@ -28,21 +44,23 @@ export function CodeWorkspace({ initialSource, plan, help }: { initialSource: st
     return () => { stale = true; clearTimeout(timer); };
   }, [source]);
   const active = runtime.status === "loading" || runtime.status === "running";
-  const run = (mode: ExecutionMode) => client.current?.run(source, mode);
+  const run = (mode: ExecutionMode) => client.current?.run(handle?.editor.getModel()?.getValue() ?? source, mode);
   return <div className="workspace">
     <section className="panel" aria-labelledby="source-heading">
       {plan}
       <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
-      <PythonEditor initialSource={initialSource} onChange={setSource} />
+      <PythonEditor initialSource={initialSource} onChange={setSource} onReady={setHandle} highlight={highlight} />
+      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} />}
       <div className="controls">
-        <button className="primary" disabled={active} onClick={() => run("run")}>Run</button>
+        <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
         <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>
-        <button disabled={active} onClick={() => run("trace")}>Capture trace</button>
+        <button disabled={active || nextBusy} onClick={() => run("trace")}>Capture trace</button>
       </div>
       <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
     </section>
     <section className="panel" aria-labelledby="runtime-heading">
       {help}
+      {problem && <div ref={setStepContext} data-testid="next-step-context" />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
       <p role="status" aria-live="polite">{runtime.message}</p>
       {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}

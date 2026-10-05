@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import { CodeWorkspace } from "../code-editor/code-workspace";
 import { HintPanel } from "../hints/hint-panel";
@@ -8,16 +8,19 @@ import { promptSegments, reverseMappings } from "./mapping";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   const [selection, setSelection] = useState<string[]>([]);
+  const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
   const [hint, setHint] = useState<HintDefinition | null>(null);
   const [evidence, setEvidence] = useState<HintReveal[]>([]);
   const attemptId = useRef<string | null>(null);
   const hintEntry = useRef<HTMLButtonElement>(null);
-  const selected = problem.mappings.filter((mapping) => selection.includes(mapping.id));
+  const related = problem.mappings.filter((mapping) => advancedStep && mapping.stepIds.includes(advancedStep)).map((m) => m.id);
+  const selectedIds = [...selection, ...related];
+  const selected = problem.mappings.filter((mapping) => selectedIds.includes(mapping.id));
+  const ensureAttemptId = useCallback(() => { attemptId.current ??= crypto.randomUUID(); return attemptId.current; }, []);
   const selectReverse = (kind: "logicNodeIds" | "pseudocodeIds", id: string) => setSelection(reverseMappings(problem, kind, id).map((mapping) => mapping.id));
   const reveal = (hint: HintDefinition) => {
-    attemptId.current ??= crypto.randomUUID();
-    const event = recordHintReveal(problem, hint, attemptId.current, crypto.randomUUID(), new Date().toISOString());
+    const event = recordHintReveal(problem, hint, ensureAttemptId(), crypto.randomUUID(), new Date().toISOString());
     setEvidence((previous) => [...previous, event]); setHint(hint);
   };
   const plan = <div className="reasoning">
@@ -30,7 +33,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
       <ol className="plan-list">{problem.pseudocode.map((item) => <li key={item.id}><button data-testid={item.id} aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.id))} onFocus={() => selectReverse("pseudocodeIds", item.id)} onClick={() => selectReverse("pseudocodeIds", item.id)}>{item.text}</button></li>)}</ol>
     </details>
     <details><summary>Plan for your code</summary><p className="note">These intentions guide your writing. They do not mark completed actions in your source.</p>
-      <ul className="plan-list">{problem.mappings.map((mapping) => <li key={mapping.id}><button data-testid={`intention-${mapping.id}`} aria-pressed={selection.includes(mapping.id)} onFocus={() => setSelection([mapping.id])} onClick={() => setSelection([mapping.id])}>{mapping.codeIntention}</button></li>)}</ul>
+      <ul className="plan-list">{problem.mappings.map((mapping) => <li key={mapping.id}><button data-testid={`intention-${mapping.id}`} aria-pressed={selectedIds.includes(mapping.id)} onFocus={() => setSelection([mapping.id])} onClick={() => setSelection([mapping.id])}>{mapping.codeIntention}</button></li>)}</ul>
     </details>
     <div className="controls"><button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => {
       setHintsOpen((open) => !open);
@@ -41,13 +44,16 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   return <div className="learning-workspace">
     <aside className="panel problem-pane" aria-label="Problem and meaning">
       <h2>Your problem</h2>
-      <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selection.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
+      <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
       <p className="note">Focus or select an underlined phrase to connect its meaning to the plan.</p>
       <div className="mapping-meaning" role="status" data-testid="mapping-meaning">{selected.length ? selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><p>{m.codeIntention}</p></div>) : <p>Begin with the two inputs. What must you keep before you can calculate?</p>}</div>
       <h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p data-testid="execution-contract">{problem.execution.description}</p></section>
     </aside>
-    <CodeWorkspace initialSource={problem.execution.starterSource} plan={plan} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {
+    <CodeWorkspace initialSource={problem.execution.starterSource} plan={plan} problem={problem} attemptId={ensureAttemptId} onStep={setAdvancedStep} onHint={(id) => {
+      const authored = problem.hints.find((entry) => entry.id === id);
+      if (authored) { reveal(authored); setHintsOpen(true); }
+    }} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {
       if (event.key === "Escape") { setHintsOpen(false); hintEntry.current?.focus(); }
     }}><HintPanel hints={problem.hints} selected={hint} evidence={evidence} onReveal={reveal} /></div>} />
   </div>;

@@ -1,13 +1,29 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type * as Monaco from "monaco-editor";
+import type { StepHighlight } from "../../lib/contracts/next-step-flow";
 
-interface Props { initialSource: string; onChange: (source: string) => void }
-export function PythonEditor({ initialSource, onChange }: Props) {
+export interface PythonEditorHandle { monaco: typeof Monaco; editor: Monaco.editor.ICodeEditor }
+interface Props { initialSource: string; onChange: (source: string) => void; onReady?: (handle: PythonEditorHandle | null) => void; highlight?: StepHighlight | null }
+export function PythonEditor({ initialSource, onChange, onReady, highlight }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callback = useRef(onChange);
+  const readyCallback = useRef(onReady);
+  const currentHighlight = useRef(highlight);
+  const connection = useRef<{ handle: PythonEditorHandle; decorations: Monaco.editor.IEditorDecorationsCollection } | null>(null);
   const [status, setStatus] = useState("Loading Python editor…");
   useEffect(() => { callback.current = onChange; }, [onChange]);
+  useEffect(() => { readyCallback.current = onReady; }, [onReady]);
+  useEffect(() => {
+    currentHighlight.current = highlight;
+    const current = connection.current;
+    if (!current) return;
+    const { monaco, editor } = current.handle, model = editor.getModel();
+    current.decorations.set(highlight && model?.getValue() === highlight.source ? highlight.ranges.map((range) => {
+      const start = model.getPositionAt(range.start), end = model.getPositionAt(range.end);
+      return { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), options: { inlineClassName: "next-step-code", hoverMessage: { value: "Code for the newly advanced programming action" } } };
+    }) : []);
+  }, [highlight]);
   useEffect(() => {
     let cancelled = false;
     let editor: Monaco.editor.IStandaloneCodeEditor | undefined;
@@ -29,12 +45,18 @@ export function PythonEditor({ initialSource, onChange }: Props) {
         });
         // A decoration is a source-free editor overlay; no mandatory source slots.
         editor.createDecorationsCollection([{ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, className: "source-orientation", hoverMessage: { value: "Ordinary editable Python source" } } }]);
-        subscription = model.onDidChangeContent(() => callback.current(model!.getValue()));
+        const decorations = editor.createDecorationsCollection([]);
+        connection.current = { handle: { monaco, editor }, decorations };
+        subscription = model.onDidChangeContent(() => {
+          if (currentHighlight.current?.source !== model!.getValue()) decorations.clear();
+          callback.current(model!.getValue());
+        });
+        readyCallback.current?.({ monaco, editor });
         setStatus("Monaco ready · Python");
       } catch { if (!cancelled) setStatus("Editor failed to load. Reload the page to try again."); }
     }
     void start();
-    return () => { cancelled = true; subscription?.dispose(); editor?.dispose(); model?.dispose(); };
+    return () => { cancelled = true; readyCallback.current?.(null); connection.current = null; subscription?.dispose(); editor?.dispose(); model?.dispose(); };
   }, [initialSource]);
   return <div>
     <p className="component-status" role="status">{status}</p>

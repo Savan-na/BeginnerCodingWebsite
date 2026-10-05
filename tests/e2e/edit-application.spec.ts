@@ -54,7 +54,7 @@ test("real Monaco applies one validated action and exactly undoes every required
     if (source.includes("print(a + b)")) expect(result.after).toBe("a = 5\nb = 10\nresult = a + b\nprint(a + b)\n");
     if (source.includes('result="notes"')) expect(result.after).toContain("result_2 = x + y");
   }
-  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });
 
 test("one keyboard Undo restores exact source and selection without erasing assistance", async ({ page }) => {

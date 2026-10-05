@@ -25,7 +25,7 @@ test("production browser recognises alternative source with actual Wasm and exac
   expect(result.recognisedStepIds).toEqual(addTwoNumbers.steps.map((step) => step.id));
   const range = result.actions.storage.evidence[0].range;
   expect(source.slice(range.start, range.end)).toBe("answer=first+second");
-  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });
 
 test("direct print has calculation/output evidence but no stored-result completion", async ({ page }) => {

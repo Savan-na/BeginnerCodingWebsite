@@ -49,5 +49,8 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .hint-categories { display: flex; flex-wrap: wrap; gap: 8px; }
 .hint-categories button { font-size: .85rem; padding: 8px 10px; }
 .hint-content { background: #f0f6f3; padding: 12px; margin-top: 16px; border-radius: 6px; }
+.next-step-panel { border-bottom: 1px solid #d4deda; padding-bottom: 12px; margin-bottom: 12px; }
+.step-explanation, .repair-proposal { border-left: 3px solid #225b4e; padding: 4px 12px; margin: 12px 0; }
+.next-step-code { background: #e0eee8; border-bottom: 2px solid #225b4e; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }

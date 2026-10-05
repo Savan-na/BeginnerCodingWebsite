@@ -27,7 +27,7 @@ test("visible contract and first structure precede the empty editor", async ({ p
   await expect(page.getByRole("heading", { name: "Problem Anatomy" })).toBeVisible();
   for (const field of ["Input", "Process", "Output", "Constraints"]) await expect(page.locator("dt", { hasText: field })).toBeVisible();
   expect(await readSource(page)).toBe("");
-  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });
 
 test("keyboard phrases map forward to meaning, logic, pseudocode and intention", async ({ page }) => {
