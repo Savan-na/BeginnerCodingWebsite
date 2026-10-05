@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addTwoNumbers } from "../../content/variables/add-two-numbers";
+import { hintLabels } from "../../features/hints/evidence";
+import { additionFixtures } from "../../content/fixtures/add-two-numbers";
+
+async function readSource(page: Page) {
+  return page.evaluate(async () => {
+    const url = "/vendor/monaco/editor.js";
+    const monaco = await import(url) as typeof import("monaco-editor");
+    return monaco.editor.getModels()[0].getValue();
+  });
+}
+async function loadSource(page: Page, source: string) {
+  await page.evaluate(async (source) => {
+    const url = "/vendor/monaco/editor.js";
+    const monaco = await import(url) as typeof import("monaco-editor");
+    monaco.editor.getModels()[0].setValue(source);
+  }, source);
+}
+test.beforeEach(async ({ page }) => {
+  await page.goto("/problem/add-two-numbers");
+  await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+});
+
+test("visible contract and first structure precede the empty editor", async ({ page }) => {
+  await expect(page.getByTestId("execution-contract")).toHaveText(addTwoNumbers.execution.description);
+  await expect(page.getByRole("heading", { name: "Problem Anatomy" })).toBeVisible();
+  for (const field of ["Input", "Process", "Output", "Constraints"]) await expect(page.locator("dt", { hasText: field })).toBeVisible();
+  expect(await readSource(page)).toBe("");
+  await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(0);
+});
+
+test("keyboard phrases map forward to meaning, logic, pseudocode and intention", async ({ page }) => {
+  await page.keyboard.press("Tab");
+  for (const mapping of addTwoNumbers.mappings) {
+    const phrase = page.getByTestId(mapping.id);
+    await expect(phrase).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(phrase).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("mapping-meaning")).toContainText(mapping.meaning);
+    await expect(page.getByTestId("mapping-meaning")).toContainText(mapping.codeIntention);
+    for (const id of [...mapping.logicNodeIds, ...mapping.pseudocodeIds]) await expect(page.getByTestId(id)).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Tab");
+  }
+  expect(await readSource(page)).toBe("");
+});
+
+test("reverse mappings preserve all confident phrase links", async ({ page }) => {
+  await page.getByTestId("add_logic_sum").focus(); await page.keyboard.press("Space");
+  await expect(page.getByTestId("add_map_add")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("add_map_store")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("add_plan_output").focus(); await page.keyboard.press("Enter");
+  await expect(page.getByTestId("add_map_output")).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Plan for your code", { exact: true }).click();
+  await page.getByTestId("intention-add_map_inputs").focus(); await page.keyboard.press("Enter");
+  await expect(page.getByTestId("add_map_inputs")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("every Hint preserves exact learner source and logs repeated reveals", async ({ page }) => {
+  const source = "# keep my spacing and unfinished thought\nx=5; y = 10\nresult = x +  \n";
+  await loadSource(page, source);
+  const entry = page.getByRole("button", { name: "Hint", exact: true });
+  await expect(entry).toHaveCount(1);
+  await entry.focus(); await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Python tools", exact: true })).toBeFocused();
+  expect(await readSource(page)).toBe(source);
+  for (const hint of addTwoNumbers.hints) {
+    const category = page.getByRole("button", { name: hintLabels[hint.category], exact: true });
+    await category.focus(); await page.keyboard.press("Enter");
+    await expect(page.getByTestId("hint-content")).toContainText(hint.text);
+    expect(await readSource(page)).toBe(source);
+  }
+  await page.getByRole("button", { name: "Code structure", exact: true }).press("Enter");
+  await page.getByText("Help used in this visit (6)", { exact: true }).click();
+  const events = page.getByTestId("hint-evidence").locator("li");
+  await expect(events).toHaveCount(6);
+  for (let i = 0; i < 5; i++) {
+    await expect(events.nth(i)).toHaveAttribute("data-category", addTwoNumbers.hints[i].category);
+    await expect(events.nth(i)).toHaveAttribute("data-strength", String(i + 1));
+    await expect(events.nth(i)).toHaveAttribute("data-band", addTwoNumbers.hints[i].band);
+    await expect(events.nth(i)).toHaveAttribute("data-code-revealing", "false");
+  }
+  await page.getByRole("button", { name: "Code structure", exact: true }).press("Escape");
+  await expect(entry).toBeFocused(); await expect(entry).toHaveAttribute("aria-expanded", "false");
+  expect(await readSource(page)).toBe(source);
+});
+
+test("both authored fixtures produce real output without claiming a concept assessment", async ({ page }) => {
+  for (const fixture of additionFixtures) {
+    await loadSource(page, fixture.source);
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.getByTestId("runtime-state")).toHaveText("finished");
+    await expect(page.getByTestId("stdout")).toHaveText(fixture.expectedStdout);
+  }
+  await page.screenshot({ path: "test-results/authored-problem.png", fullPage: true });
+});

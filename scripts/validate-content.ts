@@ -1,4 +1,10 @@
 import { validateBundle } from "../content/schema/problem";
 import { infrastructureFixture, fixtureRegistry } from "../content/fixtures/infrastructure";
+import { addTwoNumbers } from "../content/variables/add-two-numbers";
+import { contentRegistry } from "../content/catalog";
+import { additionFixtures } from "../content/fixtures/add-two-numbers";
+import { validateAssessmentFixtures } from "../content/schema/assessment-fixture";
 validateBundle([infrastructureFixture], fixtureRegistry);
-console.log("Content foundation valid: 1 synthetic schema fixture; 0 published learning problems. Curriculum and session inventory validation belong to later approved units.");
+validateBundle([addTwoNumbers], contentRegistry);
+validateAssessmentFixtures(additionFixtures, addTwoNumbers);
+console.log("Content valid: 1 authored problem, 2 assessment expectation fixtures, 1 synthetic fixture. Session inventory remains deferred.");
