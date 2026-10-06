@@ -27,6 +27,8 @@ export class AssessmentSession {
     this.snapshot = { source, sourceRevision: 0, workspaceId, problemId: problem.id, contentVersion: problem.version, assessmentPolicyVersion: ASSESSMENT_POLICY };
   }
   start() { this.emit(); this.refreshRecognition(); }
+  sourceSnapshot(): AssessmentSnapshot { return { ...this.snapshot }; }
+  latestRunId(): string | null { return this.runtime?.runId ?? null; }
   current(): ProblemAssessment { return assessProblem(this.snapshot, this.problem, this.profile, this.runtime, this.recognition); }
   private emit() { if (!this.disposed) this.publish(this.current()); }
 

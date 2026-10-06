@@ -50,7 +50,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
       <h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p data-testid="execution-contract">{problem.execution.description}</p></section>
     </aside>
-    <CodeWorkspace initialSource={problem.execution.starterSource} plan={plan} problem={problem} attemptId={ensureAttemptId} onStep={setAdvancedStep} onHint={(id) => {
+    <CodeWorkspace initialSource={problem.execution.starterSource} plan={plan} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} onStep={setAdvancedStep} onHint={(id) => {
       const authored = problem.hints.find((entry) => entry.id === id);
       if (authored) { reveal(authored); setHintsOpen(true); }
     }} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {

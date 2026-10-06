@@ -21,6 +21,7 @@ interface Props {
   handle: PythonEditorHandle | null; contextHost: HTMLElement | null; context: () => FlowContext; attemptId: () => string;
   onHint: (id: string | null) => void; onHighlight: (highlight: StepHighlight | null) => void;
   onBusy: (busy: boolean) => void; onMapping: (stepId: string) => void;
+  onEvidence?: (events: NextStepEvent[]) => void;
 }
 function repairLine(state: NonNullable<NextStepState["repair"]>) {
   const { source, edit } = state.plan, after = candidateSource(source, edit);
@@ -46,6 +47,7 @@ export function NextStepPanel(props: Props) {
     return () => { cancelled = true; controller?.dispose(); };
   }, [props.handle]);
   useEffect(() => { if (state?.repair && props.contextHost) flow?.presentRepair(state.repair.requestId); }, [flow, state?.repair, props.contextHost]);
+  useEffect(() => { if (flow) callbacks.current.onEvidence?.(flow.events()); }, [flow, state]);
   const busy = state?.busy ?? false, events = flow?.events() ?? [], counts = flow?.counts() ?? { applied: 0, revealed: 0 };
   return <section className="next-step-panel" aria-label="One programming action" aria-busy={busy}>
     <div className="controls">

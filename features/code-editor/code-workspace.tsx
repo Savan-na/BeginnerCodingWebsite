@@ -12,8 +12,13 @@ import type { ProblemAssessment } from "../../lib/contracts/assessment";
 import { additionAssessment } from "../../content/variables/add-two-numbers-assessment";
 import { AssessmentSession } from "../assessment/session";
 import { AssessmentResults } from "../assessment/assessment-results";
+import type { HintReveal } from "../hints/evidence";
+import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
+import type { AttemptClassification } from "../../lib/contracts/attempt-classification";
+import { AttemptSession } from "../attempt/attempt-session";
+import { AttemptResult } from "../attempt/attempt-result";
 
-export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
+export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
@@ -21,6 +26,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
   const client = useRef<PythonWorkerClient | null>(null);
   const assessmentSession = useRef<AssessmentSession | null>(null);
   const [assessment, setAssessment] = useState<ProblemAssessment | null>(null);
+  const attemptSession = useRef<AttemptSession | null>(null);
+  const [classification, setClassification] = useState<AttemptClassification | null>(null);
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
@@ -31,7 +38,12 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
   }, [problem]);
   const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
-    const session = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), setAssessment) : null;
+    const attempt = problem && attemptId ? new AttemptSession({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version }, setClassification) : null;
+    attemptSession.current = attempt;
+    const session: AssessmentSession | null = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), (value) => {
+      setAssessment(value);
+      if (session) attempt?.assessmentChanged(value, session.sourceSnapshot(), session.latestRunId());
+    }) : null;
     assessmentSession.current = session;
     session?.start();
     client.current = new PythonWorkerClient((next) => {
@@ -40,8 +52,10 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
       liveRuntime.current.state = next; setRuntime(next);
       session?.runtimeChanged(next);
     });
-    return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; };
-  }, [problem, initialSource]);
+    return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; attempt?.dispose(); attemptSession.current = null; };
+  }, [problem, initialSource, attemptId]);
+  useEffect(() => { if (hintEvidence) attemptSession.current?.hintsReceived(hintEvidence); }, [hintEvidence]);
+  const stepEvidence = useCallback((events: NextStepEvent[]) => { attemptSession.current?.nextStepsReceived(events); }, []);
   const sourceChanged = useCallback((next: string) => {
     setSource(next);
     assessmentSession.current?.sourceChanged(next);
@@ -69,7 +83,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
       {plan}
       <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
       <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} />
-      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} />}
+      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} />}
       <div className="controls">
         <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
         <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>
@@ -81,6 +95,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, o
       {help}
       {problem && <div ref={setStepContext} data-testid="next-step-context" />}
       {problem && <AssessmentResults value={assessment} />}
+      {problem && attemptId && <AttemptResult value={classification} />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
       <p role="status" aria-live="polite">{runtime.message}</p>
       {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}
