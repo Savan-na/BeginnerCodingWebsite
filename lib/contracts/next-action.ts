@@ -5,7 +5,7 @@ import type { HintCategory } from "./learning";
 export interface LatestRuntimeEvidence { problemId: string; contentVersion: number; result: ExecutionResult }
 interface ProposalBase {
   schemaVersion: 1; selectorPolicyVersion: "read-only-next-action-v1";
-  recognitionPolicyVersion: "addition-structural-v1";
+  recognitionPolicyVersion: "addition-structural-v1" | "multiplication-structural-v1";
   source: string; problemId: string; contentVersion: number; latestRunId: string | null;
   explanation: string; prerequisiteIds: string[]; evidenceIds: string[];
 }

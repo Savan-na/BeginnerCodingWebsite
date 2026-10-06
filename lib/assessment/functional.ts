@@ -1,10 +1,10 @@
 import type { ProblemDefinition } from "../../content/schema/problem";
-import type { AdditionAssessmentProfile } from "../../content/schema/addition-assessment";
+import type { ArithmeticAssessmentProfile } from "../../content/variables/workspace-profiles";
 import type { AssessmentSnapshot, FunctionalAssessment, RuntimeAssessmentEvidence } from "../contracts/assessment";
 import { sameAssessmentSnapshot } from "./correlation";
 
 /** Called with a validated profile by assessProblem. No parser or editor dependency. */
-export function assessFunctional(snapshot: AssessmentSnapshot, problem: ProblemDefinition, profile: AdditionAssessmentProfile, evidence?: RuntimeAssessmentEvidence): FunctionalAssessment {
+export function assessFunctional(snapshot: AssessmentSnapshot, problem: ProblemDefinition, profile: ArithmeticAssessmentProfile, evidence?: RuntimeAssessmentEvidence): FunctionalAssessment {
   const test = problem.functionalTests.find((test) => test.id === profile.functionalTestId)!;
   const result = evidence?.state.result;
   const base = { snapshot, testId: test.id, comparison: profile.outputComparison, expectedStdout: test.expectedStdout,
@@ -30,6 +30,6 @@ export function assessFunctional(snapshot: AssessmentSnapshot, problem: ProblemD
       bytes(snapshot.source) > limits.sourceBytes) return verdict("unavailable", "The execution bounds do not match this problem's verified runtime contract.");
   // Authored exact comparison: no trimming, newline conversion, numeric coercion or extra-output filtering.
   return result.stdout === test.expectedStdout
-    ? verdict("pass", "Your program produced the expected output: 15 on one line.")
-    : verdict("fail", "The output does not yet match 15 on one line with its final newline. Compare expected and observed output.");
+    ? verdict("pass", `Your program produced the expected output: ${test.expectedStdout.slice(0, -1)} on one line.`)
+    : verdict("fail", `The output does not yet match ${test.expectedStdout.slice(0, -1)} on one line with its final newline. Compare expected and observed output.`);
 }

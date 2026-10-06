@@ -1,4 +1,5 @@
-import { additionPlanning as profile } from "../../content/variables/add-two-numbers-planning";
+import { planningFor, operatorFor, recognitionPolicyFor } from "../../content/variables/workspace-profiles";
+import { validateArithmeticPlanning } from "../../content/schema/arithmetic-profile";
 import type { CandidateOperation, EditPlan, PlanningInput, StructuralParser } from "../contracts/edit-plan";
 import type { SemanticEvidence, SyntaxNode } from "../contracts/semantic";
 import type { HintCategory } from "../contracts/learning";
@@ -18,10 +19,11 @@ export function candidateSource(source: string, edit: CandidateOperation) {
 
 export async function planSafeEdit(input: PlanningInput, parse: StructuralParser): Promise<EditPlan> {
   const { source, problem, recognition, proposal, latestRuntime, selection } = input;
+  const profile = planningFor(problem), operator = operatorFor(problem);
   const currentProposal = selectNextAction(source, problem, recognition, latestRuntime);
   const base = {
     schemaVersion: 1 as const, plannerPolicyVersion: PLANNER_POLICY, authoringPolicyVersion: profile.policyVersion,
-    recognitionPolicyVersion: "addition-structural-v1" as const, selectorPolicyVersion: "read-only-next-action-v1" as const,
+    recognitionPolicyVersion: recognitionPolicyFor(problem), selectorPolicyVersion: "read-only-next-action-v1" as const,
     source, problemId: problem.id, contentVersion: problem.version, latestRunId: currentProposal.latestRunId,
     selection: selection ? { ...selection } : null, proposal: currentProposal,
   };
@@ -37,6 +39,7 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
   if (proposal.kind === "hint") return fallback(proposal.explanation, proposal.category ?? "logic");
   if (proposal.kind === "runtime-recovery") return fallback("A NameError does not uniquely identify the intended correction. Inspect the authored variables help; no typo correction is guessed.", "variables");
   try {
+    validateArithmeticPlanning(profile, problem);
     const snapshot = await parse(source);
     if (snapshot.source !== source) return fallback("Parser snapshot is not correlated to the requested source.");
     const fresh = recogniseProblem(snapshot, problem);
@@ -66,7 +69,7 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
       const errors = named(snapshot.root).filter((n) => n.type === "ERROR");
       if (errors.length !== 1 || inputs.some((a) => !a)) return fallback("The unfinished action is not uniquely constrained by two verified input definitions.", "variables");
       const error = errors[0], tokens = error.children.filter((n) => n.type !== "comment");
-      if (tokens.length !== 4 || tokens[0].type !== "identifier" || tokens[1].type !== "=" || tokens[2].type !== "identifier" || tokens[3].type !== "+" ||
+      if (tokens.length !== 4 || tokens[0].type !== "identifier" || tokens[1].type !== "=" || tokens[2].type !== "identifier" || tokens[3].type !== operator ||
           named(snapshot.root).some((n) => n.range.start > error.range.start && n.type !== "ERROR") || !/^\s*(?:#[^\r\n]*(?:\r?\n\s*)?)*$/.test(source.slice(error.range.end))) {
         return fallback("This partial syntax has more than one reasonable completion. Use authored reasoning rather than a guessed repair.", "logic");
       }
@@ -75,7 +78,7 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
       if (known.some((a) => a.name.normalize("NFKC") === target) || ["print", "__builtins__"].includes(target) || !known.some((a) => a.name.normalize("NFKC") === operand)) return fallback("The partial assignment does not uniquely express a distinct stored sum.", "variables");
       const other = known.find((a) => a.name.normalize("NFKC") !== operand)!;
       stepId = profile.storageStepId; edit = { start: tokens[3].range.end, end: tokens[3].range.end, text: ` ${other.name}` };
-      repair = true; reason = "Complete this existing addition with the other verified input, keeping the learner's target name. Explicit acceptance is required.";
+      repair = true; reason = operator === "+" ? "Complete this existing addition with the other verified input, keeping the learner's target name. Explicit acceptance is required." : "Complete this existing multiplication with the other verified input, keeping the learner's target name. Explicit acceptance is required.";
     } else {
       if (snapshot.root.hasError || proposal.kind !== "semantic") return fallback("Source is not safe for semantic insertion.");
       stepId = proposal.stepId;
@@ -93,7 +96,7 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
       } else if (stepId === profile.storageStepId) {
         if (inputs.some((a) => !a)) return fallback("Both input names and their source definitions must be uniquely verified.", "variables");
         const known = inputs.map((a) => a!);
-        statement = `${newName(profile.resultName)} = ${known[0].name} + ${known[1].name}`;
+        statement = `${newName(profile.resultName)} = ${known[0].name} ${operator} ${known[1].name}`;
         anchor = known.reduce((a, b) => a.node.range.end > b.node.range.end ? a : b).node;
       } else if (stepId === profile.outputStepId) {
         const stored = assignmentFor(profile.storageStepId);
@@ -133,8 +136,9 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
 }
 
 export function isPlanCurrent(plan: EditPlan, input: Omit<PlanningInput, "recognition" | "proposal">) {
+  const profile = planningFor(input.problem);
   return plan.schemaVersion === 1 && plan.plannerPolicyVersion === PLANNER_POLICY && plan.authoringPolicyVersion === profile.policyVersion &&
     plan.source === input.source && plan.problemId === input.problem.id && plan.contentVersion === input.problem.version &&
-    plan.recognitionPolicyVersion === "addition-structural-v1" && plan.selectorPolicyVersion === "read-only-next-action-v1" &&
+    plan.recognitionPolicyVersion === recognitionPolicyFor(input.problem) && plan.selectorPolicyVersion === "read-only-next-action-v1" &&
     plan.latestRunId === plan.proposal.latestRunId && equal(plan.selection, input.selection ?? null) && isProposalCurrent(plan.proposal, input.source, input.problem, input.latestRuntime);
 }

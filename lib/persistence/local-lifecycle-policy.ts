@@ -5,11 +5,12 @@ import { LOCAL_LIFECYCLE_POLICY, historyKey, metadataKey, type HistoricalFinding
 import type { ProblemAssessment } from "../contracts/assessment";
 import type { AttemptClassification } from "../contracts/attempt-classification";
 import { validateLocalAttempt, LOCAL_LIMITS } from "./local-attempt-schema";
+import { assessmentFor } from "../../content/variables/workspace-profiles";
 
 const time = z.iso.datetime({ offset: true }), id = z.string().min(1).max(160);
 const source = z.string().refine((s) => new TextEncoder().encode(s).length <= LOCAL_LIMITS.sourceBytes);
 const findingSchema = z.strictObject({ attemptId: id, source, capturedAt: time,
-  assessmentPolicyVersion: z.literal("addition-assessment-v1"), classificationPolicyVersion: z.literal("attempt-assistance-v1"),
+  assessmentPolicyVersion: z.enum(["addition-assessment-v1", "multiplication-assessment-v1"]), classificationPolicyVersion: z.literal("attempt-assistance-v1"),
   functionalStatus: z.enum(["pass", "fail", "not-run", "stale", "unavailable"]), conceptStatus: z.enum(["pass", "fail", "uncertain", "unavailable"]),
   completionKind: z.enum(["incomplete", "independent", "guided-independent", "supported"]), revealingRequestCount: z.number().int().nonnegative(), runId: id.nullable() });
 const resetSchema = z.strictObject({ occurredAt: time, record: z.unknown(), finding: findingSchema.nullable() });
@@ -20,6 +21,7 @@ const bounded = (value: unknown) => new TextEncoder().encode(JSON.stringify(valu
 function findingMatches(finding: HistoricalFinding | null, record: LocalAttemptRecord) {
   const revealing = new Set([...record.hints.filter((h) => h.codeRevealing).map((h) => `hint:${h.id}`), ...record.nextSteps.filter((s) => s.codeRevealing).map((s) => `next-step:${s.requestId}`)]);
   return !finding || (finding.attemptId === record.attemptId && finding.source === record.source &&
+    finding.assessmentPolicyVersion === assessmentFor({id:record.problemId,version:record.contentVersion}).policyVersion &&
     finding.revealingRequestCount === revealing.size && Date.parse(finding.capturedAt) >= Date.parse(record.startedAt) &&
     (finding.completionKind === "incomplete" || (finding.functionalStatus === "pass" && finding.conceptStatus === "pass" && !!finding.runId)) &&
     (finding.completionKind !== "independent" || finding.revealingRequestCount === 0));
@@ -61,7 +63,7 @@ export function historicalFinding(record: LocalAttemptRecord, assessment: Proble
     assessment.functional.snapshot.source !== record.source || assessment.concept.snapshot.source !== record.source ||
     assessment.functional.snapshot.workspaceId !== classification.snapshot.workspaceId || assessment.functional.snapshot.sourceRevision !== classification.snapshot.sourceRevision ||
     assessment.concept.snapshot.workspaceId !== classification.snapshot.workspaceId || assessment.concept.snapshot.sourceRevision !== classification.snapshot.sourceRevision) return null;
-  const finding: HistoricalFinding = { attemptId: record.attemptId, source: record.source, capturedAt: now, assessmentPolicyVersion: "addition-assessment-v1", classificationPolicyVersion: classification.policyVersion,
+  const finding: HistoricalFinding = { attemptId: record.attemptId, source: record.source, capturedAt: now, assessmentPolicyVersion: assessment.functional.snapshot.assessmentPolicyVersion, classificationPolicyVersion: classification.policyVersion,
     functionalStatus: assessment.functional.status, conceptStatus: assessment.concept.status, completionKind: classification.status, revealingRequestCount: classification.revealingRequestCount, runId: classification.runId };
   return findingSchema.safeParse(finding).success && findingMatches(finding, record) ? finding : null;
 }

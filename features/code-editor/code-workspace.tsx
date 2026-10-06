@@ -9,7 +9,7 @@ import { parsePython } from "../../lib/parser/python-parser";
 import type { CodeAnalysis } from "../../lib/contracts/analysis";
 import type { ExecutionMode } from "../../lib/contracts/runtime";
 import type { ProblemAssessment } from "../../lib/contracts/assessment";
-import { additionAssessment } from "../../content/variables/add-two-numbers-assessment";
+import { assessmentFor } from "../../content/variables/workspace-profiles";
 import { AssessmentSession } from "../assessment/session";
 import { AssessmentResults } from "../assessment/assessment-results";
 import type { HintReveal } from "../hints/evidence";
@@ -95,7 +95,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     attemptSession.current = attempt;
     attempt?.hintsReceived(restoredEvidence.current.hints);
     attempt?.nextStepsReceived(restoredEvidence.current.steps);
-    const session: AssessmentSession | null = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), (value) => {
+    const session: AssessmentSession | null = problem ? new AssessmentSession(problem, assessmentFor(problem), initialSource, crypto.randomUUID(), (value) => {
       setAssessment(value);
       currentFindings.current.assessment = value;
       if (session) attempt?.assessmentChanged(value, session.sourceSnapshot(), session.latestRunId());

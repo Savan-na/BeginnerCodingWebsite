@@ -3,6 +3,8 @@ import type { RuntimeState, TraceEvent } from "../contracts/runtime";
 import type { SemanticRecognition } from "../contracts/semantic";
 import type { ProblemDefinition } from "../../content/schema/problem";
 
+import { recognitionPolicyFor } from "../../content/variables/workspace-profiles";
+
 export const initialReplayState: ReplayState = { status: "idle", trace: null, index: 0, playing: false, message: "Debug records one real Python run for replay. Trace data stays only in this visit." };
 export function isTraceCurrent(trace: ReplayTrace, context: TraceContext): boolean {
   return trace.policyVersion === REPLAY_POLICY && trace.context.attemptId === context.attemptId && trace.context.problemId === context.problemId &&
@@ -26,7 +28,7 @@ export const eventMeaning = {
 export function traceSteps(trace: ReplayTrace, context: TraceContext, event: TraceEvent, recognition: SemanticRecognition | null, problem: ProblemDefinition): string[] {
   if (!isTraceCurrent(trace, context) || event.event !== "line" || !recognition || recognition.source !== context.source ||
       recognition.problemId !== problem.id || recognition.contentVersion !== problem.version || context.problemId !== problem.id || context.contentVersion !== problem.version ||
-      recognition.policyVersion !== "addition-structural-v1" || recognition.schemaVersion !== 1 || recognition.syntaxBlocked || recognition.issues.length) return [];
+      recognition.policyVersion !== recognitionPolicyFor(problem) || recognition.schemaVersion !== 1 || recognition.syntaxBlocked || recognition.issues.length) return [];
   const line = traceLine(context.source, event);
   if (line.status !== "mapped") return [];
   const lines = context.source.split(/\r\n|\n|\r/);

@@ -5,7 +5,7 @@ import type { HintCategory } from "../contracts/learning";
 import { isRecognitionCurrent } from "./recognise";
 
 export const SELECTOR_POLICY = "read-only-next-action-v1" as const;
-const RECOGNITION_POLICY = "addition-structural-v1" as const;
+import { recognitionPolicyFor } from "../../content/variables/workspace-profiles";
 function matchingRuntime(source: string, problem: ProblemDefinition, latest?: LatestRuntimeEvidence) {
   return latest && latest.problemId === problem.id && latest.contentVersion === problem.version && latest.result.source === source && latest.result.runId
     ? latest.result : null;
@@ -14,7 +14,7 @@ function matchingRuntime(source: string, problem: ProblemDefinition, latest?: La
 /** Select descriptive intent only. No generated code, edit ranges or editor APIs. */
 export function selectNextAction(source: string, problem: ProblemDefinition, recognition: SemanticRecognition, latest?: LatestRuntimeEvidence): NextActionProposal {
   const runtime = matchingRuntime(source, problem, latest);
-  const base = { schemaVersion: 1 as const, selectorPolicyVersion: SELECTOR_POLICY, recognitionPolicyVersion: RECOGNITION_POLICY,
+  const base = { schemaVersion: 1 as const, selectorPolicyVersion: SELECTOR_POLICY, recognitionPolicyVersion: recognitionPolicyFor(problem),
     source, problemId: problem.id, contentVersion: problem.version, latestRunId: runtime?.runId ?? null,
     prerequisiteIds: [] as string[], evidenceIds: [] as string[] };
   function hint(explanation: string, category: HintCategory, stepId?: string): NextActionProposal {
@@ -23,7 +23,7 @@ export function selectNextAction(source: string, problem: ProblemDefinition, rec
     return { ...base, kind: "hint", status: authored ? "fallback" : "unavailable", confidence: "low", futureChange: "none",
       explanation, hintId: authored?.id ?? null, category: authored?.category ?? null };
   }
-  if (!isRecognitionCurrent(recognition, source, problem) || recognition.schemaVersion !== 1 || recognition.policyVersion !== RECOGNITION_POLICY) {
+  if (!isRecognitionCurrent(recognition, source, problem) || recognition.schemaVersion !== 1 || recognition.policyVersion !== recognitionPolicyFor(problem)) {
     return hint("Recognition does not match the current source or supported version. Reanalyse before choosing an action; authored help remains available.", "logic");
   }
   const byId = new Map(recognition.steps.map((step) => [step.stepId, step]));
@@ -74,7 +74,7 @@ export function selectNextAction(source: string, problem: ProblemDefinition, rec
 }
 
 export function isProposalCurrent(proposal: NextActionProposal, source: string, problem: ProblemDefinition, latest?: LatestRuntimeEvidence) {
-  return proposal.schemaVersion === 1 && proposal.selectorPolicyVersion === SELECTOR_POLICY && proposal.recognitionPolicyVersion === RECOGNITION_POLICY &&
+  return proposal.schemaVersion === 1 && proposal.selectorPolicyVersion === SELECTOR_POLICY && proposal.recognitionPolicyVersion === recognitionPolicyFor(problem) &&
     proposal.source === source && proposal.problemId === problem.id && proposal.contentVersion === problem.version &&
     proposal.latestRunId === (matchingRuntime(source, problem, latest)?.runId ?? null);
 }

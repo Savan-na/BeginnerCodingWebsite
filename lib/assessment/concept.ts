@@ -1,11 +1,11 @@
 import type { ProblemDefinition } from "../../content/schema/problem";
-import type { AdditionAssessmentProfile } from "../../content/schema/addition-assessment";
+import type { ArithmeticAssessmentProfile } from "../../content/variables/workspace-profiles";
 import type { AssessmentSnapshot, ConceptAssessment, ConceptAssessmentEvidence } from "../contracts/assessment";
 import type { SemanticEvidence, SemanticRecognition } from "../contracts/semantic";
 import { sameAssessmentSnapshot } from "./correlation";
 
 /** Find one coherent input → addition → distinct storage → output evidence chain. */
-function objectiveChain(recognition: SemanticRecognition, profile: AdditionAssessmentProfile): string[] | null {
+function objectiveChain(recognition: SemanticRecognition, profile: ArithmeticAssessmentProfile): string[] | null {
   const step = (id: string) => recognition.steps.find((step) => step.stepId === id)!;
   const valid = (e: SemanticEvidence) => Number.isInteger(e.range.start) && Number.isInteger(e.range.end) &&
     e.range.start >= 0 && e.range.end > e.range.start && e.range.end <= recognition.source.length &&
@@ -30,7 +30,7 @@ function objectiveChain(recognition: SemanticRecognition, profile: AdditionAsses
 }
 
 /** Called with a validated profile. Runtime outcome and assistance are intentionally not inputs. */
-export function assessConcept(snapshot: AssessmentSnapshot, problem: ProblemDefinition, profile: AdditionAssessmentProfile, evidence?: ConceptAssessmentEvidence): ConceptAssessment {
+export function assessConcept(snapshot: AssessmentSnapshot, problem: ProblemDefinition, profile: ArithmeticAssessmentProfile, evidence?: ConceptAssessmentEvidence): ConceptAssessment {
   const ids = problem.conceptObjectives.filter((objective) => objective.required).map((objective) => objective.id);
   const recognition = evidence?.recognition;
   const verdict = (status: ConceptAssessment["status"], reason: string, evidenceIds: string[] = []): ConceptAssessment => ({
@@ -59,7 +59,7 @@ export function assessConcept(snapshot: AssessmentSnapshot, problem: ProblemDefi
   if (recognition.steps.every((step) => step.status === "completed")) {
     if (Object.values(recognition.actions).some((action) => action.status !== "completed")) return verdict("uncertain", "The structural evidence contains inconsistent action results. A confident concept check is not available.");
     const chain = objectiveChain(recognition, profile);
-    return chain ? verdict("pass", "The code adds two numeric inputs, stores their sum in a distinct variable, and prints that stored result.", chain)
+    return chain ? verdict("pass", profile.policyVersion === "addition-assessment-v1" ? "The code adds two numeric inputs, stores their sum in a distinct variable, and prints that stored result." : "The code multiplies two numeric inputs, stores their product in a distinct variable, and prints that stored result.", chain)
       : verdict("uncertain", "The evidence does not establish one connected input, calculation, storage and output relationship.");
   }
   const storage = recognition.steps.find((step) => step.stepId === profile.storageStepId)!;
@@ -67,7 +67,7 @@ export function assessConcept(snapshot: AssessmentSnapshot, problem: ProblemDefi
   return verdict("fail", direct
     ? "Not yet: the calculation is printed directly instead of first being stored in a distinct result variable."
     : storage.status === "completed"
-      ? "Not yet: the stored sum also needs to be printed through that result variable."
-      : "Not yet: the current code does not demonstrate adding two numeric inputs, storing the sum in a distinct variable, then printing it.",
+      ? (profile.policyVersion === "addition-assessment-v1" ? "Not yet: the stored sum also needs to be printed through that result variable." : "Not yet: the stored product also needs to be printed through that result variable.")
+      : (profile.policyVersion === "addition-assessment-v1" ? "Not yet: the current code does not demonstrate adding two numeric inputs, storing the sum in a distinct variable, then printing it." : "Not yet: the current code does not demonstrate multiplying two numeric inputs, storing the product in a distinct variable, then printing it."),
   recognition.steps.filter((step) => step.status === "completed").flatMap((step) => step.evidence.map((e) => e.id)));
 }

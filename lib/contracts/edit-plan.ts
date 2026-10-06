@@ -11,8 +11,8 @@ export interface PlanningInput {
 export type StructuralParser = (source: string) => Promise<SyntaxSnapshot>;
 export interface CandidateOperation { start: number; end: number; text: string }
 interface PlanBase {
-  schemaVersion: 1; plannerPolicyVersion: "safe-edit-planner-v1"; authoringPolicyVersion: "addition-planning-v1";
-  recognitionPolicyVersion: "addition-structural-v1"; selectorPolicyVersion: "read-only-next-action-v1";
+  schemaVersion: 1; plannerPolicyVersion: "safe-edit-planner-v1"; authoringPolicyVersion: "addition-planning-v1" | "multiplication-planning-v1";
+  recognitionPolicyVersion: "addition-structural-v1" | "multiplication-structural-v1"; selectorPolicyVersion: "read-only-next-action-v1";
   source: string; problemId: string; contentVersion: number; latestRunId: string | null;
   selection: SourceSelection | null; proposal: NextActionProposal; reason: string;
 }

@@ -6,7 +6,7 @@ export const LOCAL_LIFECYCLE_POLICY = "local-attempt-lifecycle-v1" as const;
 /** Descriptive historical findings only. Never accepted by assessment/Step Engine. */
 export interface HistoricalFinding {
   attemptId: string; source: string; capturedAt: string;
-  assessmentPolicyVersion: "addition-assessment-v1";
+  assessmentPolicyVersion: "addition-assessment-v1" | "multiplication-assessment-v1";
   classificationPolicyVersion: "attempt-assistance-v1";
   functionalStatus: ProblemAssessment["functional"]["status"];
   conceptStatus: ProblemAssessment["concept"]["status"];

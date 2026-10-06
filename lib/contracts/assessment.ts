@@ -9,7 +9,7 @@ export interface AssessmentSnapshot {
   source: string;
   problemId: string;
   contentVersion: number;
-  assessmentPolicyVersion: typeof ASSESSMENT_POLICY;
+  assessmentPolicyVersion: typeof ASSESSMENT_POLICY | "multiplication-assessment-v1";
 }
 export interface RuntimeAssessmentEvidence {
   snapshot: AssessmentSnapshot;

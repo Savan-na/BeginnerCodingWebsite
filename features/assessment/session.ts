@@ -1,6 +1,6 @@
 import type { ProblemDefinition } from "../../content/schema/problem";
-import type { AdditionAssessmentProfile } from "../../content/schema/addition-assessment";
-import { ASSESSMENT_POLICY, type AssessmentSnapshot, type ConceptAssessmentEvidence, type ProblemAssessment, type RuntimeAssessmentEvidence } from "../../lib/contracts/assessment";
+import type { ArithmeticAssessmentProfile } from "../../content/variables/workspace-profiles";
+import { type AssessmentSnapshot, type ConceptAssessmentEvidence, type ProblemAssessment, type RuntimeAssessmentEvidence } from "../../lib/contracts/assessment";
 import type { RuntimeState } from "../../lib/contracts/runtime";
 import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { assessProblem } from "../../lib/assessment/assess";
@@ -21,10 +21,10 @@ export class AssessmentSession {
   private timer?: ReturnType<typeof setTimeout>;
   private disposed = false;
 
-  constructor(private readonly problem: ProblemDefinition, private readonly profile: AdditionAssessmentProfile,
+  constructor(private readonly problem: ProblemDefinition, private readonly profile: ArithmeticAssessmentProfile,
     source: string, workspaceId: string, private readonly publish: (value: ProblemAssessment) => void,
     private readonly analyseSource: Analyse = analyse) {
-    this.snapshot = { source, sourceRevision: 0, workspaceId, problemId: problem.id, contentVersion: problem.version, assessmentPolicyVersion: ASSESSMENT_POLICY };
+    this.snapshot = { source, sourceRevision: 0, workspaceId, problemId: problem.id, contentVersion: problem.version, assessmentPolicyVersion: profile.policyVersion };
   }
   start() { this.emit(); this.refreshRecognition(); }
   sourceSnapshot(): AssessmentSnapshot { return { ...this.snapshot }; }
