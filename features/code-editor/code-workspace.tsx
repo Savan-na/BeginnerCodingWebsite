@@ -21,6 +21,13 @@ import { LocalSaveFeedback } from "../persistence/local-save-status";
 import type { LocalSaveStatus, LocalAttemptRecord } from "../../lib/contracts/local-attempt";
 import type { LocalAttemptSession } from "../persistence/local-attempt-session";
 import { LocalDataControls } from "../persistence/local-data-controls";
+import { TraceReplayController, initialReplayState, isTraceCurrent, traceLine, traceSteps } from "../../lib/debugger/replay";
+import type { ReplayState } from "../../lib/contracts/trace-replay";
+import type { SemanticRecognition } from "../../lib/contracts/semantic";
+import { parsePythonStructure } from "../../lib/parser/python-parser";
+import { recogniseProblem } from "../../lib/step-engine/recognise";
+import { TracePanel } from "../debugger/trace-panel";
+import { traceDecoration } from "../debugger/trace-decoration";
 
 export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
@@ -38,6 +45,15 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
   const restoredEvidence = useRef({ hints: hintEvidence ?? [], steps: restoredSteps ?? [] });
+  const replayController = useRef<TraceReplayController | null>(null);
+  const [replay, setReplay] = useState<ReplayState>(initialReplayState);
+  const [traceRecognition, setTraceRecognition] = useState<{ runId: string; revision: number; result: SemanticRecognition } | null>(null);
+  const replayAction = useCallback((action: "previous" | "next" | "play" | "pause" | "tick", runId?: string) => {
+    const controller = replayController.current;
+    if (action === "previous" || action === "next") controller?.navigate(action === "previous" ? -1 : 1);
+    else if (action === "tick") controller?.tick(runId ?? "");
+    else controller?.[action]();
+  }, []);
   const nextContext = useCallback(() => {
     if (!problem) throw new Error("Problem context unavailable");
     const { state, epoch } = liveRuntime.current;
@@ -45,6 +61,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   }, [problem]);
   const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
+    const replaySession = problem && attemptId ? new TraceReplayController({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version, source: initialSource }, (value) => { setReplay(value); onStep?.(null); }) : null;
+    replayController.current = replaySession;
     const attempt = problem && attemptId ? new AttemptSession({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version }, (value) => { currentFindings.current.classification = value; setClassification(value); }) : null;
     attemptSession.current = attempt;
     attempt?.hintsReceived(restoredEvidence.current.hints);
@@ -60,17 +78,35 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
       const previous = liveRuntime.current.state;
       if (previous.runId !== next.runId || previous.result !== next.result) liveRuntime.current.epoch++;
       liveRuntime.current.state = next; setRuntime(next);
+      replaySession?.runtimeChanged(next);
       session?.runtimeChanged(next);
     });
-    return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; attempt?.dispose(); attemptSession.current = null; };
-  }, [problem, initialSource, attemptId]);
+    return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; attempt?.dispose(); attemptSession.current = null; replayController.current = null; };
+  }, [problem, initialSource, attemptId, onStep]);
   useEffect(() => { if (hintEvidence) attemptSession.current?.hintsReceived(hintEvidence); }, [hintEvidence]);
   const stepEvidence = useCallback((events: NextStepEvent[]) => { attemptSession.current?.nextStepsReceived(events); onStepEvidence?.(events); }, [onStepEvidence]);
   const sourceChanged = useCallback((next: string) => {
+    replayController.current?.sourceChanged(next);
     setSource(next);
     assessmentSession.current?.sourceChanged(next);
     onSourceChange?.(next);
   }, [onSourceChange]);
+  useEffect(() => {
+    const trace = replay.trace;
+    if (!trace || !problem) return;
+    let cancelled = false;
+    void parsePythonStructure(trace.context.source).then((syntax) => {
+      if (!cancelled) setTraceRecognition({ runId: trace.runId, revision: trace.context.revision, result: recogniseProblem(syntax, problem) });
+    }).catch(() => { if (!cancelled) setTraceRecognition(null); });
+    return () => { cancelled = true; };
+  }, [replay.trace, problem]);
+  useEffect(() => {
+    if (!handle) return;
+    const decoration = traceDecoration(handle);
+    const event = replay.status === "ready" ? replay.trace?.events[replay.index] : undefined;
+    decoration.show(event && replay.trace && replayController.current && isTraceCurrent(replay.trace, replayController.current.sourceContext()) ? traceLine(replay.trace.context.source, event) : null);
+    return () => decoration.dispose();
+  }, [handle, replay]);
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(() => {
@@ -87,6 +123,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     if (!client.current || ["loading", "running"].includes(liveRuntime.current.state.status)) return;
     const captured = handle?.editor.getModel()?.getValue() ?? source;
     if (assessmentSession.current && !assessmentSession.current.captureRun(captured)) return;
+    replayController.current?.begin(mode);
     client.current.run(captured, mode);
   };
   return <div className="workspace">
@@ -99,7 +136,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
       <div className="controls">
         <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
         <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>
-        <button disabled={active || nextBusy} onClick={() => run("trace")}>Capture trace</button>
+        <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Debug" : "Capture trace"}</button>
       </div>
       <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
       {continuity && problem && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
@@ -109,13 +146,14 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
       {problem && <div ref={setStepContext} data-testid="next-step-context" />}
       {problem && <AssessmentResults value={assessment} />}
       {problem && attemptId && <AttemptResult value={classification} />}
+      {problem && <TracePanel state={replay} onAction={replayAction} problem={problem} onMapping={onStep} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
       <p role="status" aria-live="polite">{runtime.message}</p>
       {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}
       <h3>Standard output</h3><pre data-testid="stdout">{runtime.result?.stdout || "No output yet."}</pre>
       <h3>Standard error</h3><pre data-testid="stderr">{runtime.result?.stderr || "No standard-error output."}</pre>
       {runtime.result?.error && <div role="alert"><h3>{runtime.result.error.type}</h3><pre data-testid="python-error">{runtime.result.error.traceback}</pre></div>}
-      {runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are reserved for the learning workspace.</p></details>}
+      {!problem && runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are available in the learning workspace.</p></details>}
     </section>
     <section className="panel parser-panel" aria-label="Parser inspection">
       <h2>Python syntax inspection</h2><p role="status" data-testid="parser-status">{parseStatus}</p>

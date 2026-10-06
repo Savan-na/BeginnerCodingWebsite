@@ -52,6 +52,13 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .next-step-panel { border-bottom: 1px solid #d4deda; padding-bottom: 12px; margin-bottom: 12px; }
 .step-explanation, .repair-proposal { border-left: 3px solid #225b4e; padding: 4px 12px; margin: 12px 0; }
 .next-step-code { background: #e0eee8; border-bottom: 2px solid #225b4e; }
+.trace-source-line { background: #e7eef9; border-bottom: 2px solid #336bd1; }
+.trace-line-marker { border-left: 3px solid #336bd1; }
+.trace-panel { border-bottom: 1px solid #cbdad4; padding-bottom: 16px; margin-bottom: 20px; }
+.trace-variables div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid #d4deda; overflow-wrap: anywhere; }
+.trace-variables dt { font-weight: bold; }
+.trace-variables dd { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .assessment-results { display: grid; gap: 12px; margin-bottom: 24px; }
 .assessment-results section { border: 1px solid #cbdad4; border-radius: 8px; padding: 12px; }
 .assessment-results h3 { margin-top: 0; }
