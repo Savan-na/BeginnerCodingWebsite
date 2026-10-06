@@ -4,8 +4,8 @@ import type * as Monaco from "monaco-editor";
 import type { StepHighlight } from "../../lib/contracts/next-step-flow";
 
 export interface PythonEditorHandle { monaco: typeof Monaco; editor: Monaco.editor.ICodeEditor }
-interface Props { initialSource: string; onChange: (source: string) => void; onReady?: (handle: PythonEditorHandle | null) => void; highlight?: StepHighlight | null }
-export function PythonEditor({ initialSource, onChange, onReady, highlight }: Props) {
+interface Props { initialSource: string; onChange: (source: string) => void; onReady?: (handle: PythonEditorHandle | null) => void; highlight?: StepHighlight | null; learner?: boolean }
+export function PythonEditor({ initialSource, onChange, onReady, highlight, learner }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callback = useRef(onChange);
   const readyCallback = useRef(onReady);
@@ -59,7 +59,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight }: Pr
     return () => { cancelled = true; readyCallback.current?.(null); connection.current = null; subscription?.dispose(); editor?.dispose(); model?.dispose(); };
   }, [initialSource]);
   return <div>
-    <p className="component-status" role="status">{status}</p>
+    <p className="component-status" role="status" data-testid="editor-status" data-state={status === "Monaco ready · Python" ? "ready" : status.startsWith("Editor failed") ? "failed" : "loading"}>{learner && status === "Monaco ready · Python" ? "Python editor ready" : status}</p>
     <div ref={host} className="editor-host" data-testid="monaco-editor" />
   </div>;
 }

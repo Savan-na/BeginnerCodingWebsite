@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addTwoNumbers as problem } from "../../content/variables/add-two-numbers";
 
-test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible(); });
 
 test("production planner validates one action without applying it to Monaco", async ({ page }) => {
   const samples = ["", "first_number=5", "x=5\ny=10\n", "a=5\nb=10\nprint(a+b)\n", "x=5\ny=10\nanswer=x+y\n", 'result="notes"\nα=5\nβ=10\n', "a=5\nb=10\nr=a+b\nprint(r)"];

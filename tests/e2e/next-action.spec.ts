@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addTwoNumbers as problem } from "../../content/variables/add-two-numbers";
 
-test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible(); });
 test("real browser selector is atomic and source-preserving across required examples", async ({ page }) => {
   const samples = ["", "first_number=5", "a=5\nb=10", "a=5\nb=10\nprint(a+b)", "x=5\ny=10\nanswer=x+y", "x=5\ny=10\nanswer=x+y\nprint(answer)", "a=5\nb=", "result=a+", "print(", "a,b=5,10"];
   const rows = await page.evaluate(async ({ problem, samples }) => {

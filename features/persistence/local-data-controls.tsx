@@ -76,7 +76,7 @@ export function LocalDataControls({ session, problem, handle, readFindings, stat
   };
   return <section className="local-data-controls" aria-labelledby="local-data-heading">
     <h3 id="local-data-heading">Attempt and local data</h3>
-    <p className="note">Reset keeps this attempt and its help. Starting again ends it and begins a separate attempt. Data stays on this browser; there is no cloud backup.</p>
+    <details><summary>About attempts and local data</summary><p className="note">Reset keeps this attempt and its help. Starting again ends it and begins a separate attempt. Data stays on this browser; there is no cloud backup.</p></details>
     <div className="controls">
       <button disabled={disabled || busy || !handle} onClick={(e) => request("reset", e.currentTarget)}>Reset source</button>
       {lastReset !== undefined && <button disabled={disabled || busy || !handle} onClick={(e) => request("restore", e.currentTarget)}>Restore pre-reset source</button>}

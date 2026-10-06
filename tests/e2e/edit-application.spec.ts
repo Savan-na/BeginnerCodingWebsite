@@ -24,7 +24,7 @@ async function fixture(page: Page, source: string, selection = false) {
     window.unit5Harness = { app: composed.application, analysis: composed.analysis, context, editor, monaco, plan };
   }, { source, problem, selection });
 }
-test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible(); });
+test.beforeEach(async ({ page }) => { await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible(); });
 
 test("real Monaco applies one validated action and exactly undoes every required example", async ({ page }) => {
   const sources = ["", "first_number = 5", "x = 5\ny = 10\n", "x=5\ny=10\nanswer=x+y\n", "a = 5\nb = 10\nprint(a + b)\n", '# 🌏 keep  \n\nα=5  # input \nβ=10\n\n', 'result="notes"\nx=5\ny=10\n', "# keep\r\nx=5\r\ny=10  \r\n"];

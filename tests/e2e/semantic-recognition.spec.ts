@@ -15,7 +15,7 @@ async function analyse(page: Page, source: string) {
 }
 test.beforeEach(async ({ page }) => {
   await page.goto("/problem/add-two-numbers");
-  await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await expect(page.getByText("Python editor ready")).toBeVisible();
 });
 
 test("production browser recognises alternative source with actual Wasm and exact Unicode ranges", async ({ page }) => {

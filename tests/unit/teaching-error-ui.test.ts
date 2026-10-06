@@ -77,7 +77,7 @@ describe("teaching-error static presentation", () => {
     expect(html).toContain('aria-label="Teaching error explanation"'); expect(html).toContain('data-status="explained"'); expect(html).not.toContain('hidden=""');
     expect(html).toContain("What this error means · NameError"); expect(html).toContain(value.explanation!);
     expect(html).toContain("Python reported line 3 in this Run."); expect(html).toContain("print(total)");
-    expect(html).toContain("<button>Inspect with Debug</button>"); expect(html).toContain("<button>Open relevant Hint</button>"); expect(html).toContain('data-code-revealing="false"');
+    expect(html).toContain("<button>Inspect with Step Through</button>"); expect(html).toContain("<button>Open relevant Hint</button>"); expect(html).toContain('data-code-revealing="false"');
   });
   test("raw traceback and authored explanation coexist without replacing or duplicating raw evidence", () => {
     const value = explainTeachingError(context, problem, evidence());
@@ -96,11 +96,11 @@ describe("teaching-error static presentation", () => {
   });
   test("busy controls retain their names and native disabled state", () => {
     const html = panel(explainTeachingError(context, problem, evidence()), true);
-    expect(html).toContain('<button disabled="">Inspect with Debug</button>'); expect(html).toContain('<button disabled="">Open relevant Hint</button>');
+    expect(html).toContain('<button disabled="">Inspect with Step Through</button>'); expect(html).toContain('<button disabled="">Open relevant Hint</button>');
   });
   test("SyntaxError offers only authored Hint, without promising executable Debug replay", () => {
     const value = explainTeachingError(context, problem, evidence({ ...raw, type: "SyntaxError", message: "invalid syntax", traceback: "SyntaxError: invalid syntax\n" })), html = panel(value);
-    expect(html).toContain("What this error means · SyntaxError"); expect(html).toContain("Open relevant Hint"); expect(html).not.toContain("Inspect with Debug");
+    expect(html).toContain("What this error means · SyntaxError"); expect(html).toContain("Open relevant Hint"); expect(html).not.toContain("Inspect with Step Through");
   });
   test("unsupported error has a calm notice, retains technical identity and offers no fabricated actions", () => {
     const value = explainTeachingError(context, problem, evidence({ ...raw, type: "ValueError", message: "custom error", traceback: "ValueError: custom error\n" })), html = panel(value);

@@ -1,3 +1,4 @@
+import { stepEvents } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { addTwoNumbers as problem } from "../../content/variables/add-two-numbers";
 
@@ -15,9 +16,8 @@ async function fixture(page: Page, code: string) {
 async function keyboardNext(page: Page) {
   await next(page).focus(); await page.keyboard.press("Enter"); await expect(next(page)).toBeEnabled();
 }
-const events = (page: Page, kind: string) => page.getByTestId("next-step-evidence").locator(`[data-event="${kind}"]`);
 test.beforeEach(async ({ page }) => {
-  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible(); await expect(next(page)).toBeEnabled();
+  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible(); await expect(next(page)).toBeEnabled();
 });
 
 test("keyboard Next Step advances one action per press with authored Why and exact overlays", async ({ page }) => {
@@ -29,7 +29,7 @@ test("keyboard Next Step advances one action per press with authored Why and exa
     await expect(page.getByTestId("next-step-context").getByTestId("step-explanation")).toBeVisible();
     await expect(page.getByTestId("step-explanation")).toContainText(problem.steps[i].why);
     await expect(page.locator(".next-step-code").first()).toBeVisible();
-    await expect(events(page, "next_step_applied")).toHaveCount(i + 1);
+    await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(i + 1);
     const mapId = i < 2 ? "add_map_inputs" : i === 2 ? "add_map_store" : "add_map_output";
     await expect(page.getByTestId(mapId)).toHaveAttribute("aria-pressed", "true");
   }
@@ -38,9 +38,8 @@ test("keyboard Next Step advances one action per press with authored Why and exa
   await page.getByRole("button", { name: "Show related problem phrase" }).press("Enter");
   await keyboardNext(page); expect(await source(page)).toBe(snapshots[4]); await expect(page.getByTestId("next-step-status")).toContainText("No further structural step");
   await expect(page.getByTestId("next-step-status")).toHaveAttribute("aria-live", "polite");
-  await page.getByText("Next Step help used in this visit", { exact: true }).click();
-  await expect(page.getByTestId("next-step-counts")).toContainText("Applied actions: 4 · Requests revealing code: 4");
-  await expect(events(page, "proposal_resolved").last()).toHaveAttribute("data-resolution", "none");
+  expect((await stepEvents(page, "next_step_applied")).length).toBe(4); expect(new Set((await stepEvents(page)).filter((e) => e.codeRevealing).map((e) => e.requestId)).size).toBe(4);
+  expect((await stepEvents(page, "proposal_resolved")).at(-1)?.resolution).toBe("none");
 });
 
 test("one-input, alternate-name, Unicode and direct-print actions preserve all other source", async ({ page }) => {
@@ -66,9 +65,8 @@ test("exact UI undo, fresh subsequent request and manual keyboard edit preserve 
   await page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].focus(); });
   await textbox.press("ControlOrMeta+A"); await textbox.press("Backspace"); await textbox.pressSequentially("a=5\nb=10\nanswer=a+b", { delay: 1 });
   await keyboardNext(page); await expect.poll(() => source(page)).toContain("print(answer)");
-  await expect(events(page, "next_step_applied")).toHaveCount(3); await expect(events(page, "next_step_undone")).toHaveCount(1);
-  await page.getByText("Next Step help used in this visit", { exact: true }).click();
-  await expect(page.getByTestId("next-step-counts")).toContainText("Applied actions: 3 · Requests revealing code: 3");
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(3); await expect.poll(async () => (await stepEvents(page, "next_step_undone")).length).toBe(1);
+  expect((await stepEvents(page, "next_step_applied")).length).toBe(3); expect(new Set((await stepEvents(page)).filter((e) => e.codeRevealing).map((e) => e.requestId)).size).toBe(3);
 });
 
 test("four successive native/UI undo and native redo track known assistance without deleting history", async ({ page }) => {
@@ -82,7 +80,7 @@ test("four successive native/UI undo and native redo track known assistance with
     await expect(page.getByRole("button", { name: "Undo Next Step" })).toBeEnabled(); await page.getByRole("button", { name: "Undo Next Step" }).press("Enter");
     await expect.poll(() => source(page)).toBe(snapshots[i]); await expect(next(page)).toBeEnabled();
   }
-  await expect(events(page, "next_step_undone")).toHaveCount(5); await expect(events(page, "next_step_redone")).toHaveCount(1);
+  await expect.poll(async () => (await stepEvents(page, "next_step_undone")).length).toBe(5); await expect.poll(async () => (await stepEvents(page, "next_step_redone")).length).toBe(1);
   await keyboardNext(page); await expect.poll(() => source(page)).toBe(snapshots[1]);
 });
 
@@ -91,11 +89,11 @@ test("keyboard repair Cancel preserves source and Accept adds only the constrain
   await keyboardNext(page); await expect(page.getByTestId("repair-code")).toHaveText("answer=x+ y # keep  "); expect(await source(page)).toBe(unfinished);
   await expect(page.getByTestId("next-step-context").getByTestId("repair-proposal")).toBeVisible();
   await expect(page.getByRole("button", { name: "Accept repair" })).toBeEnabled(); await page.getByRole("button", { name: "Cancel", exact: true }).press("Enter");
-  expect(await source(page)).toBe(unfinished); await expect(events(page, "repair_cancelled")).toHaveCount(1); await expect(events(page, "next_step_applied")).toHaveCount(0);
+  expect(await source(page)).toBe(unfinished); await expect.poll(async () => (await stepEvents(page, "repair_cancelled")).length).toBe(1); await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(0);
   await keyboardNext(page); await page.getByRole("button", { name: "Accept repair" }).press("Enter"); await expect.poll(() => source(page)).toBe("x=5\ny=10\nanswer=x+ y # keep  \n");
-  await expect(events(page, "repair_accepted")).toHaveCount(1); await expect(events(page, "next_step_applied")).toHaveCount(1);
+  await expect.poll(async () => (await stepEvents(page, "repair_accepted")).length).toBe(1); await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(1);
   await page.getByRole("button", { name: "Undo Next Step" }).press("Enter"); await expect.poll(() => source(page)).toBe(unfinished);
-  await page.getByText("Next Step help used in this visit", { exact: true }).click(); await expect(page.getByTestId("next-step-counts")).toContainText("Applied actions: 1 · Requests revealing code: 2");
+  expect((await stepEvents(page, "next_step_applied")).length).toBe(1); expect(new Set((await stepEvents(page)).filter((e) => e.codeRevealing).map((e) => e.requestId)).size).toBe(2);
 });
 
 test("changing source invalidates visible repair; uncertain source opens authored Hint without editing", async ({ page }) => {
@@ -107,7 +105,7 @@ test("changing source invalidates visible repair; uncertain source opens authore
     await fixture(page, code); await keyboardNext(page); expect(await source(page)).toBe(code);
     await expect(page.getByTestId("next-step-status")).toContainText("cannot be chosen safely"); await expect(page.getByTestId("hint-content")).toBeVisible();
   }
-  await expect(events(page, "next_step_applied")).toHaveCount(0);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(0);
 });
 
 test("pending real browser parsing exposes busy state, blocks duplicates and rejects manual-edit race", async ({ page }) => {
@@ -118,8 +116,8 @@ test("pending real browser parsing exposes busy state, blocks duplicates and rej
   await next(page).click(); await expect(next(page)).toBeDisabled(); await expect(next(page)).toHaveAttribute("aria-busy", "true");
   await page.evaluate(() => { const button = [...document.querySelectorAll("button")].find((b) => b.textContent === "Next Step")!; button.click(); button.click(); });
   const manual = "x=5\ny=10\n"; await fixture(page, manual); release();
-  await expect(next(page)).toBeEnabled(); expect(await source(page)).toBe(manual); await expect(events(page, "next_step_requested")).toHaveCount(1); await expect(events(page, "next_step_applied")).toHaveCount(0);
-  await expect(events(page, "application_rejected")).toHaveCount(1); await expect(page.getByTestId("next-step-status")).toContainText("changed");
+  await expect(next(page)).toBeEnabled(); expect(await source(page)).toBe(manual); await expect.poll(async () => (await stepEvents(page, "next_step_requested")).length).toBe(1); await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(0);
+  await expect.poll(async () => (await stepEvents(page, "application_rejected")).length).toBe(1); await expect(page.getByTestId("next-step-status")).toContainText("changed");
   await keyboardNext(page); await expect.poll(() => source(page)).toBe("x=5\ny=10\nresult = x + y\n");
 });
 
@@ -129,6 +127,6 @@ test("the four applied actions run as real Python with correct stdout without a 
   await expect(page.getByTestId("runtime-state")).toHaveText("finished", { timeout: 70_000 });
   await expect(page.getByTestId("stdout")).toHaveText("15\n");
   await expect(page.getByTestId("step-explanation")).toHaveAttribute("data-step-id", "add_step_output");
-  await expect(events(page, "next_step_applied")).toHaveCount(4);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(4);
   await keyboardNext(page); await expect(page.getByTestId("next-step-status")).toContainText("No further structural step");
 });

@@ -34,10 +34,18 @@ import { isTeachingResultCurrent } from "../../lib/teaching-errors/explain";
 import { TeachingErrorPanel } from "../teaching-errors/teaching-error-panel";
 import { errorDecoration } from "../teaching-errors/error-decoration";
 import { RawErrorReport } from "../teaching-errors/raw-error-report";
+import { firstReplayLine, runtimeView, showRunAssessment } from "../../lib/presentation/runtime-view";
+import type { LearnerEvidenceSnapshot } from "../../lib/contracts/learner-inspection";
 
 export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
+  const [requestedMode, setRequestedMode] = useState<ExecutionMode | null>(null);
+  const runControl = useRef<HTMLButtonElement>(null);
+  const inspectionHost = useRef<HTMLDivElement>(null);
+  const inspectedSteps = useRef<readonly NextStepEvent[]>(restoredSteps ?? []);
+  const inspectedHints = useRef(hintEvidence ?? []);
+  useEffect(() => { inspectedHints.current = hintEvidence ?? []; }, [hintEvidence]);
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
   const [parseStatus, setParseStatus] = useState("Parser loading…");
   const client = useRef<PythonWorkerClient | null>(null);
@@ -57,6 +65,12 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const teachingSession = useRef<TeachingErrorSession | null>(null);
   const teachingDecoration = useRef<ReturnType<typeof errorDecoration> | null>(null);
   const [teachingError, setTeachingError] = useState<TeachingErrorResult | null>(null);
+  useEffect(() => {
+    const host = inspectionHost.current;
+    if (!host || !problem) return;
+    Object.defineProperty(host, "readLearningEvidence", { configurable: true, value: (): LearnerEvidenceSnapshot => structuredClone({ ...currentFindings.current, hints: inspectedHints.current, nextSteps: inspectedSteps.current, teachingError: teachingSession.current?.current() ?? null }) });
+    return () => { Reflect.deleteProperty(host, "readLearningEvidence"); };
+  }, [problem]);
   const replayAction = useCallback((action: "previous" | "next" | "play" | "pause" | "tick", runId?: string) => {
     const controller = replayController.current;
     if (action === "previous" || action === "next") controller?.navigate(action === "previous" ? -1 : 1);
@@ -88,18 +102,25 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     }) : null;
     assessmentSession.current = session;
     session?.start();
+    let openedTrace: string | null = null;
     client.current = new PythonWorkerClient((next) => {
       const previous = liveRuntime.current.state;
       if (previous.runId !== next.runId || previous.result !== next.result) liveRuntime.current.epoch++;
       liveRuntime.current.state = next; setRuntime(next);
       replaySession?.runtimeChanged(next);
+      const captured = replaySession?.current();
+      if (captured?.status === "ready" && captured.trace && captured.trace.runId !== openedTrace) {
+        openedTrace = captured.trace.runId;
+        // Start on an actual pre-line event, retaining every earlier captured event.
+        for (let index = 0; index < firstReplayLine(captured.trace); index++) replaySession?.navigate(1);
+      }
       teaching?.runtimeChanged(next, liveRuntime.current.epoch);
       session?.runtimeChanged(next);
     });
     return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; attempt?.dispose(); attemptSession.current = null; replayController.current = null; teaching?.dispose(); teachingSession.current = null; teachingDecoration.current?.show(null); };
   }, [problem, initialSource, attemptId, onStep]);
   useEffect(() => { if (hintEvidence) attemptSession.current?.hintsReceived(hintEvidence); }, [hintEvidence]);
-  const stepEvidence = useCallback((events: NextStepEvent[]) => { attemptSession.current?.nextStepsReceived(events); onStepEvidence?.(events); }, [onStepEvidence]);
+  const stepEvidence = useCallback((events: NextStepEvent[]) => { inspectedSteps.current = events; attemptSession.current?.nextStepsReceived(events); onStepEvidence?.(events); }, [onStepEvidence]);
   const sourceChanged = useCallback((next: string) => {
     teachingSession.current?.sourceChanged(next);
     replayController.current?.sourceChanged(next);
@@ -147,6 +168,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     if (!client.current || ["loading", "running"].includes(liveRuntime.current.state.status)) return;
     const captured = handle?.editor.getModel()?.getValue() ?? source;
     if (assessmentSession.current && !assessmentSession.current.captureRun(captured)) return;
+    setRequestedMode(mode);
     teachingSession.current?.captureRun(captured, mode);
     replayController.current?.begin(mode);
     client.current.run(captured, mode);
@@ -157,45 +179,57 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     const fresh = session.current();
     return isTeachingResultCurrent(fresh, session.currentContext()) ? fresh : null;
   };
-  return <div className="workspace">
+  const view = runtimeView(requestedMode, assessment);
+  const currentRun = view === "run" && showRunAssessment(assessment, runtime);
+  const output = <>
+    <h3>Standard output</h3><pre data-testid="stdout">{runtime.result?.stdout || "No output yet."}</pre>
+    {(!problem || runtime.result?.stderr) && <><h3>Standard error</h3><pre data-testid="stderr">{runtime.result?.stderr || "No standard-error output."}</pre></>}
+    <RawErrorReport error={runtime.result?.error} learner={!!problem} stale={teachingError?.status === "stale"} />
+  </>;
+  const explanation = problem && <TeachingErrorPanel value={teachingError} disabled={active || nextBusy} onDebug={(value) => {
+    if (currentTeaching(value)?.actions.debugAvailable && !nextBusy) run("trace");
+  }} onHint={(value) => {
+    const fresh = currentTeaching(value);
+    if (fresh?.actions.hint && !active && !nextBusy) onHint?.(fresh.actions.hint.id);
+  }} />;
+  const executionControls = <div className="controls">
+    <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
+    {(!problem || active) && <button disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>}
+    <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Step Through" : "Capture trace"}</button>
+  </div>;
+  return <div className="workspace" ref={inspectionHost} data-testid={problem ? "learner-inspection" : undefined}>
     <section className="panel" aria-labelledby="source-heading">
       {plan}
-      {localSaveStatus && <LocalSaveFeedback value={localSaveStatus} />}
-      <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>{onSourceChange ? "Local progress status above" : "In memory · reload clears edits"}</span></div>
-      <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} />
+      <div className="panel-heading"><h2 id="source-heading">Python source</h2>{problem ? executionControls : <span>In memory · reload clears edits</span>}</div>
+      <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner={!!problem} />
       {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
-      <div className="controls">
-        <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
-        <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>
-        <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Debug" : "Capture trace"}</button>
-      </div>
-      <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
+      {problem && <div ref={setStepContext} data-testid="next-step-context" />}
+      {localSaveStatus && <LocalSaveFeedback value={localSaveStatus} />}
+      {!problem && executionControls}
+      {!problem && <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>}
       {continuity && problem && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
     </section>
     <section className="panel" aria-labelledby="runtime-heading">
       {help}
-      {problem && <div ref={setStepContext} data-testid="next-step-context" />}
-      {problem && <AssessmentResults value={assessment} />}
-      {problem && attemptId && <AttemptResult value={classification} />}
       {problem && <TracePanel state={replay} onAction={replayAction} problem={problem} onMapping={onStep} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
-      <p role="status" aria-live="polite">{runtime.message}</p>
-      {runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}
-      <h3>Standard output</h3><pre data-testid="stdout">{runtime.result?.stdout || "No output yet."}</pre>
-      <h3>Standard error</h3><pre data-testid="stderr">{runtime.result?.stderr || "No standard-error output."}</pre>
-      <RawErrorReport error={runtime.result?.error} learner={!!problem} stale={teachingError?.status === "stale"} />
-      {problem && <TeachingErrorPanel value={teachingError} disabled={active || nextBusy} onDebug={(value) => {
-        if (currentTeaching(value)?.actions.debugAvailable && !nextBusy) run("trace");
-      }} onHint={(value) => {
-        const fresh = currentTeaching(value);
-        if (fresh?.actions.hint && !active && !nextBusy) onHint?.(fresh.actions.hint.id);
-      }} />}
+      {problem ? <div data-testid="runtime-view" data-state={view}>
+        {view === "idle" ? <p role="status">Run your code to see the result.</p> : view === "changed" ? <>
+          <p role="status">Code changed — Run again to check this version.</p>
+          {runtime.result && <details><summary>Earlier result</summary>{output}{explanation}</details>}
+        </> : <>
+          {runtime.result && <div className="output-primary">{output}</div>}
+          <p role="status" aria-live="polite">{runtime.message}</p>
+          {explanation}
+          {currentRun && <><AssessmentResults value={assessment} />{attemptId && <AttemptResult value={classification} />}</>}
+        </>}
+      </div> : <>{output}<p role="status" aria-live="polite">{runtime.message}</p>{runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}</>}
       {!problem && runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are available in the learning workspace.</p></details>}
     </section>
-    <section className="panel parser-panel" aria-label="Parser inspection">
+    {!problem && <section className="panel parser-panel" aria-label="Parser inspection">
       <h2>Python syntax inspection</h2><p role="status" data-testid="parser-status">{parseStatus}</p>
       {analysis && analysis.source === source && <><p>{analysis.namedNodeCount} named syntax nodes · {analysis.diagnostics.length} diagnostics</p><ul>{analysis.diagnostics.map((item, i) => <li key={i}>Line {item.line}, column {item.column}: {item.message}</li>)}</ul><details><summary>Inspect syntax tree</summary><pre data-testid="syntax-tree">{analysis.rootExpression}</pre></details></>}
       <p className="note">A syntax tree is structural information. It does not prove that a program works or satisfies a learning objective.</p>
-    </section>
+    </section>}
   </div>;
 }

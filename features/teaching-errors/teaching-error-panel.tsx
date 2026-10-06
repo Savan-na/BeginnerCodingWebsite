@@ -10,7 +10,7 @@ export function TeachingErrorPanel({ value, disabled, onDebug, onHint }: { value
       <p data-testid="teaching-error-text">{value.explanation ?? value.reason}</p>
       {value.location.status === "mapped" ? <><p data-testid="teaching-error-location">Python reported line {value.location.line} in this Run.</p><pre>{value.location.sourceLine}</pre></> : <p className="note">{value.location.reason}</p>}
       <div className="controls">
-        {value.actions.debugAvailable && <button disabled={disabled} onClick={() => onDebug(value)}>Inspect with Debug</button>}
+        {value.actions.debugAvailable && <button disabled={disabled} onClick={() => onDebug(value)}>Inspect with Step Through</button>}
         {value.actions.hint && <button disabled={disabled} onClick={() => onHint(value)}>Open relevant Hint</button>}
       </div>
     </details>}

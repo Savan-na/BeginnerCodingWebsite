@@ -2,7 +2,6 @@ import type { LocalSaveStatus } from "../../lib/contracts/local-attempt";
 export function LocalSaveFeedback({ value }: { value: LocalSaveStatus }) {
   return <section className="local-save" aria-label="Local progress" tabIndex={0} data-testid="local-save" data-state={value.state}>
     <p role="status" aria-live="polite" aria-atomic="true">{value.message}</p>
-    <p className="note">Browser-local progress, with no cloud backup. Wait for “Saved locally” before closing. A sudden browser shutdown may lose pending changes.</p>
-    <p className="note">Reload restores source and help history. Run again to check your program. Editor Undo starts fresh after reload.</p>
+    <details><summary>Saved on this browser · no cloud backup</summary><p className="note">Wait for “Saved locally” before closing. A sudden browser shutdown may lose pending changes.</p><p className="note">Reload restores source and help history. Run again to check your program. Editor Undo starts fresh after reload.</p></details>
   </section>;
 }

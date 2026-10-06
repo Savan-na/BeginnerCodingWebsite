@@ -9,6 +9,8 @@ import { LocalAttemptSession } from "../persistence/local-attempt-session";
 import { LocalSaveFeedback } from "../persistence/local-save-status";
 import type { LocalAttemptRecord, LocalSaveStatus } from "../../lib/contracts/local-attempt";
 import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
+import { additionPresentation } from "../../content/variables/add-two-numbers-presentation";
+import { validateLearnerPresentation } from "../../content/schema/learner-presentation";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   const [boot, setBoot] = useState<{ record: LocalAttemptRecord; session: LocalAttemptSession; generation: number } | null>(null);
@@ -30,6 +32,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   return boot ? <ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} /> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
 }
 function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void }) {
+  const presentation = validateLearnerPresentation(additionPresentation, problem);
   const [selection, setSelection] = useState<string[]>([]);
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
@@ -50,13 +53,8 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     setEvidence(currentEvidence.current); continuity.hintsReceived(currentEvidence.current); setHint(hint);
   };
   const plan = <div className="reasoning">
-    <h2>Programming logic</h2><p className="note">Select an operation to find the words it comes from.</p>
-    <ol className="logic-list">{problem.logicNodes.map((node) => <li key={node.id}>
-      <button data-testid={node.id} aria-pressed={selected.some((m) => m.logicNodeIds.includes(node.id))} onFocus={() => selectReverse("logicNodeIds", node.id)} onClick={() => selectReverse("logicNodeIds", node.id)}>{node.operation}</button>
-      <p className="note">{node.dependsOn.length ? `Needs: ${node.dependsOn.map((id) => problem.logicNodes.find((item) => item.id === id)!.operation).join(" + ")}` : "Starting value · either input can come first"}</p>
-    </li>)}</ol>
     <details open><summary>Pseudocode · a plan in words</summary>
-      <ol className="plan-list">{problem.pseudocode.map((item) => <li key={item.id}><button data-testid={item.id} aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.id))} onFocus={() => selectReverse("pseudocodeIds", item.id)} onClick={() => selectReverse("pseudocodeIds", item.id)}>{item.text}</button></li>)}</ol>
+      <ol className="plan-list pseudocode-list">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId}><button data-testid={item.pseudocodeId} aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
     </details>
     <details><summary>Plan for your code</summary><p className="note">These intentions guide your writing. They do not mark completed actions in your source.</p>
       <ul className="plan-list">{problem.mappings.map((mapping) => <li key={mapping.id}><button data-testid={`intention-${mapping.id}`} aria-pressed={selectedIds.includes(mapping.id)} onFocus={() => setSelection([mapping.id])} onClick={() => setSelection([mapping.id])}>{mapping.codeIntention}</button></li>)}</ul>
@@ -65,16 +63,20 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
       setHintsOpen((open) => !open);
       if (!hintsOpen) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workspace-hints button")?.focus());
     }}>Hint</button></div>
-    <p className="note">Start by deciding how to name the first fixed value. Keep the structure and help available while you write.</p>
   </div>;
   return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
       <h2>Your problem</h2>
       <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
-      <p className="note">Focus or select an underlined phrase to connect its meaning to the plan.</p>
-      <div className="mapping-meaning" role="status" data-testid="mapping-meaning">{selected.length ? selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><p>{m.codeIntention}</p></div>) : <p>Begin with the two inputs. What must you keep before you can calculate?</p>}</div>
-      <h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
-      <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p data-testid="execution-contract">{problem.execution.description}</p></section>
+      <p className="note">Select a phrase or a step to see the connection.</p>
+      <div className="mapping-meaning" role="status" data-testid="mapping-meaning">{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
+      <h2>Programming logic</h2>
+      <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((node, index) => <li key={node.id}>
+        {index > 0 && <span className="flow-arrow" aria-hidden="true">↓</span>}
+        <button className={`flow-node flow-${node.role}`} data-testid={node.id} aria-pressed={selected.some((m) => m.logicNodeIds.includes(node.logicNodeId))} onFocus={() => selectReverse("logicNodeIds", node.logicNodeId)} onClick={() => selectReverse("logicNodeIds", node.logicNodeId)}><span className="flow-role">{node.role}</span><span>{node.label}</span></button>
+      </li>)}</ol>
+      <details><summary>Problem Anatomy</summary><h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl></details>
+      <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p>{presentation.executionSummary}</p><details><summary>Full execution contract</summary><p data-testid="execution-contract">{problem.execution.description}</p></details></section>
     </aside>
     <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
       const authored = problem.hints.find((entry) => entry.id === id);

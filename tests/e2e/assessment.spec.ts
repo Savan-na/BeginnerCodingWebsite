@@ -1,3 +1,4 @@
+import { learningEvidence, stepEvents } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { hintLabels } from "../../features/hints/evidence";
 
@@ -23,11 +24,15 @@ async function run(page: Page, state = "finished") {
   await expect(page.getByTestId("runtime-state")).toHaveText(state, { timeout: 70_000 });
 }
 async function findings(page: Page, f: string, c: string) {
-  await expect(functional(page)).toHaveAttribute("data-status", f);
-  await expect(concept(page)).toHaveAttribute("data-status", c);
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional.status).toBe(f);
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.concept.status).toBe(c);
+  if (f === "pass" || f === "fail") {
+    await expect(functional(page)).toHaveAttribute("data-status", f);
+    await expect(concept(page)).toHaveAttribute("data-status", c);
+  }
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible();
   await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled();
 });
 
@@ -37,7 +42,7 @@ test("real Run and structure independently pass, with separate keyboard-readable
   const f = page.getByRole("region", { name: "Functional result", exact: true });
   const c = page.getByRole("region", { name: "Concept result", exact: true });
   await f.focus(); await expect(f).toBeFocused(); await page.keyboard.press("Tab");
-  await expect(page.getByText("Expected and observed output", { exact: true })).toBeFocused();
+  await expect(page.getByText("About this functional result", { exact: true })).toBeFocused();
   await page.keyboard.press("Enter"); await expect(f).toContainText("compares output exactly");
   await page.keyboard.press("Tab"); await expect(c).toBeFocused();
   for (const region of [f, c]) await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite");
@@ -47,7 +52,7 @@ test("real Run and structure independently pass, with separate keyboard-readable
 test("direct print passes functionally and explains the missing storage objective without editing", async ({ page }) => {
   await fixture(page, direct); await run(page); await findings(page, "pass", "fail");
   await expect(concept(page)).toContainText("printed directly"); expect(await source(page)).toBe(direct);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_applied"]')).toHaveCount(0);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(0);
 });
 
 test("hard-coded output cannot establish the concept", async ({ page }) => {
@@ -126,15 +131,15 @@ test("code produced with assistance gets the same verdicts without an independen
   await run(page); await findings(page, "pass", "pass");
   expect(await functional(page).innerText()).not.toMatch(/Independent|Supported|mastery/);
   expect(await concept(page).innerText()).not.toMatch(/Independent|Supported|mastery/);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_applied"]')).toHaveCount(4);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(4);
 });
 
 test("delayed old parser work cannot assess the edited source", async ({ page }) => {
   let release!: () => void, intercepted!: () => void;
   const gate = new Promise<void>((r) => { release = r; }), started = new Promise<void>((r) => { intercepted = r; });
   await page.route("**/vendor/parser/tree-sitter-python.wasm", async (route) => { intercepted(); await gate; await route.continue(); });
-  await page.reload(); await expect(page.getByText("Monaco ready · Python")).toBeVisible(); await started;
+  await page.reload(); await expect(page.getByText("Python editor ready")).toBeVisible(); await started;
   await fixture(page, canonical); await page.waitForTimeout(250); // Let the old request await the real grammar.
   await fixture(page, direct); release(); await findings(page, "not-run", "fail");
-  await expect(concept(page)).toContainText("printed directly"); expect(await source(page)).toBe(direct);
+  expect((await learningEvidence(page)).assessment?.concept.reason).toContain("printed directly"); expect(await source(page)).toBe(direct);
 });

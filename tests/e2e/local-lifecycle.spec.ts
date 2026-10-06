@@ -1,3 +1,4 @@
+import { learningEvidence } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { LOCAL_DATABASE, LOCAL_STORE, type LocalAttemptRecord } from "../../lib/contracts/local-attempt";
@@ -5,7 +6,7 @@ import { historyKey, type LocalLearningExport } from "../../lib/contracts/local-
 const canonical = "a=5\nb=10\nresult=a+b\nprint(result)\n", problemId = "add_two_numbers";
 const status = (page: Page) => page.getByTestId("local-save");
 const identity = (page: Page) => page.getByTestId("local-attempt").getAttribute("data-attempt-id");
-async function ready(page: Page) { await expect(page.getByText("Monaco ready · Python")).toBeVisible(); await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled(); }
+async function ready(page: Page) { await expect(page.getByText("Python editor ready")).toBeVisible(); await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled(); }
 async function source(page: Page) { return page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); return m.editor.getEditors()[0].getModel()!.getValue(); }); }
 async function fixture(page: Page, code: string) { await page.evaluate(async (code) => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].getModel()!.setValue(code); }, code); }
 async function entries(page: Page) { return page.evaluate(async ({ name, store }) => {
@@ -34,17 +35,17 @@ test("new-attempt cancellation preserves exact source, identity and help; confir
   await expect(page.getByRole("dialog")).toContainText("help history"); await page.getByRole("button", { name: "Keep current work" }).press("Enter"); await expect(button).toBeFocused();
   expect(await source(page)).toBe(before.source); expect(await identity(page)).toBe(before.attemptId); expect((await record(page)).nextSteps).toEqual(before.nextSteps);
   await startNew(page); await ready(page); await saved(page); expect(await identity(page)).not.toBe(before.attemptId); expect(await source(page)).toBe("");
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run"); await expect(page.getByRole("button", { name: "Undo Next Step" })).toBeDisabled();
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run"); await expect(page.getByRole("button", { name: "Undo Next Step" })).toHaveCount(0);
   const exported = await download(page); expect(exported.history[0].record).toEqual(before); expect(exported.history[0].finding!.completionKind).toBe("incomplete"); expect(exported.current[0].nextSteps).toEqual([]);
 });
 test("Supported closing classification stays historical while clean attempt B can become Independent only after fresh Run", async ({ page }) => {
   await next(page); await next(page); await fixture(page, canonical); await run(page); await saved(page);
   await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "supported"); const old = await record(page);
-  await startNew(page); await ready(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0"); expect(await source(page)).toBe("");
-  await fixture(page, canonical); await expect(page.getByTestId("concept-result")).toHaveAttribute("data-status", "pass"); await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
+  await startNew(page); await ready(page); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0); expect(await source(page)).toBe("");
+  await fixture(page, canonical); await expect.poll(async () => (await learningEvidence(page)).assessment?.concept?.status).toBe("pass"); await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
   await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent"); const data = await download(page);
   expect(data.history[0].record.attemptId).toBe(old.attemptId); expect(data.history[0].finding!.completionKind).toBe("supported"); expect(data.history[0].finding!.revealingRequestCount).toBe(2);
-  const newId = await identity(page); await page.reload(); await ready(page); expect(await identity(page)).toBe(newId); await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
+  const newId = await identity(page); await page.reload(); await ready(page); expect(await identity(page)).toBe(newId); await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
 });
 test("Guided Independent attempt A does not carry help counts or request identities into B", async ({ page }) => {
   await next(page); await fixture(page, canonical); await run(page); await saved(page); const old = await record(page);
@@ -55,7 +56,7 @@ test("Guided Independent attempt A does not carry help counts or request identit
 });
 test("new attempt discards pending repair consent and native/targeted Undo authority, retaining prior exposure only in history", async ({ page }) => {
   await fixture(page, "x=5\ny=10\nanswer=x+"); await next(page); await expect(page.getByTestId("repair-code")).toBeVisible(); await saved(page); const old = await record(page);
-  await startNew(page); await ready(page); expect(await source(page)).toBe(""); await expect(page.getByRole("button", { name: "Accept repair", exact: true })).toHaveCount(0); await expect(page.getByRole("button", { name: "Undo Next Step" })).toBeDisabled();
+  await startNew(page); await ready(page); expect(await source(page)).toBe(""); await expect(page.getByRole("button", { name: "Accept repair", exact: true })).toHaveCount(0); await expect(page.getByRole("button", { name: "Undo Next Step" })).toHaveCount(0);
   await page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].focus(); }); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe("");
   const data = await download(page); expect(data.history[0].record.nextSteps).toEqual(old.nextSteps); expect(data.history[0].record.source).toBe("x=5\ny=10\nanswer=x+"); expect(data.current[0].nextSteps).toEqual([]);
 });
@@ -63,10 +64,10 @@ test("Reset retains two reveals and Hint history in the same attempt; manual com
   await next(page); await next(page); await page.getByRole("button", { name: "Hint", exact: true }).press("Enter"); await page.getByRole("button", { name: "Programming logic", exact: true }).press("Enter");
   const exact = "# café  \r\nπ=5\r\n二=10\r\n\r\nanswer=π+二  \r\nprint(answer)\r\n"; await fixture(page, exact); await run(page); await saved(page); const old = await record(page);
   await action(page, "Reset source", "Confirm source reset"); expect(await source(page)).toBe(""); expect(await identity(page)).toBe(old.attemptId); await saved(page);
-  expect((await record(page)).nextSteps).toEqual(old.nextSteps); expect((await record(page)).hints).toEqual(old.hints); await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "stale");
+  expect((await record(page)).nextSteps).toEqual(old.nextSteps); expect((await record(page)).hints).toEqual(old.hints); await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("stale");
   await fixture(page, canonical); await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "supported");
   await page.reload(); await ready(page); await action(page, "Restore pre-reset source", "Confirm source restoration"); expect(await source(page)).toBe(exact);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run"); const data = await download(page); expect(data.metadata[0].resets[0].record.source).toBe(exact); expect(data.metadata[0].resets[0].finding!.completionKind).toBe("supported");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run"); const data = await download(page); expect(data.metadata[0].resets[0].record.source).toBe(exact); expect(data.metadata[0].resets[0].finding!.completionKind).toBe("supported");
   await page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].focus(); });
   await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe(canonical);
 });
@@ -76,7 +77,7 @@ test("Reset cancellation and native Undo preserve exact source without clearing 
   await action(page, "Reset source", "Confirm source reset");
   await page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].focus(); });
   await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe(before); expect(await identity(page)).toBe(id);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "stale"); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("stale"); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1);
 });
 test("versioned JSON export contains the actual local scope, omits corrupt data and has no profiling/history stream", async ({ page }) => {
   await page.getByRole("button", { name: "Hint", exact: true }).press("Enter"); await page.getByRole("button", { name: "Python tools", exact: true }).press("Enter"); await next(page); await startNew(page); await ready(page);
@@ -91,7 +92,7 @@ test("confirmed deletion clears current, archived, reset and corrupt data; reloa
   await page.getByRole("button", { name: "Delete local learning data", exact: true }).press("Enter"); await expect(page.getByRole("dialog")).toContainText("This cannot be undone"); await page.getByRole("button", { name: "Keep current work" }).press("Enter"); expect(await entries(page)).toEqual(before);
   await action(page, "Delete local learning data", "Confirm local deletion"); await ready(page); await saved(page); const fresh = await record(page);
   expect(fresh.attemptId).not.toBe(old.attemptId); expect(await entries(page)).toHaveLength(1); expect(fresh.source).toBe(""); expect(fresh.nextSteps).toEqual([]); await expect(page.getByTestId("lifecycle-notice")).toContainText("deleted on this browser");
-  await page.reload(); await ready(page); expect(await identity(page)).toBe(fresh.attemptId); expect(await source(page)).toBe(""); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0"); await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
+  await page.reload(); await ready(page); expect(await identity(page)).toBe(fresh.attemptId); expect(await source(page)).toBe(""); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0); await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
 });
 test("synchronous failure after queued clear aborts the transaction; no false deletion success", async ({ page }) => {
   await fixture(page, canonical); await saved(page); const old = await record(page);
@@ -114,7 +115,7 @@ test("real two-tab conflict allows draft export, confirmed saved recovery with n
   const data = await download(second); expect(data.current[0].source).toBe(canonical); expect(data.current[0].nextSteps).toEqual([]); expect(data.memoryDraft!.record.source).toBe(unsaved); expect(data.memoryDraft!.record.nextSteps.some((e) => e.codeRevealing)).toBe(true);
   await second.getByRole("button", { name: "Reload saved attempt", exact: true }).press("Enter"); await second.getByRole("button", { name: "Keep current work" }).press("Enter"); expect(await source(second)).toBe(unsaved);
   await action(second, "Reload saved attempt", "Confirm reload saved attempt"); await ready(second); expect(await source(second)).toBe(canonical); expect(await identity(second)).toBe(id); await saved(second);
-  await expect(second.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run"); await expect(second.getByTestId("concept-result")).toHaveAttribute("data-status", "pass"); await expect(second.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0"); await expect(second.getByRole("button", { name: "Undo Next Step" })).toBeDisabled();
+  await expect.poll(async () => (await learningEvidence(second)).assessment?.functional?.status).toBe("not-run"); await expect.poll(async () => (await learningEvidence(second)).assessment?.concept?.status).toBe("pass"); await expect.poll(async () => (await learningEvidence(second)).classification?.revealingRequestCount).toBe(0); await expect(second.getByRole("button", { name: "Undo Next Step" })).toHaveCount(0);
   await run(second); await expect(second.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent"); await second.close();
 });
 test("Continue without local saving keeps conflicted source/help usable, same identity and no overwrite", async ({ page, context }) => {

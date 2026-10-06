@@ -17,9 +17,9 @@ export function TracePanel({ state, onAction, stepIds, problem, onMapping }: { s
     return () => clearInterval(timer);
   }, [state.playing, trace, onAction]);
   const move = (delta: -1 | 1) => { onAction(delta === -1 ? "previous" : "next"); const nextIndex = Math.max(0, Math.min((trace?.events.length ?? 1) - 1, state.index + delta)), current = trace?.events[nextIndex]; setAnnouncement(current ? `Recorded event ${nextIndex + 1}, ${current.event}, line ${current.line}. ${eventMeaning[current.event]}.` : ""); };
-  return <section className="trace-panel" aria-label="Debug replay" data-testid="debug-replay" data-state={state.status} data-run-id={trace?.runId ?? ""} data-index={state.index} data-playing={state.playing}>
-    <h2>Debug replay</h2><p>{state.message}</p>
-    <p className="note">Debug inspects your program. Use Run for functional checks. Previous, Next and Play read recorded events; Pause stops replay movement only.</p>
+  return <section className="trace-panel" aria-label="Step Through replay" data-testid="debug-replay" data-state={state.status} data-run-id={trace?.runId ?? ""} data-index={state.index} data-playing={state.playing} hidden={state.status === "idle"}>
+    <h2>Step Through</h2><p className="note">Recorded execution · Pause pauses replay only.</p>
+    {state.status !== "ready" && <p role="status">{state.message}</p>}
     {trace && <p data-testid="trace-outcome">Recorded run: {trace.outcome} · {trace.events.length} events{trace.truncated ? " · Capped: later execution was not recorded. The last captured event is not necessarily the program end." : ""}</p>}
     {event && trace && <>
       <div className="controls" aria-label="Replay controls">
@@ -30,11 +30,10 @@ export function TracePanel({ state, onAction, stepIds, problem, onMapping }: { s
       </div>
       <p data-testid="trace-position">Event {state.index + 1} of {trace.events.length} · {event.event} · recorded line {event.line}: {eventMeaning[event.event]}</p>
       {mapping?.status === "mapped" ? <pre data-testid="trace-line">{mapping.text}</pre> : <p>{mapping?.reason}</p>}
-      <h3>Variables in this captured frame</h3>
-      <p className="note">Line events show state before the line executes. Values are bounded captured representations, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per event; missing names can also belong to another frame.</p>
-      <dl className="trace-variables">{variablesAt(trace, event).map(({ name, value }) => <div key={name} data-testid={`trace-variable-${name}`}><dt>{name}</dt><dd>{value ? <><code>{value.display}</code> <span className="note">({value.kind}; captured representation)</span></> : "Not created yet (or not captured in this frame)"}</dd></div>)}</dl>
+      <table className="trace-variables"><caption>Variables before this recorded event</caption><thead><tr><th scope="col">Variable</th><th scope="col">Current value</th></tr></thead><tbody>{variablesAt(trace, event).map(({ name, value }) => <tr key={name} data-testid={`trace-variable-${name}`}><th scope="row">{name}</th><td>{value ? <code>{value.display}</code> : "Not created yet"}</td></tr>)}</tbody></table>
       {!Object.keys(event.locals).length && <p>No local values were captured at this event.</p>}
       {stepIds.length ? <div data-testid="trace-mapping">{stepIds.map((id) => <button key={id} onClick={() => onMapping?.(id)}>Show related meaning: {problem.steps.find((s) => s.id === id)?.goal}</button>)}</div> : <p data-testid="trace-mapping">No confident authored problem mapping for this event.</p>}
+      <details><summary>About recorded values</summary><p className="note">Line events show state before the line executes. Values are bounded captured representations, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per event; a name marked “Not created yet” can also be absent from this captured frame. None is a captured value, not a missing name.</p><p className="note">Use Run for functional checks. Previous, Next and Play read recorded events; Pause stops replay movement only.</p></details>
     </>}
     <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
   </section>;

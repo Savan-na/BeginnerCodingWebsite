@@ -1,3 +1,4 @@
+import { learningEvidence } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { LOCAL_DATABASE, LOCAL_STORE, type LocalAttemptRecord } from "../../lib/contracts/local-attempt";
 import { hintLabels } from "../../features/hints/evidence";
@@ -5,7 +6,7 @@ const canonical = "a=5\nb=10\nresult=a+b\nprint(result)\n";
 const problemId = "add_two_numbers";
 const status = (page: Page) => page.getByTestId("local-save");
 async function ready(page: Page) {
-  await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await expect(page.getByText("Python editor ready")).toBeVisible();
   await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled();
 }
 async function source(page: Page) {
@@ -58,18 +59,18 @@ test("previous success is not restored; actual parser recomputes concepts and a 
   let release!: () => void; const gate = new Promise<void>((r) => { release = r; });
   await page.route("**/vendor/parser/tree-sitter-python.wasm", async (route) => { await gate; await route.continue(); });
   await page.reload(); await ready(page);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
-  await expect(page.getByTestId("concept-result")).not.toHaveAttribute("data-status", "pass");
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "incomplete");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.concept?.status).not.toBe("pass");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.status).toBe("incomplete");
   await expect(page.getByTestId("runtime-state")).toHaveText("idle"); release();
-  await expect(page.getByTestId("concept-result")).toHaveAttribute("data-status", "pass");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.concept?.status).toBe("pass");
   await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent");
 });
 test("one pre-reload Next Step remains Guided Independent after manual completion and a fresh Run", async ({ page }) => {
   await fixture(page, "a=5\n"); await next(page); await saved(page);
   await expect.poll(async () => (await record(page))!.nextSteps.filter((e) => e.codeRevealing).length).toBe(2);
   const identity = (await record(page))!.attemptId; await page.reload(); await ready(page);
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1);
   await fixture(page, canonical); await run(page);
   await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "guided-independent");
   await saved(page); expect((await record(page))!.attemptId).toBe(identity);
@@ -81,32 +82,32 @@ test("a post-reload request has a new identity and two requests give Supported",
   const requests = (await record(page))!.nextSteps.filter((event) => event.kind === "next_step_requested");
   expect(requests).toHaveLength(2); expect(requests[0].requestId).toBe(first); expect(requests[1].requestId).not.toBe(first);
   await fixture(page, canonical); await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "supported");
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "2");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(2);
 });
 test("Hint history retains all authored strengths and does not block Independent across reload", async ({ page }) => {
   await page.getByRole("button", { name: "Hint", exact: true }).press("Enter");
   for (const name of Object.values(hintLabels)) await page.getByRole("button", { name, exact: true }).press("Enter");
   await saved(page); await expect.poll(async () => (await record(page))!.hints.length).toBe(5); const before = (await record(page))!.hints;
   await page.reload(); await ready(page); expect((await record(page))!.hints).toEqual(before);
-  await page.getByRole("button", { name: "Hint", exact: true }).press("Enter"); await expect(page.getByTestId("hint-evidence").locator("li")).toHaveCount(5);
+  await page.getByRole("button", { name: "Hint", exact: true }).press("Enter"); await expect.poll(async () => (await learningEvidence(page)).hints.length).toBe(5);
   await fixture(page, canonical); await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent");
 });
 test("pending repair exposure survives but its acceptance and plan do not", async ({ page }) => {
   const unfinished = "x=5\ny=10\nanswer=x+"; await fixture(page, unfinished); await next(page);
-  await expect(page.getByTestId("repair-code")).toBeVisible(); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1"); await saved(page);
+  await expect(page.getByTestId("repair-code")).toBeVisible(); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1); await saved(page);
   await page.reload(); await ready(page); expect(await source(page)).toBe(unfinished);
   await expect(page.getByRole("button", { name: "Accept repair" })).toHaveCount(0);
-  await expect(page.getByTestId("repair-proposal")).toHaveCount(0); await expect(page.getByRole("button", { name: "Undo Next Step" })).toBeDisabled();
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1");
+  await expect(page.getByTestId("repair-proposal")).toHaveCount(0); await expect(page.getByRole("button", { name: "Undo Next Step" })).toHaveCount(0);
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1);
   await next(page); await expect(page.getByRole("button", { name: "Accept repair" })).toBeEnabled();
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "2");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(2);
   await page.getByRole("button", { name: "Cancel", exact: true }).press("Enter"); expect(await source(page)).toBe(unfinished);
 });
 test("cancelled preview and Undo evidence survive; old targeted/native Undo is unavailable", async ({ page }) => {
   await fixture(page, "x=5\ny=10\nanswer=x+"); await next(page); await page.getByRole("button", { name: "Cancel", exact: true }).press("Enter");
   await fixture(page, "x=5\ny=10\nanswer=x+y\n"); await next(page); await page.getByRole("button", { name: "Undo Next Step" }).press("Enter"); await saved(page);
   const before = await source(page), history = (await record(page))!.nextSteps; await page.reload(); await ready(page);
-  expect((await record(page))!.nextSteps).toEqual(history); await expect(page.getByRole("button", { name: "Undo Next Step" })).toBeDisabled();
+  expect((await record(page))!.nextSteps).toEqual(history); await expect(page.getByRole("button", { name: "Undo Next Step" })).toHaveCount(0);
   await page.evaluate(async () => { const url = "/vendor/monaco/editor.js"; const m = await import(url) as typeof import("monaco-editor"); m.editor.getEditors()[0].focus(); });
   await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe(before);
   await fixture(page, canonical); await run(page); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "supported");
@@ -115,7 +116,7 @@ test("clearing source retains the attempt and assistance instead of resetting in
   await next(page); await saved(page); const identity = (await record(page))!.attemptId;
   await fixture(page, ""); await saved(page); await page.reload(); await ready(page);
   expect(await source(page)).toBe(""); expect((await record(page))!.attemptId).toBe(identity);
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1);
 });
 for (const [label, patch, state] of [
   ["content", { contentVersion: 2 }, "incompatible"], ["schema", { schemaVersion: 2 }, "incompatible"],
@@ -124,7 +125,7 @@ for (const [label, patch, state] of [
 ] as const) test(`${label} record is retained but never injected into the fresh workspace`, async ({ page }) => {
   const value = { ...(await record(page))!, source: canonical, ...patch }; await replaceStored(page, value); await page.reload(); await ready(page);
   await expect(status(page)).toHaveAttribute("data-state", state); expect(await source(page)).toBe("");
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
   await fixture(page, "# in memory"); expect(await record(page)).toEqual(value);
 });
 test("an aborted real IndexedDB transaction leaves the prior committed record intact", async ({ page }) => {

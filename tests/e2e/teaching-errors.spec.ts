@@ -1,3 +1,4 @@
+import { learningEvidence, stepEvents } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { pythonTeachingErrors } from "../../content/python/teaching-errors";
@@ -11,7 +12,7 @@ const nameFailure = "a=5\nb=10\nprint(total)\n";
 const panel = (page: Page) => page.getByTestId("teaching-error");
 const attemptId = (page: Page) => page.getByTestId("local-attempt").getAttribute("data-attempt-id");
 async function ready(page: Page) {
-  await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await expect(page.getByText("Python editor ready")).toBeVisible();
   await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled();
 }
 async function source(page: Page) {
@@ -68,12 +69,14 @@ async function saved(page: Page) {
 async function stale(page: Page) {
   await expect(panel(page)).toHaveAttribute("data-status", "stale");
   await expect(page.getByTestId("teaching-error-text")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Inspect with Debug", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Inspect with Step Through", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open relevant Hint", exact: true })).toHaveCount(0);
   expect(await highlights(page)).toEqual([]);
 }
 async function absent(page: Page) {
-  await expect(panel(page)).toHaveAttribute("data-status", "unavailable");
+  await expect.poll(async () => (await learningEvidence(page)).teachingError?.status).toBe("unavailable");
+  expect((await learningEvidence(page)).teachingError?.snapshot.source).toBe(await source(page));
+  await expect(panel(page)).not.toBeVisible();
   await expect(page.getByTestId("teaching-error-text")).toHaveCount(0); expect(await highlights(page)).toEqual([]);
 }
 
@@ -124,10 +127,10 @@ for (const entry of cases) test(`real ${entry.type} keeps structured raw evidenc
   expect(await highlights(page)).toEqual([{ start: entry.line, end: entry.line }]);
   await expect(page.getByTestId("debug-replay")).toHaveAttribute("data-state", "idle");
   await expect(page.getByTestId("hint-content")).toHaveCount(0);
-  await expect(page.getByTestId("next-step-evidence").locator("li")).toHaveCount(0);
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0");
+  await expect.poll(async () => (await stepEvents(page)).length).toBe(0);
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
   await expect(page.getByRole("button", { name: "Accept repair", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Inspect with Debug", exact: true })).toHaveCount(entry.type === "SyntaxError" ? 0 : 1);
+  await expect(page.getByRole("button", { name: "Inspect with Step Through", exact: true })).toHaveCount(entry.type === "SyntaxError" ? 0 : 1);
   await expect(page.getByRole("button", { name: "Open relevant Hint", exact: true })).toHaveCount(entry.type === "IndexError" || entry.type === "ZeroDivisionError" ? 0 : 1);
   const summary = page.getByText(`What this error means · ${entry.type}`, { exact: true });
   await summary.press("Enter"); expect(await source(page)).toBe(entry.code);
@@ -161,7 +164,7 @@ test("manual source editing and native Undo stale the old teaching report withou
   await stale(page); await page.getByRole("textbox", { name: "Python source" }).focus();
   await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z");
   await expect.poll(() => source(page)).toBe(nameFailure); await stale(page);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "stale");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("stale");
 });
 
 test("SyntaxError teaching does not accept a repair; explicit Next Step acceptance and Undo stale it", async ({ page }) => {
@@ -174,7 +177,7 @@ test("SyntaxError teaching does not accept a repair; explicit Next Step acceptan
   await expect.poll(() => source(page)).not.toBe(code); await stale(page);
   await page.getByRole("button", { name: "Undo Next Step", exact: true }).press("Enter");
   await expect.poll(() => source(page)).toBe(code); await stale(page);
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "1");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(1);
 });
 
 test("a successful newer Run supersedes a failed Run rather than keeping its teaching explanation", async ({ page }) => {
@@ -182,7 +185,7 @@ test("a successful newer Run supersedes a failed Run rather than keeping its tea
   expect(success.runId).not.toBe(failure.runId); await absent(page);
   await expect(page.getByTestId("python-error")).toHaveCount(0); await expect(page.getByTestId("stdout")).toHaveText("15\n");
   await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent");
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
 });
 
 test("a newer TypeError replaces NameError using only the new structured result", async ({ page }) => {
@@ -203,30 +206,30 @@ test("relevant Hint is learner-triggered and records the existing authored metad
   const after = await record(page); expect(after.hints).toHaveLength(1);
   expect(after.hints[0]).toMatchObject({ attemptId: id, category: "variables", strength: 2, band: "reasoning", codeRevealing: false, event: "hint_revealed", applied: false });
   expect(after.hints[0].hintId).toBeTruthy(); expect(after.hints[0].id).toBeTruthy(); expect(after.nextSteps).toEqual([]);
-  const row = page.getByTestId("hint-evidence").locator("li"); await expect(row).toHaveCount(1);
-  await expect(row).toHaveAttribute("data-category", "variables"); await expect(row).toHaveAttribute("data-strength", "2"); await expect(row).toHaveAttribute("data-code-revealing", "false");
+  const row = (await learningEvidence(page)).hints; expect(row).toHaveLength(1);
+  expect(row[0]).toMatchObject({ category: "variables", strength: 2, codeRevealing: false });
   expect([await page.getByTestId("functional-result").innerText(), await page.getByTestId("concept-result").innerText()]).toEqual(findings);
-  expect(await source(page)).toBe(nameFailure); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0");
+  expect(await source(page)).toBe(nameFailure); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
   await run(page, canonical, "finished"); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent");
 });
 
-test("Inspect with Debug is explicit, uses one existing real trace run, and cannot become normal-Run teaching authority", async ({ page }) => {
+test("Inspect with Step Through is explicit, uses one existing real trace run, and cannot become normal-Run teaching authority", async ({ page }) => {
   const result = await run(page, nameFailure); expect((await audit(page)).executions).toBe(1);
   await expect(page.getByTestId("debug-replay")).toHaveAttribute("data-state", "idle");
-  await page.getByRole("button", { name: "Inspect with Debug", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Inspect with Step Through", exact: true }).press("Enter");
   await expect(page.getByTestId("debug-replay")).toHaveAttribute("data-state", "ready", { timeout: 70_000 });
   const inspected = (await audit(page)).results.at(-1)!; expect(inspected.mode).toBe("trace"); expect(inspected.runId).not.toBe(result.runId);
   expect(inspected.error!.type).toBe("NameError"); expect(inspected.trace.some((event) => event.event === "exception")).toBe(true);
   expect((await audit(page)).executions).toBe(2); await absent(page);
   await expect(page.getByTestId("python-error")).toHaveText(inspected.error!.traceback);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "unavailable");
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("unavailable");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
   await page.getByRole("button", { name: "Next", exact: true }).press("Enter"); expect(await source(page)).toBe(nameFailure);
 });
 
 test("opening technical help preserves independent concept evidence and never creates a code-revealing assistance event", async ({ page }) => {
   const code = canonical + "print(missing)\n"; await run(page, code);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "fail"); await expect(page.getByTestId("concept-result")).toHaveAttribute("data-status", "pass");
+  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "fail"); await expect.poll(async () => (await learningEvidence(page)).assessment?.concept?.status).toBe("pass");
   const findings = [await page.getByTestId("functional-result").innerText(), await page.getByTestId("concept-result").innerText(), await page.getByTestId("attempt-result").innerText()];
   const summary = page.getByText("What this error means · NameError", { exact: true }); await summary.press("Enter"); await summary.press("Enter");
   expect([await page.getByTestId("functional-result").innerText(), await page.getByTestId("concept-result").innerText(), await page.getByTestId("attempt-result").innerText()]).toEqual(findings);
@@ -241,7 +244,7 @@ test("reload restores exact source but neither current error authority nor raw t
   for (const key of ['"teachingError"', '"rawError"', '"traceback"', '"errorExplanation"', '"python_error_name"']) expect(text).not.toContain(key);
   expect(text).not.toContain("NameError: name 'total' is not defined");
   await page.reload(); await ready(page); expect(await attemptId(page)).toBe(id); expect(await source(page)).toBe(nameFailure); await absent(page);
-  await expect(page.getByTestId("python-error")).toHaveCount(0); await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run");
+  await expect(page.getByTestId("python-error")).toHaveCount(0); await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("not-run");
 });
 
 test("Reset source and exact native Undo leave teaching stale even when the failed source returns", async ({ page }) => {
@@ -255,7 +258,7 @@ for (const [name, confirmation] of [["Start new attempt", "Confirm new attempt"]
   await run(page, nameFailure); const oldId = await attemptId(page); await action(page, name, confirmation);
   await expect(page.getByTestId("local-attempt")).not.toHaveAttribute("data-attempt-id", oldId!); await ready(page);
   expect(await source(page)).toBe(""); await absent(page); await expect(page.getByTestId("python-error")).toHaveCount(0);
-  await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-revealing-requests", "0");
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
 });
 
 test("real two-tab conflict recovery invalidates a current error even when the saved source text is identical", async ({ page, context }) => {
@@ -265,7 +268,7 @@ test("real two-tab conflict recovery invalidates a current error even when the s
   await expect(panel(second)).toHaveAttribute("data-status", "explained"); const identity = await attemptId(second);
   await action(second, "Reload saved attempt", "Confirm reload saved attempt"); await ready(second);
   expect(await source(second)).toBe(nameFailure); expect(await attemptId(second)).toBe(identity); await absent(second);
-  await expect(second.getByTestId("python-error")).toHaveCount(0); await expect(second.getByTestId("functional-result")).toHaveAttribute("data-status", "not-run"); await second.close();
+  await expect(second.getByTestId("python-error")).toHaveCount(0); await expect.poll(async () => (await learningEvidence(second)).assessment?.functional?.status).toBe("not-run"); await second.close();
 });
 
 test("keyboard-readable details and learner-controlled actions use short polite announcements without replacing the raw report", async ({ page }) => {
@@ -273,7 +276,7 @@ test("keyboard-readable details and learner-controlled actions use short polite 
   const summary = page.getByText("What this error means · NameError", { exact: true }); await summary.focus(); await expect(summary).toBeFocused();
   await summary.press("Enter"); await expect(page.getByTestId("teaching-error-text")).not.toBeVisible();
   await expect(page.getByTestId("python-error")).toBeVisible(); await summary.press("Enter"); await expect(page.getByTestId("teaching-error-text")).toBeVisible();
-  await page.keyboard.press("Tab"); await expect(page.getByRole("button", { name: "Inspect with Debug", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab"); await expect(page.getByRole("button", { name: "Inspect with Step Through", exact: true })).toBeFocused();
   await page.keyboard.press("Tab"); await expect(page.getByRole("button", { name: "Open relevant Hint", exact: true })).toBeFocused();
   const announcement = panel(page).getByRole("status"); await expect(announcement).toHaveAttribute("aria-live", "polite"); await expect(announcement).toContainText("Python reported NameError");
   expect((await announcement.innerText()).length).toBeLessThan(180); expect(await announcement.innerText()).not.toContain(result.error!.traceback);

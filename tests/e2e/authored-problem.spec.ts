@@ -1,3 +1,4 @@
+import { learningEvidence } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { addTwoNumbers } from "../../content/variables/add-two-numbers";
 import { hintLabels } from "../../features/hints/evidence";
@@ -19,11 +20,13 @@ async function loadSource(page: Page, source: string) {
 }
 test.beforeEach(async ({ page }) => {
   await page.goto("/problem/add-two-numbers");
-  await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await expect(page.getByText("Python editor ready")).toBeVisible();
 });
 
 test("visible contract and first structure precede the empty editor", async ({ page }) => {
   await expect(page.getByTestId("execution-contract")).toHaveText(addTwoNumbers.execution.description);
+  await expect(page.getByRole("list", { name: "Programming logic" })).toBeVisible();
+  await page.getByText("Problem Anatomy", { exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "Problem Anatomy" })).toBeVisible();
   for (const field of ["Input", "Process", "Output", "Constraints"]) await expect(page.locator("dt", { hasText: field })).toBeVisible();
   expect(await readSource(page)).toBe("");
@@ -71,14 +74,13 @@ test("every Hint preserves exact learner source and logs repeated reveals", asyn
     expect(await readSource(page)).toBe(source);
   }
   await page.getByRole("button", { name: "Code structure", exact: true }).press("Enter");
-  await page.getByText("Help used in this visit (6)", { exact: true }).click();
-  const events = page.getByTestId("hint-evidence").locator("li");
-  await expect(events).toHaveCount(6);
+  const events = (await learningEvidence(page)).hints;
+  expect(events).toHaveLength(6);
   for (let i = 0; i < 5; i++) {
-    await expect(events.nth(i)).toHaveAttribute("data-category", addTwoNumbers.hints[i].category);
-    await expect(events.nth(i)).toHaveAttribute("data-strength", String(i + 1));
-    await expect(events.nth(i)).toHaveAttribute("data-band", addTwoNumbers.hints[i].band);
-    await expect(events.nth(i)).toHaveAttribute("data-code-revealing", "false");
+    expect(events[i].category).toBe(addTwoNumbers.hints[i].category);
+    expect(events[i].strength).toBe(i + 1);
+    expect(events[i].band).toBe(addTwoNumbers.hints[i].band);
+    expect(events[i].codeRevealing).toBe(false);
   }
   await page.getByRole("button", { name: "Code structure", exact: true }).press("Escape");
   await expect(entry).toBeFocused(); await expect(entry).toHaveAttribute("aria-expanded", "false");

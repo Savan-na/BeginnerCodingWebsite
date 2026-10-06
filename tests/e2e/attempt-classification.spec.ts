@@ -1,3 +1,4 @@
+import { learningEvidence, stepEvents } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { hintLabels } from "../../features/hints/evidence";
 
@@ -25,11 +26,15 @@ async function run(page: Page) {
   await expect(page.getByTestId("runtime-state")).toHaveText("finished", { timeout: 70_000 });
 }
 async function classification(page: Page, status: string, count: number) {
-  await expect(attempt(page)).toHaveAttribute("data-status", status);
-  await expect(attempt(page)).toHaveAttribute("data-revealing-requests", String(count));
+  await expect.poll(async () => (await learningEvidence(page)).classification?.status).toBe(status);
+  await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(count);
+  if (status !== "incomplete") {
+    await expect(attempt(page)).toHaveAttribute("data-status", status);
+    await expect(attempt(page)).toHaveAttribute("data-revealing-requests", String(count));
+  }
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Monaco ready · Python")).toBeVisible();
+  await page.goto("/problem/add-two-numbers"); await expect(page.getByText("Python editor ready")).toBeVisible();
   await expect(page.getByRole("button", { name: "Next Step", exact: true })).toBeEnabled();
 });
 
@@ -58,35 +63,35 @@ test("two requests give Supported", async ({ page }) => {
 test("four steps from empty source give Supported without erasing event rows", async ({ page }) => {
   for (let i = 0; i < 4; i++) await next(page);
   await run(page); await classification(page, "supported", 4);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_applied"]')).toHaveCount(4);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="code_revealed"]')).toHaveCount(4);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(4);
+  await expect.poll(async () => (await stepEvents(page, "code_revealed")).length).toBe(4);
 });
 
 test("direct print and hard-coded output remain Incomplete despite functional success", async ({ page }) => {
   for (const code of ["a=5\nb=10\nprint(a+b)", "print(15)"]) {
     await fixture(page, code); await run(page); await classification(page, "incomplete", 0);
     await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "pass");
-    await expect(page.getByTestId("concept-result")).toHaveAttribute("data-status", "fail"); expect(await source(page)).toBe(code);
+    await expect.poll(async () => (await learningEvidence(page)).assessment?.concept?.status).toBe("fail"); expect(await source(page)).toBe(code);
   }
 });
 
 test("one Next Step plus Undo plus manual completion retains Guided Independent", async ({ page }) => {
   await fixture(page, stored); await next(page); await page.getByRole("button", { name: "Undo Next Step" }).press("Enter");
   await expect.poll(() => source(page)).toBe(stored); await fixture(page, canonical); await run(page); await classification(page, "guided-independent", 1);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_undone"]')).toHaveCount(1);
+  await expect.poll(async () => (await stepEvents(page, "next_step_undone")).length).toBe(1);
 });
 
 test("all non-code-revealing authored Hints leave an otherwise independent attempt Independent", async ({ page }) => {
   await fixture(page, canonical); await page.getByRole("button", { name: "Hint", exact: true }).press("Enter");
   for (const name of Object.values(hintLabels)) await page.getByRole("button", { name, exact: true }).press("Enter");
   await run(page); await classification(page, "independent", 0); expect(await source(page)).toBe(canonical);
-  await expect(page.getByTestId("hint-evidence").locator("li")).toHaveCount(5);
+  await expect.poll(async () => (await learningEvidence(page)).hints.length).toBe(5);
 });
 
 test("editing a completed attempt returns Incomplete until a fresh successful Run", async ({ page }) => {
   await fixture(page, canonical); await run(page); await classification(page, "independent", 0);
   await fixture(page, canonical + "# changed"); await classification(page, "incomplete", 0);
-  await expect(page.getByTestId("functional-result")).toHaveAttribute("data-status", "stale");
+  await expect.poll(async () => (await learningEvidence(page)).assessment?.functional?.status).toBe("stale");
   await fixture(page, canonical); await classification(page, "incomplete", 0); await run(page); await classification(page, "independent", 0);
 });
 
@@ -102,10 +107,10 @@ test("repair preview acceptance and application count once", async ({ page }) =>
   await page.getByRole("button", { name: "Accept repair" }).press("Enter");
   await expect.poll(() => source(page)).toContain("answer=x+ y");
   await fixture(page, "x=5\ny=10\nanswer=x+y\nprint(answer)"); await run(page); await classification(page, "guided-independent", 1);
-  const reveals = page.getByTestId("next-step-evidence").locator('[data-event="code_revealed"]');
-  await expect(reveals).toHaveCount(2); // Preview and editor exposure remain separate evidence rows.
-  expect(await reveals.evaluateAll((rows) => new Set(rows.map((row) => row.getAttribute("data-request-id"))).size)).toBe(1);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_applied"]')).toHaveCount(1);
+  const reveals = await stepEvents(page, "code_revealed");
+  expect(reveals).toHaveLength(2); // Preview and editor exposure remain separate evidence rows.
+  expect(new Set(reveals.map((row) => row.requestId)).size).toBe(1);
+  await expect.poll(async () => (await stepEvents(page, "next_step_applied")).length).toBe(1);
 });
 
 test("native redo does not create a second revealing request", async ({ page }) => {
@@ -113,7 +118,7 @@ test("native redo does not create a second revealing request", async ({ page }) 
   await page.getByRole("button", { name: "Undo Next Step" }).press("Enter"); await expect.poll(() => source(page)).toBe(stored);
   await focusEditor(page); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Shift+Z");
   await expect.poll(() => source(page)).toBe(after); await run(page); await classification(page, "guided-independent", 1);
-  await expect(page.getByTestId("next-step-evidence").locator('[data-event="next_step_redone"]')).toHaveCount(1);
+  await expect.poll(async () => (await stepEvents(page, "next_step_redone")).length).toBe(1);
 });
 
 test("a no-edit Next Step request reveals no code and does not downgrade Independent", async ({ page }) => {

@@ -76,3 +76,55 @@ dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw -
 dialog::backdrop { background: #102e26aa; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }
+
+/* Learner presentation only. The infrastructure inspection route retains its layout. */
+.learning-page { padding-top: 20px; }
+.learning-page header { margin-bottom: 16px; }
+.learning-page h1 { font-size: 1.8rem; margin-bottom: 0; }
+.learning-workspace { gap: 14px; grid-template-columns: minmax(250px, .8fr) minmax(0, 2.3fr); }
+.learning-workspace .workspace { gap: 14px; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); align-items: start; }
+.learning-workspace .panel { padding: 16px; }
+.learning-workspace h2 { margin: 0 0 10px; }
+.learning-workspace p { margin: 8px 0; }
+.learning-workspace .mapped-prompt { font-size: 1rem; line-height: 1.8; }
+.learning-workspace .mapping-meaning:empty { display: none; }
+.learning-workspace .mapping-meaning { margin: 10px 0; padding: 0 8px; }
+.logic-flow { list-style: none; padding: 0; margin: 0 0 14px; }
+.flow-node { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 9px 12px; background: #f0f6f3; border-color: #a5c7ba; }
+.flow-role { font-size: .65rem; letter-spacing: .04em; text-transform: uppercase; min-width: 52px; }
+.flow-process { background: #eef2fb; border-color: #afc0e0; }
+.flow-store { background: #fff5e4; border-color: #dcc18d; }
+.flow-output { background: #f4effa; border-color: #c8b9dc; }
+.flow-arrow { display: block; text-align: center; line-height: 19px; color: #526c65; }
+.learning-workspace .pseudocode-list { margin: 8px 0; }
+.learning-workspace .pseudocode-list li { margin: 3px 0; }
+.pseudocode-list button { font: .85rem/1.4 Consolas, monospace; border: 0; background: #f3f6f5; padding: 3px 8px; }
+.learning-workspace .editor-host { height: 260px; }
+.learning-workspace .panel-heading .controls { margin: 0; }
+.learning-workspace .reasoning { margin-bottom: 12px; }
+.learning-workspace .reasoning summary { margin-top: 6px; }
+.learning-workspace .controls { gap: 8px; margin: 10px 0; }
+.learning-workspace button { font-size: .85rem; }
+.learning-workspace .local-save { padding: 8px 10px; margin: 10px 0; font-size: .8rem; }
+.learning-workspace .local-save summary { margin-top: 4px; }
+.learning-workspace .next-step-panel { margin: 10px 0 0; padding-bottom: 6px; }
+.learning-workspace #next-step-status { font-size: .85rem; }
+.learning-workspace .step-explanation { margin: 8px 0; font-size: .85rem; }
+.learning-workspace .step-explanation summary { margin: 0; }
+.learning-workspace .output-primary { border: 1px solid #a5c7ba; border-radius: 8px; background: #f0f6f3; padding: 12px; }
+.learning-workspace .output-primary h3 { margin: 0 0 8px; }
+.learning-workspace .output-primary pre { font-size: 1.05rem; background: white; margin: 0; }
+.learning-workspace .output-comparison { background: #f1f5fa; border-color: #abbdd8; }
+.output-comparison > div { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; font-size: .8rem; }
+.output-comparison pre { margin: 3px 0; }
+.learning-workspace .assessment-results { margin: 12px 0; gap: 8px; }
+.learning-workspace .assessment-results summary, .learning-workspace .attempt-result summary { margin-top: 4px; font-size: .8rem; }
+.learning-workspace .trace-panel { border: 2px solid #a5b9de; border-radius: 8px; padding: 12px; }
+.trace-panel pre { font-size: 1rem; background: #e7eef9; }
+.trace-variables { border-collapse: collapse; width: 100%; font-size: .85rem; margin: 12px 0; }
+.trace-variables caption { text-align: left; font-weight: bold; margin-bottom: 8px; }
+.trace-variables th, .trace-variables td { padding: 8px; text-align: left; border-bottom: 1px solid #ccd9e9; overflow-wrap: anywhere; }
+.trace-variables thead { background: #eef2fb; }
+.learning-workspace .local-data-controls button { padding: 8px 10px; font-size: .8rem; }
+@media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }

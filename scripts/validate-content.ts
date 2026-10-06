@@ -10,10 +10,13 @@ import { additionAssessment } from "../content/variables/add-two-numbers-assessm
 import { validateAdditionAssessment } from "../content/schema/addition-assessment";
 import { pythonTeachingErrors } from "../content/python/teaching-errors";
 import { validateTeachingErrorRegistry } from "../content/schema/teaching-error";
+import { additionPresentation } from "../content/variables/add-two-numbers-presentation";
+import { validateLearnerPresentation } from "../content/schema/learner-presentation";
 validateBundle([infrastructureFixture], fixtureRegistry);
 validateBundle([addTwoNumbers], contentRegistry);
 validateAssessmentFixtures(additionFixtures, addTwoNumbers);
 validateAdditionPlanning(additionPlanning, addTwoNumbers);
 validateAdditionAssessment(additionAssessment, addTwoNumbers);
 validateTeachingErrorRegistry(pythonTeachingErrors);
-console.log("Content valid: 1 authored problem, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");
+validateLearnerPresentation(additionPresentation, addTwoNumbers);
+console.log("Content valid: 1 authored problem, 1 learner presentation, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");
