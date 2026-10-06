@@ -17,8 +17,10 @@ import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 import type { AttemptClassification } from "../../lib/contracts/attempt-classification";
 import { AttemptSession } from "../attempt/attempt-session";
 import { AttemptResult } from "../attempt/attempt-result";
+import { LocalSaveFeedback } from "../persistence/local-save-status";
+import type { LocalSaveStatus } from "../../lib/contracts/local-attempt";
 
-export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
+export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
@@ -31,6 +33,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
+  const restoredEvidence = useRef({ hints: hintEvidence ?? [], steps: restoredSteps ?? [] });
   const nextContext = useCallback(() => {
     if (!problem) throw new Error("Problem context unavailable");
     const { state, epoch } = liveRuntime.current;
@@ -40,6 +43,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   useEffect(() => {
     const attempt = problem && attemptId ? new AttemptSession({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version }, setClassification) : null;
     attemptSession.current = attempt;
+    attempt?.hintsReceived(restoredEvidence.current.hints);
+    attempt?.nextStepsReceived(restoredEvidence.current.steps);
     const session: AssessmentSession | null = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), (value) => {
       setAssessment(value);
       if (session) attempt?.assessmentChanged(value, session.sourceSnapshot(), session.latestRunId());
@@ -55,11 +60,12 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     return () => { client.current?.dispose(); client.current = null; session?.dispose(); assessmentSession.current = null; attempt?.dispose(); attemptSession.current = null; };
   }, [problem, initialSource, attemptId]);
   useEffect(() => { if (hintEvidence) attemptSession.current?.hintsReceived(hintEvidence); }, [hintEvidence]);
-  const stepEvidence = useCallback((events: NextStepEvent[]) => { attemptSession.current?.nextStepsReceived(events); }, []);
+  const stepEvidence = useCallback((events: NextStepEvent[]) => { attemptSession.current?.nextStepsReceived(events); onStepEvidence?.(events); }, [onStepEvidence]);
   const sourceChanged = useCallback((next: string) => {
     setSource(next);
     assessmentSession.current?.sourceChanged(next);
-  }, []);
+    onSourceChange?.(next);
+  }, [onSourceChange]);
   useEffect(() => {
     let stale = false;
     const timer = setTimeout(() => {
@@ -81,9 +87,10 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   return <div className="workspace">
     <section className="panel" aria-labelledby="source-heading">
       {plan}
-      <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
+      {localSaveStatus && <LocalSaveFeedback value={localSaveStatus} />}
+      <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>{onSourceChange ? "Local progress status above" : "In memory · reload clears edits"}</span></div>
       <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} />
-      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} />}
+      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
       <div className="controls">
         <button className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
         <button disabled={!active} onClick={() => client.current?.stop()}>Stop</button>

@@ -13,7 +13,8 @@ const failure = (reason: ApplicationFailure): ApplicationResult => ({ status: "r
       "The edit was not accepted. Keep your source and obtain fresh analysis and planning." });
 
 /** Orchestrates policy/evidence around an injected editor port; no Monaco or React imports. */
-export function createEditApplication(editor: EditEditorPort, context: () => ApplicationContext, analysis: ApplicationAnalysis, verificationTimeoutMs = 10_000) {
+export function createEditApplication(editor: EditEditorPort, context: () => ApplicationContext, analysis: ApplicationAnalysis, verificationTimeoutMs = 10_000,
+  onEvent?: (value: AssistanceEvent) => void) {
   let busy = false, sequence = 0;
   const history: AssistanceEvent[] = [], applied = new WeakSet<EditPlan>();
   async function bounded<T>(work: Promise<T>): Promise<T> {
@@ -24,7 +25,8 @@ export function createEditApplication(editor: EditEditorPort, context: () => App
   const reveals = new Map<string, { plan: ApplicablePlan; state: EditorSnapshot; accepted: boolean }>();
   let receipt: { id: string; plan: ApplicablePlan; before: EditorSnapshot; after: EditorSnapshot; undone: boolean } | null = null;
   const event = (kind: AssistanceEvent["kind"], stepId: string | null, referenceId: string | null, codeRevealing = false, problem = context().problem) => {
-    history.push({ schemaVersion: 1, sequence: ++sequence, kind, problemId: problem.id, contentVersion: problem.version, stepId, referenceId, codeRevealing });
+    const value: AssistanceEvent = { schemaVersion: 1, sequence: ++sequence, kind, problemId: problem.id, contentVersion: problem.version, stepId, referenceId, codeRevealing };
+    history.push(value); onEvent?.(structuredClone(value));
   };
   function current(plan: EditPlan, state = editor.read()) {
     return isPlanCurrent(plan, { source: state.source, ...context(), selection: plan.selection ? state.selection : undefined });

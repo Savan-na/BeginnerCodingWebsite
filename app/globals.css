@@ -59,5 +59,7 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .attempt-result { border-top: 1px solid #cbdad4; border-bottom: 1px solid #cbdad4; padding: 12px; margin-bottom: 24px; }
 .attempt-result h3 { margin-top: 0; }
 .attempt-result:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
+.local-save { margin-bottom: 20px; padding: 12px; border: 1px solid #cbdad4; border-radius: 8px; }
+.local-save:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }

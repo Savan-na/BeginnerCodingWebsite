@@ -13,7 +13,7 @@ export function HintPanel({ hints, selected, evidence, onReveal }: { hints: Hint
       <p className="note">{selected.band === "reference" ? "Reference help" : selected.band === "reasoning" ? "Reasoning help" : "Strong scaffold"} · Strength {selected.strength} of 5</p>
     </div>}
     <details><summary>Help used in this visit ({evidence.length})</summary>
-      <p className="note">Recorded in memory for this visit. Reload clears this history and your code.</p>
+      <p className="note">Includes saved help from earlier visits to this same attempt. Local-save status shows whether new help is saved.</p>
       <ol data-testid="hint-evidence">{evidence.map((event) => <li key={event.id} data-category={event.category} data-strength={event.strength} data-band={event.band} data-code-revealing={event.codeRevealing}>{hintLabels[event.category as HintDefinition["category"]]} · strength {event.strength} · {event.codeRevealing ? "Code revealed" : "No code revealed"}</li>)}</ol>
     </details>
   </section>;

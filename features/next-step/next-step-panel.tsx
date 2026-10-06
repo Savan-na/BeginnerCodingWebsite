@@ -22,6 +22,7 @@ interface Props {
   onHint: (id: string | null) => void; onHighlight: (highlight: StepHighlight | null) => void;
   onBusy: (busy: boolean) => void; onMapping: (stepId: string) => void;
   onEvidence?: (events: NextStepEvent[]) => void;
+  restoredHistory?: readonly NextStepEvent[];
 }
 function repairLine(state: NonNullable<NextStepState["repair"]>) {
   const { source, edit } = state.plan, after = candidateSource(source, edit);
@@ -41,7 +42,8 @@ export function NextStepPanel(props: Props) {
       controller = api.createLearnerBrowser(handle.monaco, handle.editor, () => callbacks.current.context(), callbacks.current.attemptId(), (next) => {
         if (cancelled) return;
         setState(next); callbacks.current.onBusy(next.busy); callbacks.current.onHighlight(next.highlight);
-      }, (id) => callbacks.current.onHint(id));
+        if (controller) callbacks.current.onEvidence?.(controller.events());
+      }, (id) => callbacks.current.onHint(id), callbacks.current.restoredHistory);
       setFlow(controller); setState(controller.snapshot());
     }).catch(() => { if (!cancelled) setState({ busy: false, message: "Next Step could not load. You can use Hint or keep writing and Run.", canUndo: false, repair: null, why: null, highlight: null }); });
     return () => { cancelled = true; controller?.dispose(); };
@@ -67,7 +69,7 @@ export function NextStepPanel(props: Props) {
     </details>}
     </>, props.contextHost)}
     <details><summary>Next Step help used in this visit</summary>
-      <p className="note" data-testid="next-step-counts">Applied actions: {counts.applied} · Requests revealing code: {counts.revealed}. Recorded in memory; reload clears this visit.</p>
+      <p className="note" data-testid="next-step-counts">Applied actions: {counts.applied} · Requests revealing code: {counts.revealed}. Includes saved help from earlier visits to this same attempt. Local-save status shows whether new help is saved.</p>
       <ol data-testid="next-step-evidence">{events.map((event) => <li key={event.sequence} data-event={event.kind} data-request-id={event.requestId} data-step-id={event.stepId ?? ""} data-resolution={event.resolution ?? ""} data-code-revealing={event.codeRevealing}>{eventLabel(event)}</li>)}</ol>
     </details>
   </section>;

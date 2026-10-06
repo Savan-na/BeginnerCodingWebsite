@@ -1,27 +1,48 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import { CodeWorkspace } from "../code-editor/code-workspace";
 import { HintPanel } from "../hints/hint-panel";
 import { recordHintReveal, type HintDefinition, type HintReveal } from "../hints/evidence";
 import { promptSegments, reverseMappings } from "./mapping";
+import { LocalAttemptSession } from "../persistence/local-attempt-session";
+import { LocalSaveFeedback } from "../persistence/local-save-status";
+import type { LocalAttemptRecord, LocalSaveStatus } from "../../lib/contracts/local-attempt";
+import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
+  const [boot, setBoot] = useState<{ record: LocalAttemptRecord; session: LocalAttemptSession } | null>(null);
+  const [status, setStatus] = useState<LocalSaveStatus>({ state: "loading", message: "Opening local progress…" });
+  useEffect(() => {
+    let active = true;
+    const session = new LocalAttemptSession(problem, (value) => { if (active) setStatus(value); });
+    void session.start().then((record) => { if (active) setBoot({ record, session }); });
+    const flush = () => { void session.flush(); };
+    const hidden = () => { if (document.visibilityState === "hidden") flush(); };
+    window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", hidden);
+    return () => { active = false; window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", hidden); void session.dispose(); };
+  }, [problem]);
+  return boot ? <ActiveProblemWorkspace problem={problem} record={boot.record} continuity={boot.session} status={status} /> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
+}
+function ActiveProblemWorkspace({ problem, record, continuity, status }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
   const [hint, setHint] = useState<HintDefinition | null>(null);
-  const [evidence, setEvidence] = useState<HintReveal[]>([]);
-  const attemptId = useRef<string | null>(null);
+  const [evidence, setEvidence] = useState<HintReveal[]>(record.hints);
+  const currentEvidence = useRef(record.hints);
   const hintEntry = useRef<HTMLButtonElement>(null);
   const related = problem.mappings.filter((mapping) => advancedStep && mapping.stepIds.includes(advancedStep)).map((m) => m.id);
   const selectedIds = [...selection, ...related];
   const selected = problem.mappings.filter((mapping) => selectedIds.includes(mapping.id));
-  const ensureAttemptId = useCallback(() => { attemptId.current ??= crypto.randomUUID(); return attemptId.current; }, []);
+  const ensureAttemptId = useCallback(() => record.attemptId, [record.attemptId]);
+  const sourceChanged = useCallback((source: string) => continuity.sourceChanged(source), [continuity]);
+  const stepEvidence = useCallback((events: readonly NextStepEvent[]) => continuity.stepsReceived(events), [continuity]);
   const selectReverse = (kind: "logicNodeIds" | "pseudocodeIds", id: string) => setSelection(reverseMappings(problem, kind, id).map((mapping) => mapping.id));
   const reveal = (hint: HintDefinition) => {
     const event = recordHintReveal(problem, hint, ensureAttemptId(), crypto.randomUUID(), new Date().toISOString());
-    setEvidence((previous) => [...previous, event]); setHint(hint);
+    currentEvidence.current = [...currentEvidence.current, event];
+    setEvidence(currentEvidence.current); continuity.hintsReceived(currentEvidence.current); setHint(hint);
   };
   const plan = <div className="reasoning">
     <h2>Programming logic</h2><p className="note">Select an operation to find the words it comes from.</p>
@@ -41,7 +62,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
     }}>Hint</button></div>
     <p className="note">Start by deciding how to name the first fixed value. Keep the structure and help available while you write.</p>
   </div>;
-  return <div className="learning-workspace">
+  return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
       <h2>Your problem</h2>
       <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
@@ -50,7 +71,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
       <h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p data-testid="execution-contract">{problem.execution.description}</p></section>
     </aside>
-    <CodeWorkspace initialSource={problem.execution.starterSource} plan={plan} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} onStep={setAdvancedStep} onHint={(id) => {
+    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
       const authored = problem.hints.find((entry) => entry.id === id);
       if (authored) { reveal(authored); setHintsOpen(true); }
     }} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {
