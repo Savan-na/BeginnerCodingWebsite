@@ -18,9 +18,11 @@ import type { AttemptClassification } from "../../lib/contracts/attempt-classifi
 import { AttemptSession } from "../attempt/attempt-session";
 import { AttemptResult } from "../attempt/attempt-result";
 import { LocalSaveFeedback } from "../persistence/local-save-status";
-import type { LocalSaveStatus } from "../../lib/contracts/local-attempt";
+import type { LocalSaveStatus, LocalAttemptRecord } from "../../lib/contracts/local-attempt";
+import type { LocalAttemptSession } from "../persistence/local-attempt-session";
+import { LocalDataControls } from "../persistence/local-data-controls";
 
-export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
+export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [analysis, setAnalysis] = useState<CodeAnalysis | null>(null);
@@ -30,6 +32,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const [assessment, setAssessment] = useState<ProblemAssessment | null>(null);
   const attemptSession = useRef<AttemptSession | null>(null);
   const [classification, setClassification] = useState<AttemptClassification | null>(null);
+  const currentFindings = useRef<{ assessment: ProblemAssessment | null; classification: AttemptClassification | null }>({ assessment: null, classification: null });
+  const readFindings = useCallback(() => currentFindings.current, []);
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
@@ -41,12 +45,13 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   }, [problem]);
   const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
-    const attempt = problem && attemptId ? new AttemptSession({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version }, setClassification) : null;
+    const attempt = problem && attemptId ? new AttemptSession({ attemptId: attemptId(), problemId: problem.id, contentVersion: problem.version }, (value) => { currentFindings.current.classification = value; setClassification(value); }) : null;
     attemptSession.current = attempt;
     attempt?.hintsReceived(restoredEvidence.current.hints);
     attempt?.nextStepsReceived(restoredEvidence.current.steps);
     const session: AssessmentSession | null = problem ? new AssessmentSession(problem, additionAssessment, initialSource, crypto.randomUUID(), (value) => {
       setAssessment(value);
+      currentFindings.current.assessment = value;
       if (session) attempt?.assessmentChanged(value, session.sourceSnapshot(), session.latestRunId());
     }) : null;
     assessmentSession.current = session;
@@ -97,6 +102,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
         <button disabled={active || nextBusy} onClick={() => run("trace")}>Capture trace</button>
       </div>
       <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
+      {continuity && problem && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
     </section>
     <section className="panel" aria-labelledby="runtime-heading">
       {help}

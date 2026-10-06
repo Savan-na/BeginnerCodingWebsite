@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PythonEditorHandle } from "../code-editor/python-editor";
 import type { FlowContext, NextStepEvent, NextStepState, StepHighlight } from "../../lib/contracts/next-step-flow";
@@ -48,7 +48,9 @@ export function NextStepPanel(props: Props) {
     }).catch(() => { if (!cancelled) setState({ busy: false, message: "Next Step could not load. You can use Hint or keep writing and Run.", canUndo: false, repair: null, why: null, highlight: null }); });
     return () => { cancelled = true; controller?.dispose(); };
   }, [props.handle]);
-  useEffect(() => { if (state?.repair && props.contextHost) flow?.presentRepair(state.repair.requestId); }, [flow, state?.repair, props.contextHost]);
+  // Exact code has mounted. Record disclosure and enable its acceptance before paint,
+  // so keyboard focus cannot fall back to Next Step during the passive-effect gap.
+  useLayoutEffect(() => { if (state?.repair && props.contextHost) flow?.presentRepair(state.repair.requestId); }, [flow, state?.repair, props.contextHost]);
   useEffect(() => { if (flow) callbacks.current.onEvidence?.(flow.events()); }, [flow, state]);
   const busy = state?.busy ?? false, events = flow?.events() ?? [], counts = flow?.counts() ?? { applied: 0, revealed: 0 };
   return <section className="next-step-panel" aria-label="One programming action" aria-busy={busy}>

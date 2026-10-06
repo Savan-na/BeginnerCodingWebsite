@@ -61,5 +61,8 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .attempt-result:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
 .local-save { margin-bottom: 20px; padding: 12px; border: 1px solid #cbdad4; border-radius: 8px; }
 .local-save:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
+.local-data-controls { border-top: 1px solid #cbdad4; margin-top: 20px; padding-top: 12px; }
+dialog { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto; border: 1px solid #758c88; border-radius: 10px; padding: 24px; background: #fff; color: #173c34; }
+dialog::backdrop { background: #102e26aa; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }

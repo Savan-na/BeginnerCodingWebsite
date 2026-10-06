@@ -11,20 +11,25 @@ import type { LocalAttemptRecord, LocalSaveStatus } from "../../lib/contracts/lo
 import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
-  const [boot, setBoot] = useState<{ record: LocalAttemptRecord; session: LocalAttemptSession } | null>(null);
+  const [boot, setBoot] = useState<{ record: LocalAttemptRecord; session: LocalAttemptSession; generation: number } | null>(null);
+  const [notice, setNotice] = useState("");
   const [status, setStatus] = useState<LocalSaveStatus>({ state: "loading", message: "Opening local progress…" });
   useEffect(() => {
     let active = true;
     const session = new LocalAttemptSession(problem, (value) => { if (active) setStatus(value); });
-    void session.start().then((record) => { if (active) setBoot({ record, session }); });
+    void session.start().then((record) => { if (active) setBoot({ record, session, generation: 0 }); });
     const flush = () => { void session.flush(); };
     const hidden = () => { if (document.visibilityState === "hidden") flush(); };
     window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", hidden);
     return () => { active = false; window.removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", hidden); void session.dispose(); };
   }, [problem]);
-  return boot ? <ActiveProblemWorkspace problem={problem} record={boot.record} continuity={boot.session} status={status} /> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
+  const restored = useCallback((record: LocalAttemptRecord) => {
+    setBoot((old) => old ? { ...old, record, generation: old.generation + 1 } : old);
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="start-new-attempt"]')?.focus()));
+  }, []);
+  return boot ? <ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} /> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
 }
-function ActiveProblemWorkspace({ problem, record, continuity, status }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus }) {
+function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void }) {
   const [selection, setSelection] = useState<string[]>([]);
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
@@ -71,7 +76,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status }: { probl
       <h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p data-testid="execution-contract">{problem.execution.description}</p></section>
     </aside>
-    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
+    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
       const authored = problem.hints.find((entry) => entry.id === id);
       if (authored) { reveal(authored); setHintsOpen(true); }
     }} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {

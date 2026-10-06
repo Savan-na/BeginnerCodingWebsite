@@ -1,5 +1,6 @@
 import type { HintReveal } from "../../features/hints/evidence";
 import type { NextStepEvent } from "./next-step-flow";
+import type { LocalAttemptMetadata, LocalLifecycleStore } from "./local-lifecycle";
 
 export const LOCAL_SCHEMA_VERSION = 1;
 export const LOCAL_DATABASE = "beginner-coding-local-v1";
@@ -13,8 +14,9 @@ export interface LocalAttemptRecord {
 }
 export interface LocalAttemptStore {
   read(problemId: string): Promise<unknown | null>;
-  save(record: LocalAttemptRecord, expectedRevision: number | null): Promise<"saved" | "conflict">;
+  save(record: LocalAttemptRecord, expectedRevision: number | null, metadata?: LocalAttemptMetadata): Promise<"saved" | "conflict">;
+  lifecycle?: LocalLifecycleStore;
   close(): void;
 }
-export type LocalSaveState = "loading" | "pending" | "saved" | "unavailable" | "incompatible" | "invalid" | "conflict";
+export type LocalSaveState = "loading" | "pending" | "saved" | "unavailable" | "incompatible" | "invalid" | "conflict" | "paused";
 export interface LocalSaveStatus { state: LocalSaveState; message: string }
