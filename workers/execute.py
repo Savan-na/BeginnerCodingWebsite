@@ -85,9 +85,14 @@ def _execute(request):
         sys.settrace(None)
         status = "output_limit" if output_limited else "failed"
         student_frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == "<student>"]
+        # An exception's arbitrary lineno may refer to another file. Compiler
+        # SyntaxError locations belong to this source only with <student> origin.
+        source_line = (getattr(exc, "lineno", None)
+                       if isinstance(exc, SyntaxError) and getattr(exc, "filename", None) == "<student>"
+                       else None) or (student_frames[-1].lineno if student_frames else None)
         error = {"type": type(exc).__name__, "message": str(exc)[:2048],
                  "traceback": "".join(traceback.format_exception(exc))[-8192:],
-                 "line": getattr(exc, "lineno", None) or (student_frames[-1].lineno if student_frames else None)}
+                 "line": source_line}
     finally:
         sys.settrace(None)
         sys.stdout, sys.stderr = original_out, original_err

@@ -8,9 +8,12 @@ import { additionPlanning } from "../content/variables/add-two-numbers-planning"
 import { validateAdditionPlanning } from "../content/schema/addition-planning";
 import { additionAssessment } from "../content/variables/add-two-numbers-assessment";
 import { validateAdditionAssessment } from "../content/schema/addition-assessment";
+import { pythonTeachingErrors } from "../content/python/teaching-errors";
+import { validateTeachingErrorRegistry } from "../content/schema/teaching-error";
 validateBundle([infrastructureFixture], fixtureRegistry);
 validateBundle([addTwoNumbers], contentRegistry);
 validateAssessmentFixtures(additionFixtures, addTwoNumbers);
 validateAdditionPlanning(additionPlanning, addTwoNumbers);
 validateAdditionAssessment(additionAssessment, addTwoNumbers);
-console.log("Content valid: 1 authored problem, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture. Session inventory remains deferred.");
+validateTeachingErrorRegistry(pythonTeachingErrors);
+console.log("Content valid: 1 authored problem, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");

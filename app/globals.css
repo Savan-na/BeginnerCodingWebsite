@@ -54,6 +54,9 @@ button[aria-pressed="true"] { background: #e0eee8; box-shadow: inset 3px 0 #225b
 .next-step-code { background: #e0eee8; border-bottom: 2px solid #225b4e; }
 .trace-source-line { background: #e7eef9; border-bottom: 2px solid #336bd1; }
 .trace-line-marker { border-left: 3px solid #336bd1; }
+.teaching-error-line { background: #fff3df; border-bottom: 2px solid #946400; }
+.teaching-error-marker { border-left: 3px solid #946400; }
+.teaching-error-panel { border-top: 1px solid #cbdad4; margin-top: 20px; padding-top: 12px; }
 .trace-panel { border-bottom: 1px solid #cbdad4; padding-bottom: 16px; margin-bottom: 20px; }
 .trace-variables div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid #d4deda; overflow-wrap: anywhere; }
 .trace-variables dt { font-weight: bold; }
