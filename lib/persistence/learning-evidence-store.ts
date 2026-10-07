@@ -3,6 +3,7 @@ import { evidenceLedgerSchema, EVIDENCE_POLICY, type LearningEvidence, type Evid
 import { appendObservations } from "../evidence/learning-state";
 import { validateObservation } from "../evidence/learning-observations";
 import { validateSession } from "../session/state";
+import { cloudLearningEvidence } from "./cloud/browser-session";
 export const EVIDENCE_KEY="learning:evidence:v1";
 export function validateLedger(input:unknown):EvidenceLedger {
   const value=evidenceLedgerSchema.parse(input);value.rows.forEach(validateObservation);
@@ -19,6 +20,6 @@ export async function openLearningEvidenceStore(factory:IDBFactory=globalThis.in
       const session=store.get(`session:${sessionId}`);session.onsuccess=()=>{try{const s=validateSession(session.result);if(s.id!==sessionId||rows.some(r=>r.sessionId!==sessionId||!s.plan.tasks.some(t=>t.contentId===r.taskId)))throw Error("Deleted or unrelated session");}catch{session.transaction!.abort();return;}
         const q=store.get(EVIDENCE_KEY);q.onsuccess=()=>{try{const previous=q.result===undefined?empty():validateLedger(q.result),next=validateLedger({...previous,revision:previous.revision+1,rows:appendObservations(previous.rows,rows)});store.put(next,EVIDENCE_KEY);done(next);}catch{q.transaction!.abort();}};
       };
-    }),close:()=>db.close(),
+    }).then(ledger=>{cloudLearningEvidence(ledger.rows);return ledger;}),close:()=>db.close(),
   };
 }

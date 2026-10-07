@@ -6,6 +6,7 @@ import { validateLocalAttempt } from "../../lib/persistence/local-attempt-schema
 import { openAttemptStore } from "../../lib/persistence/indexeddb-attempt-store";
 import { emptyMetadata, freshLocalAttempt, endAttempt, exportLocalLearning, validateMetadata } from "../../lib/persistence/local-lifecycle-policy";
 import { metadataKey, type LocalAttemptMetadata, type HistoricalFinding, type HistoricalAttempt, type LifecycleResult, type LocalLearningExport } from "../../lib/contracts/local-lifecycle";
+import { cloudAttemptOpened, cloudAssistance } from "../../lib/persistence/cloud/browser-session";
 
 const messages: Record<LocalSaveState, string> = {
   loading: "Opening local progress…", pending: "Saving locally on this browser…", saved: "Saved locally on this browser",
@@ -52,6 +53,7 @@ export class LocalAttemptSession {
         else { this.record = restoration.record; this.expectedRevision = this.record.revision; await this.restoreMetadata(); this.status("saved"); }
       } else { this.dirty = true; await this.flush(); }
     } catch { this.blocked = true; this.status("unavailable"); }
+    cloudAttemptOpened(this.snapshot(),this.problem);
     return this.snapshot();
   }
   snapshot(): LocalAttemptRecord { return structuredClone(this.record); }
@@ -73,7 +75,7 @@ export class LocalAttemptSession {
       if (found) { if (JSON.stringify(found) !== JSON.stringify(event)) { this.blocked = true; this.status("conflict"); } }
       else { previous.push(structuredClone(event)); added = true; }
     }
-    if (added) this.changed(true);
+    if (added) { this.changed(true); cloudAssistance(this.snapshot(),this.problem); }
   }
   private changed(immediate: boolean) {
     this.generation++; this.dirty = true;
@@ -126,6 +128,7 @@ export class LocalAttemptSession {
   private adopt(record: LocalAttemptRecord) {
     this.record = structuredClone(record); this.expectedRevision = record.revision; this.metadata = emptyMetadata(record);
     this.dirty = false; this.blocked = false; this.intentionallyPaused = false; this.historyWarning = false; this.generation++; this.status("saved");
+    cloudAttemptOpened(this.snapshot(),this.problem);
   }
   async reloadSaved(): Promise<LifecycleResult> {
     if (this.operating || this.disposed) return { kind: "failed", message: "Another local-data action is in progress; your current work has been kept." };

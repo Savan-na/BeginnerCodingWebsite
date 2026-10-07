@@ -40,6 +40,7 @@ import { firstReplayLine, runtimeView, showRunAssessment } from "../../lib/prese
 import type { LearnerEvidenceSnapshot } from "../../lib/contracts/learner-inspection";
 import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
 import { bridgeWorkspaceFindings } from "../../lib/evidence/workspace-findings";
+import { cloudRunStarted, cloudRuntimeFindings } from "../../lib/persistence/cloud/browser-session";
 
 export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
@@ -60,6 +61,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const currentFindings = useRef<{ assessment: ProblemAssessment | null; classification: AttemptClassification | null }>({ assessment: null, classification: null });
   const readFindings = useCallback(() => currentFindings.current, []);
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
+  const runDuration=useRef<{id:string|null;started:number;duration:number|null}>({id:null,started:0,duration:null});
   useEffect(()=>{
     if(!problem||!onFindingsReader)return;
     const read:WorkspaceFindingsReader=async()=>{
@@ -123,6 +125,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     let openedTrace: string | null = null;
     client.current = new PythonWorkerClient((next) => {
       const previous = liveRuntime.current.state;
+      if(next.status==="running")runDuration.current={id:next.runId,started:performance.now(),duration:null};
+      else if(next.result&&runDuration.current.id===next.runId&&runDuration.current.duration===null)runDuration.current.duration=performance.now()-runDuration.current.started;
       if (previous.runId !== next.runId || previous.result !== next.result) liveRuntime.current.epoch++;
       liveRuntime.current.state = next; setRuntime(next);
       replaySession?.runtimeChanged(next);
@@ -182,10 +186,16 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     return () => { stale = true; clearTimeout(timer); };
   }, [source]);
   const active = runtime.status === "loading" || runtime.status === "running";
+  useEffect(()=>{
+    if(!continuity||!problem||!runtime.result||!assessment)return;
+    if(assessment.functional.runId!==runtime.result.runId||assessment.functional.status==="stale"||assessment.functional.status==="not-run")return;
+    cloudRuntimeFindings(continuity.snapshot(),problem,runtime.result,assessment,classification,runDuration.current.id===runtime.result.runId?runDuration.current.duration:null);
+  },[runtime.result,assessment,classification,continuity,problem]);
   const run = (mode: ExecutionMode) => {
     if (!client.current || ["loading", "running"].includes(liveRuntime.current.state.status)) return;
     const captured = handle?.editor.getModel()?.getValue() ?? source;
     if (assessmentSession.current && !assessmentSession.current.captureRun(captured)) return;
+    if(continuity&&problem)cloudRunStarted(continuity.snapshot(),problem,captured,mode);
     setRequestedMode(mode);
     teachingSession.current?.captureRun(captured, mode);
     replayController.current?.begin(mode);

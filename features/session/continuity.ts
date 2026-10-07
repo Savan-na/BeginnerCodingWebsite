@@ -4,6 +4,7 @@ import { planSession } from "../../lib/session/planner";
 import type { SessionRecord } from "../../lib/contracts/session";
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
 import { recommendExperience } from "../../lib/evidence/recommend-experience";
+import { cloudSessionChanged } from "../../lib/persistence/cloud/browser-session";
 
 const visitSessions=new Map<string,SessionRecord>();
 let visitActive:string|null=null;
@@ -35,6 +36,7 @@ export class SessionContinuity {
       else status="Session is in this visit only. Local saving is unavailable.";
     }
     if(this.record){if(this.paused)visitOnly.add(this.record.id);visitSessions.set(this.record.id,this.record);visitActive=this.record.id;}
+    if(this.record)cloudSessionChanged(this.record);
     if(!this.disposed)this.publish(this.record,status);
     return this.record;
   }
@@ -42,6 +44,7 @@ export class SessionContinuity {
   change(update:(r:SessionRecord)=>SessionRecord,immediate=true){
     if(!this.record||this.disposed)return;
     const next=update(this.record);if(next===this.record)return;validateSession(next);this.record=next;this.dirty=true;visitSessions.set(next.id,next);visitActive=next.id;
+    if(immediate)cloudSessionChanged(next);
     this.publish(next,this.paused?"Session is in this visit only; local saving is paused.":"Saving session on this device…");
     if(this.timer)clearTimeout(this.timer);
     if(immediate)void this.flush();else this.timer=setTimeout(()=>{this.timer=null;void this.flush();},350);
