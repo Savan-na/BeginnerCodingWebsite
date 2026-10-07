@@ -144,7 +144,7 @@ Show specific progress such as “can trace a loop independently.” Do not add 
 
 ### P10. Learner agency and calmness
 
-No time pressure on the main problem. Timed Pulse is brief, optional, and low stakes. Errors are opportunities to inspect state. The UI should reduce uncertainty without becoming an intrusive tutorial.
+No time pressure on the main problem. Practice Timer is an optional, low-stakes elapsed-time mode for eligible short interactions: time counts up from 00:00, with no countdown, deadline, automatic timeout or automatic submission. The learner chooses when to finish. Elapsed time does not affect correctness, mastery or completion classification and is never a speed ranking or public comparison. Errors are opportunities to inspect state. The UI should reduce uncertainty without becoming an intrusive tutorial.
 
 ---
 
@@ -163,7 +163,7 @@ No time pressure on the main problem. Timed Pulse is brief, optional, and low st
 ### 4.2 Required V0.1 product surface
 
 1. Welcome with a concise explanation and a “Try a 10-minute session” entry; no registration wall.
-2. Learning Session with 10–15 mixed micro-interactions, controlled randomisation, at most three uses of the same interaction form in one session, and a small number of Timed Pulses.
+2. Learning Session with 10–15 mixed micro-interactions, controlled randomisation, at most three uses of the same interaction form in one session, and sparse optional Practice Timer use on eligible, already-practised short interactions.
 3. Problem Workspace with language mapping, Problem Anatomy, a simple Logic Canvas, pseudocode, visual code zones, Hint, Next Step, Run, Stop, Reset, output/error teaching, trace replay, and separate functional/concept results.
 4. Session Summary showing specific skill evidence, assistance level, what the learner can now do, and what to check next.
 5. Learning event and evidence persistence with a guest path and a signed-in path.
@@ -287,7 +287,7 @@ Implement a compact set that covers the learning objectives:
 | Form | Learner action | Evidence target |
 |---|---|---|
 | Quick Select | Choose a computational signal or operation. | Recognition. |
-| Sequence | Arrange steps in executable order. | Decomposition. |
+| Sequence / Code Arrange | Arrange authored steps or rectangular code-line cards in execution order; Code Arrange also requires meaningful indentation depth. | Logic construction/decomposition; distinct from syntax recall. |
 | Prediction | Predict output or a variable after execution. | Execution. |
 | Keyword Mapping | Link prompt phrases to roles or code operations. | Language mapping. |
 | Bug Hunt | Identify a specific defect or boundary issue. | Debugging. |
@@ -295,7 +295,7 @@ Implement a compact set that covers the learning objectives:
 | Problem Workspace | Build and run a real program. | Implementation and explanation. |
 | Rematch/Transfer | Solve the same pattern in a different context with less assistance. | Independence and transfer. |
 
-Timed Pulse is a short presentation mode over an eligible form, not a new curriculum item. It should appear sparingly, have a visible timer and a no-penalty timeout, and allow a learner to continue.
+Practice Timer is an optional presentation mode over an eligible short interaction, not a new form or curriculum item. It starts at 00:00 and counts up. There is no countdown, deadline, automatic timeout or time-triggered submission. The learner chooses **Finish task**, which freezes elapsed time; do not call that control Stop, which terminates Python execution. Timing is orientation and optional bounded learning metadata, not pressure. Eligibility requires prior untimed orientation/practice; sparse use must retain an untimed help path. Elapsed time cannot affect correctness, mastery, completion classification or public comparison, and must not produce speed rankings or shame language. Engineering limits on Python execution remain separate and unchanged.
 
 ### 7.3 Session assembly algorithm
 
@@ -314,11 +314,21 @@ Session size: 10–15 tasks. A content shortage must fail visibly in authoring v
 
 ### 7.4 Interaction feedback
 
-Feedback should name the reasoning, not merely “correct/incorrect.” For a wrong prediction, show the relevant state transition. Do not move forward automatically after an error; allow review and retry. Timed Pulse must not reduce mastery solely for being slow.
+Feedback should name the reasoning, not merely “correct/incorrect.” For a wrong prediction, show the relevant state transition. Do not move forward automatically after an error; allow review and retry. Practice Timer elapsed time must not change correctness, mastery or completion classification. Finish task is learner-controlled; there is no automatic timeout or submission, and no "too slow" feedback.
 
 ### 7.5 Deterministic first-session path
 
 The first session uses an authored safe order with a known seed so the onboarding experience is reproducible. Later sessions may vary within the assembly constraints. Store the seed and selected content version for debugging and analytics.
+
+### 7.6 Syntax Recall and Logic Construction: approved M2.1 priority
+
+Help beginners learn how to think and how to get started. Syntax Recall (recognising/recalling Python syntax) and Logic Construction (ordering actions, placing loop bodies, choosing indentation and tracking state) are distinct learning demands. Providing the complete set of code lines is acceptable during early syntax training; success arranging supplied lines is not evidence of independent syntax recall or unaided code authorship.
+
+**Code Arrange** extends Sequence using simple rectangular cards, scrambled initially, with visible vertical positions and indentation lanes. Each card represents an authored ordinary Python line. Learners can Move up, Move down, Indent and Outdent through keyboard-accessible explicit controls; optional dragging must never be the only path. No Scratch-style jigsaw shapes, automatic correct-answer snapping or compulsory mascot is required. Allow incorrect order/indentation, inspection and revision rather than forcing a perfect move sequence or revealing the answer after one error.
+
+**Play** deterministically assembles the learner's arrangement into Python source and uses the existing dedicated Pyodide worker and bounded real trace replay. Highlight the executing card/source line, relevant variables and stdout from actual recorded events; loop cards may highlight repeatedly. Preserve the trace's pre-line state meaning. Invalid Python shows its real syntax/indentation error with a safe card/location link where available; executable but logically wrong source runs and shows its real result. Neither outcome automatically reveals the solution. Allowed replay controls are Play, Pause, Previous, Next and Restart replay; no live breakpoints, step over/into, call-stack UI or watches.
+
+M2.1 is the first M2 implementation priority: Code Arrange order/indentation, real Play visualisation, Practice Timer, then integration with the existing interaction architecture. Initially reuse frozen Foundations/Variables, simple iteration and student-marks accumulation content, with no new curriculum family. This priority precedes Focus Mode and optional workspace refinements; it does not remove the other required interaction forms. M1.3 records this decision only; implementation requires the next approval.
 
 ---
 
@@ -1195,7 +1205,7 @@ Two-user RLS isolation, anonymous guest ownership, guest-to-account migration, o
 
 ### 22.5 Accessibility and usability cases
 
-Keyboard-only completion of a guided problem, focus order among three columns, screen-reader announcement after Run and Next Step, reduced motion, sufficient contrast, and Logic Canvas alternative to dragging. Timed Pulse timeout must not block progression.
+Keyboard-only completion of a guided problem, focus order among three columns, screen-reader announcement after Run and Next Step, reduced motion, sufficient contrast, and Logic Canvas alternative to dragging. Practice Timer must work without a countdown or deadline; keyboard-accessible Finish task freezes elapsed time without automatic submission. Timing never blocks progression or changes correctness, mastery or completion classification.
 
 ### 22.6 Continuous integration gate
 
@@ -1214,7 +1224,7 @@ The IDs below form a release checklist. A criterion is complete only with a repr
 | AC-03 | Session length | Standard session has 10–15 task instances and records its selection seed. |
 | AC-04 | Form variety | No form occurs more than three times in a session; authored pool shortage is flagged. |
 | AC-05 | Structured randomness | Prerequisites, skill coverage, rematch, and transfer constraints hold across many seeds. |
-| AC-06 | Timed Pulse | It appears sparingly, is dismissible/low stakes, and timeout does not lower mastery by itself. |
+| AC-06 | Practice Timer | Sparse optional use on eligible short interactions starts at 00:00 and counts up; learner-controlled Finish task freezes elapsed time. No countdown, deadline, automatic timeout or time-triggered submission. Elapsed time does not affect correctness, mastery or completion classification; no speed ranking, public comparison or shame language. |
 | AC-07 | Mapping | Clicking/focusing a mapped prompt phrase highlights related logic, pseudocode, and code when present; reverse mapping works where authored. |
 | AC-08 | Anatomy | Input/Process/Output/Constraints are visible or accessible according to scaffold level; a learner can annotate at least one problem. |
 | AC-09 | Logic and plan | A learner can inspect a simple Logic Canvas and linked pseudocode without leaving the workspace. |
