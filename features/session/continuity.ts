@@ -2,6 +2,8 @@ import { openSessionStore,type SessionStore } from "../../lib/persistence/sessio
 import { startSession,validateSession } from "../../lib/session/state";
 import { planSession } from "../../lib/session/planner";
 import type { SessionRecord } from "../../lib/contracts/session";
+import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
+import { recommendExperience } from "../../lib/evidence/recommend-experience";
 
 const visitSessions=new Map<string,SessionRecord>();
 let visitActive:string|null=null;
@@ -17,12 +19,17 @@ export class SessionContinuity {
   private queue:Promise<void>=Promise.resolve();
   private disposed=false;
   constructor(private readonly publish:(record:SessionRecord|null,status:string)=>void,private readonly open:()=>Promise<SessionStore>=openSessionStore){}
-  async load(start=false,id?:string,fresh=false){
+  async load(start=false,id?:string,fresh=false,from?:string){
     await this.flush();this.store?.close();this.store=null;this.paused=false;this.dirty=false;
     let status="Saved on this device.";
     try{this.store=await this.open();this.record=fresh?null:await this.store.read(id);this.persistedRevision=this.record?.revision??null;const key=id??this.record?.id;if(this.record)visitPersisted.add(this.record.id);if(key&&!this.record&&visitPersisted.has(key)){visitSessions.delete(key);visitOnly.delete(key);visitPersisted.delete(key);}if(key&&visitOnly.has(key)&&visitSessions.has(key)){this.record=visitSessions.get(key)!;this.paused=true;status="Session is in this visit only; local saving is paused.";}}
     catch{this.record=visitSessions.get(id??visitActive??"")??null;this.paused=true;status="Local session saving unavailable or incompatible. Stored data has not been overwritten.";}
-    if(!this.record&&start&&!id){const result=planSession(fresh?crypto.randomUUID():"first-session-v1");if(result.kind!=="plan"){this.publish(null,result.message);return;}
+    if(!this.record&&start&&!id){let result=planSession(fresh?crypto.randomUUID():"first-session-v1");
+      if(fresh&&from){let evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;try{
+        const prior=await this.store?.read(from);if(!prior?.completedAt)throw Error("No completed source session");
+        evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result={kind:"plan",plan:next.plan};
+      }catch{this.publish(null,"Your evidence could not be verified. No new recommended session was created.");return;}finally{evidence?.close();}}
+      if(result.kind!=="plan"){this.publish(null,result.message);return;}
       this.record=startSession(result.plan,crypto.randomUUID(),new Date().toISOString());
       if(this.store&&!this.paused)try{await this.store.create(this.record);this.persistedRevision=this.record.revision;visitPersisted.add(this.record.id);}catch{this.paused=true;status="Session is in this visit only. Local saving failed.";}
       else status="Session is in this visit only. Local saving is unavailable.";

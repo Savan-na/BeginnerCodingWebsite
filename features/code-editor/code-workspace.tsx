@@ -38,8 +38,10 @@ import { errorDecoration } from "../teaching-errors/error-decoration";
 import { RawErrorReport } from "../teaching-errors/raw-error-report";
 import { firstReplayLine, runtimeView, showRunAssessment } from "../../lib/presentation/runtime-view";
 import type { LearnerEvidenceSnapshot } from "../../lib/contracts/learner-inspection";
+import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
+import { bridgeWorkspaceFindings } from "../../lib/evidence/workspace-findings";
 
-export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void }) {
+export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [requestedMode, setRequestedMode] = useState<ExecutionMode | null>(null);
@@ -58,6 +60,18 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const currentFindings = useRef<{ assessment: ProblemAssessment | null; classification: AttemptClassification | null }>({ assessment: null, classification: null });
   const readFindings = useCallback(() => currentFindings.current, []);
   const liveRuntime = useRef({ state: initialRuntimeState, epoch: 0 });
+  useEffect(()=>{
+    if(!problem||!onFindingsReader)return;
+    const read:WorkspaceFindingsReader=async()=>{
+      const captured=structuredClone(currentFindings.current),result=liveRuntime.current.state.result;
+      let recognition:SemanticRecognition|null=null;
+      if(problem.id==="collection_boundary_repair"&&captured.assessment)try{recognition=recogniseProblem(await parsePythonStructure(captured.assessment.functional.snapshot.source),problem);}catch{/* No diagnosis without actual parse evidence. */}
+      if(captured.assessment&&(!currentFindings.current.assessment||!sameAssessmentSnapshot(captured.assessment.functional.snapshot,currentFindings.current.assessment.functional.snapshot)||captured.assessment.functional.runId!==currentFindings.current.assessment.functional.runId))return null;
+      if(JSON.stringify(captured.classification)!==JSON.stringify(currentFindings.current.classification))return null;
+      return bridgeWorkspaceFindings(captured,problem,recognition,result);
+    };
+    onFindingsReader(read);return()=>onFindingsReader(null);
+  },[problem,onFindingsReader]);
   const [handle, setHandle] = useState<PythonEditorHandle | null>(null), [highlight, setHighlight] = useState<StepHighlight | null>(null), [nextBusy, setNextBusy] = useState(false);
   const [stepContext, setStepContext] = useState<HTMLDivElement | null>(null);
   const restoredEvidence = useRef({ hints: hintEvidence ?? [], steps: restoredSteps ?? [] });

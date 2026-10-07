@@ -1,0 +1,8 @@
+import {it,expect} from "vitest";
+import {rememberEvidence,pendingEvidence,clearPendingEvidence} from "../../features/session/pending-evidence";
+import type {LearningEvidence} from "../../lib/contracts/learning-evidence";
+import {EVIDENCE_POLICY} from "../../lib/contracts/learning-evidence";
+const row:LearningEvidence={schemaVersion:1,policyVersion:EVIDENCE_POLICY,id:"visit:row",sessionId:"10000000-0000-4000-8000-000000000001",taskId:"shopping_subtotal",attemptId:"attempt",contentVersion:1,skillId:"store_calculated_result",dimension:"implementation",patternId:"combine_store_display",contextId:"shopping_units",kind:"workspace",form:"Problem Workspace",facet:"objective",outcome:"pass",assistance:"code-revealing",role:"first-attempt",transferSourceId:null,functional:"pass",concept:"pass",completion:"supported",revealingRequestCount:2,misconceptionRuleId:null,runId:"run",sourceRevision:1,occurredAt:"2026-10-07T00:00:00.000Z",syntaxRecall:null};
+it("failed durable save retains bounded, copied, visit-only findings",()=>{rememberEvidence(row.sessionId,[row]);const read=pendingEvidence(row.sessionId);expect(read).toEqual([row]);read[0].outcome="fail";expect(pendingEvidence(row.sessionId)[0].outcome).toBe("pass");});
+it("confirmed durable save can clear the pending cache without recreating data",()=>{clearPendingEvidence(row.sessionId);expect(pendingEvidence(row.sessionId)).toEqual([]);});
+it("visit-only cache retains no more than eight sessions",()=>{for(let i=0;i<12;i++){const id=`10000000-0000-4000-8000-${String(i).padStart(12,"0")}`;rememberEvidence(id,[{...row,sessionId:id,id:`row:${i}`}]);}expect(pendingEvidence("10000000-0000-4000-8000-000000000000")).toEqual([]);});

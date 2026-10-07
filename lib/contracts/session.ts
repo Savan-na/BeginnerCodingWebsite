@@ -3,7 +3,7 @@ import { z } from "zod";
 export const SESSION_BUNDLE = "v01-m1.3-m2.1" as const;
 export const SESSION_POLICY = "session-orchestration-v1" as const;
 export const taskSchema = z.strictObject({ contentId:z.string().min(1).max(100), contentVersion:z.literal(1), kind:z.enum(["micro","code-arrange","workspace"]), form:z.string(), presentationVersion:z.literal(1) });
-export const eligibilitySchema = z.strictObject({ topicIds:z.array(z.string()).min(1).max(3), orientedSkillIds:z.array(z.string()).max(17), transferSourceIds:z.array(z.string()).max(9), excludedIds:z.array(z.string()).max(32) });
+export const eligibilitySchema = z.strictObject({ topicIds:z.array(z.string()).min(1).max(3), orientedSkillIds:z.array(z.string()).max(17), transferSourceIds:z.array(z.string()).max(9), excludedIds:z.array(z.string()).max(32), preferredTaskKeys:z.array(z.string().max(120)).max(2).optional() });
 export const planSchema = z.strictObject({ schemaVersion:z.literal(1), policyVersion:z.literal(SESSION_POLICY), bundleVersion:z.literal(SESSION_BUNDLE), seed:z.string().min(1).max(100), eligibility:eligibilitySchema, tasks:z.array(taskSchema).min(10).max(15) });
 export type SessionTask=z.infer<typeof taskSchema>;
 export type SessionPlan=z.infer<typeof planSchema>;

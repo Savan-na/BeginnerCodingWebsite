@@ -14,8 +14,12 @@ import { validateLearnerPresentation } from "../../content/schema/learner-presen
 import { AverageFlow } from "./average-flow";
 import { WorkspaceHandoff } from "../session/workspace-handoff";
 import { AnatomyAnnotation } from "./anatomy-annotation";
+import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
+  const findingsReader=useRef<WorkspaceFindingsReader|null>(null);
+  const onFindingsReader=useCallback((reader:WorkspaceFindingsReader|null)=>{findingsReader.current=reader;},[]);
+  const readFindings=useCallback(()=>findingsReader.current?.()??Promise.resolve(null),[]);
   const [boot, setBoot] = useState<{ record: LocalAttemptRecord; session: LocalAttemptSession; generation: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [status, setStatus] = useState<LocalSaveStatus>({ state: "loading", message: "Opening local progress…" });
@@ -32,13 +36,14 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
     setBoot((old) => old ? { ...old, record, generation: old.generation + 1 } : old);
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="start-new-attempt"]')?.focus()));
   }, []);
-  return boot ? <><WorkspaceHandoff problemId={problem.id} attemptId={boot.record.attemptId} continuity={boot.session}/><ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} /></> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
+  return boot ? <><WorkspaceHandoff problemId={problem.id} attemptId={boot.record.attemptId} continuity={boot.session} readFindings={readFindings}/><ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} onFindingsReader={onFindingsReader} /></> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
 }
-function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void }) {
+function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore, onFindingsReader }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void; onFindingsReader:(reader:WorkspaceFindingsReader|null)=>void }) {
   const presentation = validateLearnerPresentation(presentationFor(problem), problem);
   const [selection, setSelection] = useState<string[]>([]);
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
+  const [moreStructure,setMoreStructure]=useState(false);
   const [hint, setHint] = useState<HintDefinition | null>(null);
   const [evidence, setEvidence] = useState<HintReveal[]>(record.hints);
   const currentEvidence = useRef(record.hints);
@@ -65,7 +70,8 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     <div className="controls"><button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => {
       setHintsOpen((open) => !open);
       if (!hintsOpen) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workspace-hints button")?.focus());
-    }}>Hint</button></div>
+    }}>Hint</button><button onClick={()=>{setMoreStructure(true);setHintsOpen(true);}}>I need more structure</button></div>
+    {moreStructure&&<p role="status">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
   </div>;
   return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
@@ -82,7 +88,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
       {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p>{presentation.executionSummary}</p><details><summary>Full execution contract</summary><p data-testid="execution-contract">{problem.execution.description}</p></details></section>
     </aside>
-    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
+    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} onFindingsReader={onFindingsReader} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep} onHint={(id) => {
       const authored = problem.hints.find((entry) => entry.id === id);
       if (authored) { reveal(authored); setHintsOpen(true); }
     }} help={<div id="workspace-hints" hidden={!hintsOpen} onKeyDown={(event) => {
