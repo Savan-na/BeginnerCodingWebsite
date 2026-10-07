@@ -1,3 +1,5 @@
+import { collectionWorkspace } from "../../content/families/workspaces";
+import { analyseCollections } from "./recognise-collections";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import type { ActionRecognition, SemanticEvidence, SemanticRecognition, SyntaxNode, SyntaxSnapshot } from "../contracts/semantic";
 
@@ -21,6 +23,7 @@ export function unavailableRecognition(source: string, problem: ProblemDefinitio
 
 /** Structural evidence, not execution, assessment, completion policy or an edit planner. */
 export function recogniseProblem(snapshot: SyntaxSnapshot, problem: ProblemDefinition): SemanticRecognition {
+  if (collectionWorkspace(problem)) return analyseCollections(snapshot,problem).recognition;
   const { source, root } = snapshot;
   const operator = operatorFor(problem);
   const storageRecogniser = operator === "+" ? "stored_input_sum" : "stored_input_product";

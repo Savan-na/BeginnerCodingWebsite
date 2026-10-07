@@ -1,3 +1,5 @@
+import { collectionWorkspace } from "../families/workspaces";
+import { validateCollectionProfiles } from "./collection-profile";
 import { z } from "zod";
 import type { ProblemDefinition } from "./problem";
 import { validateAdditionAssessment } from "./addition-assessment";
@@ -12,8 +14,11 @@ function sameProfile(input: unknown, expected: unknown): boolean {
   return Object.keys(a).length === keys.length && keys.every((key) => Object.hasOwn(a,key) && sameProfile(a[key],b[key]));
 }
 export function validateArithmeticAssessment(input: unknown, problem: ProblemDefinition): ArithmeticAssessmentProfile {
+  const family=collectionWorkspace(problem);
+  if(family) return validateCollectionProfiles(problem,family.planning,input).assessment;
   if (problem.id === "add_two_numbers") return validateAdditionAssessment(input, problem);
   const expected = assessmentFor(problem), planning = planningFor(problem);
+  if ("requiredStepIds" in expected) throw new Error("Unmatched collection profile");
   if (expected.problemId !== problem.id || !sameProfile(input,expected)) throw new Error("Unknown arithmetic assessment profile");
   const ids = [...expected.inputStepIds, expected.storageStepId, expected.outputStepId];
   const recognisers = ["numeric_input_assignment", "numeric_input_assignment", "stored_input_product", "print_stored_result"];

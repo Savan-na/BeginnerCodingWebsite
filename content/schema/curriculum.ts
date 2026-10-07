@@ -3,7 +3,7 @@ import { validateBundle, type ProblemDefinition } from "./problem";
 import { validateMicro } from "./micro";
 const id = z.string().regex(/^[a-z][a-z0-9_.-]*$/), text = z.string().trim().min(1);
 export const curriculumSchema = z.strictObject({
-  schemaVersion: z.literal(1), version: z.literal(1), scope: z.literal("m1.1-partial"),
+  schemaVersion: z.literal(1), version: z.number().int().min(1).max(2), scope: z.enum(["m1.1-partial","m1.2-content"]),
   topics: z.array(z.strictObject({ id, title: text })),
   skills: z.array(z.strictObject({ id, title: text, topicId: id, prerequisiteIds: z.array(id), patternIds: z.array(id), dimensions: z.array(z.enum(["concept","execution","decomposition","implementation","debugging/transfer"])).min(1) })),
   compatibility: z.array(z.strictObject({ id, title: text, specialisesSkillId: id, evidenceHandling: z.literal("retain-original-no-automatic-credit") })),
@@ -16,7 +16,7 @@ export function validateCurriculum(input: unknown, problems: ProblemDefinition[]
   const unique = (ids: string[]) => { if (new Set(ids).size !== ids.length) throw new Error("Duplicate curriculum ID"); };
   for (const entries of [registry.topics,registry.skills,registry.compatibility,registry.patterns,registry.contexts]) unique(entries.map((r) => r.id));
   const skillIds = [...registry.skills,...registry.compatibility].map((s) => s.id); unique(skillIds);
-  const refs = { topicIds: registry.topics.map((t) => t.id), skillIds, patternIds: registry.patterns.map((p) => p.id), contextIds: registry.contexts.map((c) => c.id), recogniserIds: ["numeric_input_assignment","stored_input_sum","stored_input_product","print_stored_result"], safeEditIds: [] };
+  const refs = { topicIds: registry.topics.map((t) => t.id), skillIds, patternIds: registry.patterns.map((p) => p.id), contextIds: registry.contexts.map((c) => c.id), recogniserIds: ["numeric_input_assignment","stored_input_sum","stored_input_product","print_stored_result", "numeric_collection", "collection_loop_shell", "iteration_output", "accumulator_initialisation", "accumulator_loop_shell", "accumulator_body_update", "accumulator_output", "indexed_loop_shell", "indexed_body_output", "safe_collection_boundary", "builtin_collection_sum", "builtin_collection_count", "stored_builtin_average", "print_stored_average"], safeEditIds: [], misconceptionRuleIds:["off_by_one_boundary"] };
   const ref = (value: string, pool: string[]) => { if (!pool.includes(value)) throw new Error(`Unknown curriculum reference: ${value}`); };
   for (const s of registry.skills) { ref(s.topicId,refs.topicIds); s.prerequisiteIds.forEach((id) => ref(id, registry.skills.map((s) => s.id))); s.patternIds.forEach((id) => ref(id,refs.patternIds)); }
   const visiting = new Set<string>(), visited = new Set<string>();

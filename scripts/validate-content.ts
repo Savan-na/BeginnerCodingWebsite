@@ -1,3 +1,4 @@
+import { validateM12Bundle } from "../content/m12-bundle";
 import { validateBundle } from "../content/schema/problem";
 import { infrastructureFixture, fixtureRegistry } from "../content/fixtures/infrastructure";
 import { addTwoNumbers } from "../content/variables/add-two-numbers";
@@ -21,5 +22,8 @@ validateAdditionAssessment(additionAssessment, addTwoNumbers);
 validateTeachingErrorRegistry(pythonTeachingErrors);
 validateLearnerPresentation(additionPresentation, addTwoNumbers);
 const m1 = validateM1Bundle();
-console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical skills, ${m1.registry.compatibility.length} retained compatibility records, ${m1.problems.length} workspaces, ${m1.micros.length} micros, ${m1.registry.transfers.length} declared transfer. Loops/averages and full session inventory remain deferred.`);
+console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical skills, ${m1.registry.compatibility.length} retained compatibility records, ${m1.problems.length} workspaces, ${m1.micros.length} micros, ${m1.registry.transfers.length} declared transfer. This retains the approved M1.1 compatibility view; full session inventory remains deferred.`);
 console.log("Content valid: 1 authored problem, 1 learner presentation, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");
+
+const m12=validateM12Bundle();
+console.log(`M1.2 content valid: ${m12.registry.skills.length} canonical skills, ${m12.problems.length} workspaces, ${m12.micros.length} micros, ${m12.registry.transfers.length} declared transfers. Session assembly/mastery and M1.3 audit remain deferred.`);

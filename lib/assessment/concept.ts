@@ -1,11 +1,11 @@
 import type { ProblemDefinition } from "../../content/schema/problem";
-import type { ArithmeticAssessmentProfile } from "../../content/variables/workspace-profiles";
+import type { ArithmeticAssessmentProfile, ArithmeticOnlyAssessmentProfile } from "../../content/variables/workspace-profiles";
 import type { AssessmentSnapshot, ConceptAssessment, ConceptAssessmentEvidence } from "../contracts/assessment";
 import type { SemanticEvidence, SemanticRecognition } from "../contracts/semantic";
 import { sameAssessmentSnapshot } from "./correlation";
 
 /** Find one coherent input → addition → distinct storage → output evidence chain. */
-function objectiveChain(recognition: SemanticRecognition, profile: ArithmeticAssessmentProfile): string[] | null {
+function objectiveChain(recognition: SemanticRecognition, profile: ArithmeticOnlyAssessmentProfile): string[] | null {
   const step = (id: string) => recognition.steps.find((step) => step.stepId === id)!;
   const valid = (e: SemanticEvidence) => Number.isInteger(e.range.start) && Number.isInteger(e.range.end) &&
     e.range.start >= 0 && e.range.end > e.range.start && e.range.end <= recognition.source.length &&
@@ -55,6 +55,17 @@ export function assessConcept(snapshot: AssessmentSnapshot, problem: ProblemDefi
       recognition.steps.some((step) => step.status === "uncertain" || step.confidence !== "high") ||
       Object.values(recognition.actions).some((action) => action.status === "uncertain" || action.confidence !== "high")) {
     return verdict("uncertain", "This code uses a form the current recogniser cannot assess confidently. This does not mean the Python is wrong; you can still Run it.");
+  }
+  if ("requiredStepIds" in profile) {
+    const completed=recognition.steps.filter((s) => s.status==="completed");
+    const valid=completed.every((s) => s.prerequisitesSatisfied && s.evidence.length && s.evidence.every((e) =>
+      Number.isSafeInteger(e.range.start) && Number.isSafeInteger(e.range.end) && e.range.start>=0 &&
+      e.range.end>e.range.start && e.range.end<=snapshot.source.length &&
+      e.id===`syntax:${e.range.start}:${e.range.end}:${e.nodeType}` &&
+      s.prerequisiteIds.every((id) => completed.find((p) => p.stepId===id)?.evidence.some((p) => e.dependencyIds.includes(p.id)))));
+    if(profile.requiredStepIds.every((id) => completed.some((s) => s.stepId===id)) && !valid) return verdict("uncertain","The completed-action evidence does not establish a coherent prerequisite chain. Reanalyse before a confident concept check.");
+    if(profile.requiredStepIds.every((id) => completed.some((s) => s.stepId===id)) && valid) return verdict("pass",profile.kind==="average" ? "The same non-empty collection supplies SUM and COUNT, a distinct stored average, and output of that average. This is not explicit-loop evidence." : profile.kind==="accumulator" ? "The code initialises once, visits the collection, adds each item to the previous total and prints the final total after the loop." : profile.kind==="boundary" ? "The indexed loop stops at the proved collection length and prints each valid element." : "The collection loop performs the required print action for every current item.",completed.flatMap((s) => s.evidence.map((e) => e.id)));
+    return verdict("fail",profile.kind==="average" ? "Not yet: the builtin SUM, COUNT, distinct stored division and output relationship is incomplete." : profile.kind==="accumulator" ? "Not yet: the once-only initialisation, explicit repeated addition and final output relationship is incomplete." : profile.kind==="boundary" ? "Not yet: the supported indexed output needs a safe exclusive collection boundary." : "Not yet: an explicit collection loop with the required body output is not demonstrated.",completed.flatMap((s) => s.evidence.map((e) => e.id)));
   }
   if (recognition.steps.every((step) => step.status === "completed")) {
     if (Object.values(recognition.actions).some((action) => action.status !== "completed")) return verdict("uncertain", "The structural evidence contains inconsistent action results. A confident concept check is not available.");

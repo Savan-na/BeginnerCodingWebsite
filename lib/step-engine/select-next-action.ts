@@ -1,3 +1,4 @@
+import { diagnoseBoundary } from "./boundary-diagnosis";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import type { SemanticRecognition } from "../contracts/semantic";
 import type { LatestRuntimeEvidence, NextActionProposal } from "../contracts/next-action";
@@ -40,6 +41,8 @@ export function selectNextAction(source: string, problem: ProblemDefinition, rec
       evidenceIds: [index >= 0 ? `recognition:issue:${index}` : "recognition:syntaxBlocked"],
       explanation: "Complete the unfinished or malformed current Python action before adding another programming step." };
   }
+  const boundary=diagnoseBoundary(source,problem,recognition,latest);
+  if(boundary) return {...base,kind:"runtime-recovery",status:"proposed",confidence:"high",recoveryReason:"supported-boundary-overrun",futureChange:"repair",evidenceIds:boundary.evidenceIds,explanation:boundary.explanation};
   if (runtime && runtime.status !== "finished") {
     const error = runtime.error;
     if (runtime.status === "failed" && error?.type === "NameError" && error.line !== null && Number.isInteger(error.line) && error.line >= 1 && error.line <= source.split("\n").length && /^name '.+' is not defined$/.test(error.message)) {
@@ -65,6 +68,7 @@ export function selectNextAction(source: string, problem: ProblemDefinition, rec
   }
   const candidate = problem.steps.find((step) => !completed.has(step.id) && step.prerequisiteIds.every((id) => completed.has(id)));
   if (!candidate) return hint("No unmet action has verified prerequisites. Review the authored programming logic instead of guessing an order.", "logic");
+  if(candidate.recogniserId==="safe_collection_boundary") return hint("Inspect the current boundary failure with Run before requesting a supported repair. No boundary correction is guessed without matching execution evidence.","logic",candidate.id);
   const evidence = byId.get(candidate.id)!;
   if (evidence.status !== "absent" && evidence.status !== "incomplete") return hint("The next candidate is not confidently understood. Review its authored reasoning first.", "logic", candidate.id);
   return { ...base, kind: "semantic", status: "proposed", confidence: "high", stepId: candidate.id,

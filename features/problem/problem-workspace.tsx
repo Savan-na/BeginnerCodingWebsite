@@ -11,6 +11,7 @@ import type { LocalAttemptRecord, LocalSaveStatus } from "../../lib/contracts/lo
 import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 import { presentationFor } from "../../content/variables/workspace-profiles";
 import { validateLearnerPresentation } from "../../content/schema/learner-presentation";
+import { AverageFlow } from "./average-flow";
 import { AnatomyAnnotation } from "./anatomy-annotation";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
@@ -72,10 +73,10 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
       <p className="note">Select a phrase or a step to see the connection.</p>
       <div className="mapping-meaning" role="status" data-testid="mapping-meaning">{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
       <h2>Programming logic</h2>
-      <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((node, index) => <li key={node.id}>
+      {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} pressed={(id) => selected.some((m) => m.logicNodeIds.includes(id))} onSelect={(id) => selectReverse("logicNodeIds",id)} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((node, index) => <li key={node.id}>
         {index > 0 && <span className="flow-arrow" aria-hidden="true">↓</span>}
         <button className={`flow-node flow-${node.role}`} data-testid={node.id} aria-pressed={selected.some((m) => m.logicNodeIds.includes(node.logicNodeId))} onFocus={() => selectReverse("logicNodeIds", node.logicNodeId)} onClick={() => selectReverse("logicNodeIds", node.logicNodeId)}><span className="flow-role">{node.role}</span><span>{node.label}</span></button>
-      </li>)}</ol>
+      </li>)}</ol>}
       <details><summary>Problem Anatomy</summary><h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl></details>
       {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p>{presentation.executionSummary}</p><details><summary>Full execution contract</summary><p data-testid="execution-contract">{problem.execution.description}</p></details></section>

@@ -17,11 +17,12 @@ export interface StepRecognition extends ActionRecognition {
   stepId: string; recogniserId: string; prerequisiteIds: string[]; prerequisitesSatisfied: boolean;
 }
 export interface SemanticRecognition {
-  schemaVersion: 1; policyVersion: "addition-structural-v1" | "multiplication-structural-v1"; problemId: string; contentVersion: number;
+  schemaVersion: 1; policyVersion: "addition-structural-v1" | "multiplication-structural-v1" | "loop-structural-v1" | "builtin-average-structural-v1"; problemId: string; contentVersion: number;
   source: string; syntaxBlocked: boolean;
   issues: Array<{ kind: "syntax" | "unsupported" | "dependency" | "ambiguous"; reason: string; range?: SourceRange }>;
   steps: StepRecognition[];
   actions: { calculation: ActionRecognition; storage: ActionRecognition; output: ActionRecognition };
   recognisedStepIds: string[];
+  boundaryEvidence?: { kind: "extra" | "safe"; collectionName:string; indexName:string; values:number[]; stopRange:SourceRange; bodyRange:SourceRange; loopRange:SourceRange; expectedPrefix:string };
   // Semantic evidence only: no functional verdict, completion label or edit plan.
 }

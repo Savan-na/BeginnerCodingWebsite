@@ -1,3 +1,5 @@
+import { collectionWorkspace } from "../../content/families/workspaces";
+import { planCollectionEdit } from "./plan-collections";
 import { planningFor, operatorFor, recognitionPolicyFor } from "../../content/variables/workspace-profiles";
 import { validateArithmeticPlanning } from "../../content/schema/arithmetic-profile";
 import type { CandidateOperation, EditPlan, PlanningInput, StructuralParser } from "../contracts/edit-plan";
@@ -18,6 +20,7 @@ export function candidateSource(source: string, edit: CandidateOperation) {
 }
 
 export async function planSafeEdit(input: PlanningInput, parse: StructuralParser): Promise<EditPlan> {
+  if(collectionWorkspace(input.problem)) return planCollectionEdit(input,parse);
   const { source, problem, recognition, proposal, latestRuntime, selection } = input;
   const profile = planningFor(problem), operator = operatorFor(problem);
   const currentProposal = selectNextAction(source, problem, recognition, latestRuntime);
@@ -136,7 +139,7 @@ export async function planSafeEdit(input: PlanningInput, parse: StructuralParser
 }
 
 export function isPlanCurrent(plan: EditPlan, input: Omit<PlanningInput, "recognition" | "proposal">) {
-  const profile = planningFor(input.problem);
+  const profile = collectionWorkspace(input.problem)?.planning ?? planningFor(input.problem);
   return plan.schemaVersion === 1 && plan.plannerPolicyVersion === PLANNER_POLICY && plan.authoringPolicyVersion === profile.policyVersion &&
     plan.source === input.source && plan.problemId === input.problem.id && plan.contentVersion === input.problem.version &&
     plan.recognitionPolicyVersion === recognitionPolicyFor(input.problem) && plan.selectorPolicyVersion === "read-only-next-action-v1" &&

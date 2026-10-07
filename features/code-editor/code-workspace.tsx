@@ -1,4 +1,6 @@
 "use client";
+import { BoundaryFeedback } from "../teaching-errors/boundary-feedback";
+import { sameAssessmentSnapshot } from "../../lib/assessment/correlation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PythonEditor, type PythonEditorHandle } from "./python-editor";
 import { NextStepPanel } from "../next-step/next-step-panel";
@@ -80,7 +82,9 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const nextContext = useCallback(() => {
     if (!problem) throw new Error("Problem context unavailable");
     const { state, epoch } = liveRuntime.current;
-    return { problem, runtimeEpoch: epoch, latestRuntime: state.result ? { problemId: problem.id, contentVersion: problem.version, result: state.result } : undefined };
+    const f=assessmentSession.current?.current().functional;
+    const currentBoundaryRuntime=problem.id!=="collection_boundary_repair" || !!(f?.evidenceSnapshot && sameAssessmentSnapshot(f.snapshot,f.evidenceSnapshot));
+    return { problem, runtimeEpoch: epoch, latestRuntime: state.result && currentBoundaryRuntime ? { problemId: problem.id, contentVersion: problem.version, result: state.result } : undefined };
   }, [problem]);
   const showHighlight = useCallback((next: StepHighlight | null) => { setHighlight(next); onStep?.(next?.stepId ?? null); }, [onStep]);
   useEffect(() => {
@@ -221,6 +225,7 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
           {runtime.result && <div className="output-primary">{output}</div>}
           <p role="status" aria-live="polite">{runtime.message}</p>
           {explanation}
+          {currentRun && problem.id==="collection_boundary_repair" && <BoundaryFeedback problem={problem} source={source} result={runtime.result} />}
           {currentRun && <><AssessmentResults value={assessment} />{attemptId && <AttemptResult value={classification} />}</>}
         </>}
       </div> : <>{output}<p role="status" aria-live="polite">{runtime.message}</p>{runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}</>}

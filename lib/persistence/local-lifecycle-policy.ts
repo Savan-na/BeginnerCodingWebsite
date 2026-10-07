@@ -10,7 +10,7 @@ import { assessmentFor } from "../../content/variables/workspace-profiles";
 const time = z.iso.datetime({ offset: true }), id = z.string().min(1).max(160);
 const source = z.string().refine((s) => new TextEncoder().encode(s).length <= LOCAL_LIMITS.sourceBytes);
 const findingSchema = z.strictObject({ attemptId: id, source, capturedAt: time,
-  assessmentPolicyVersion: z.enum(["addition-assessment-v1", "multiplication-assessment-v1"]), classificationPolicyVersion: z.literal("attempt-assistance-v1"),
+  assessmentPolicyVersion: z.enum(["addition-assessment-v1", "multiplication-assessment-v1", "loop-assessment-v1", "builtin-average-assessment-v1"]), classificationPolicyVersion: z.literal("attempt-assistance-v1"),
   functionalStatus: z.enum(["pass", "fail", "not-run", "stale", "unavailable"]), conceptStatus: z.enum(["pass", "fail", "uncertain", "unavailable"]),
   completionKind: z.enum(["incomplete", "independent", "guided-independent", "supported"]), revealingRequestCount: z.number().int().nonnegative(), runId: id.nullable() });
 const resetSchema = z.strictObject({ occurredAt: time, record: z.unknown(), finding: findingSchema.nullable() });

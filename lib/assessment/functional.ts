@@ -29,6 +29,7 @@ export function assessFunctional(snapshot: AssessmentSnapshot, problem: ProblemD
   if (limits.timeoutMs !== test.timeoutMs || limits.sourceBytes !== 50 * 1024 || limits.outputBytes !== 64 * 1024 ||
       bytes(snapshot.source) > limits.sourceBytes) return verdict("unavailable", "The execution bounds do not match this problem's verified runtime contract.");
   // Authored exact comparison: no trimming, newline conversion, numeric coercion or extra-output filtering.
+  if(test.expectedStdout.split("\n").length>2) return result.stdout===test.expectedStdout ? verdict("pass","Your program produced the expected ordered output lines.") : verdict("fail","The output does not yet match the expected ordered lines with their final newlines. Compare expected and observed output.");
   return result.stdout === test.expectedStdout
     ? verdict("pass", `Your program produced the expected output: ${test.expectedStdout.slice(0, -1)} on one line.`)
     : verdict("fail", `The output does not yet match ${test.expectedStdout.slice(0, -1)} on one line with its final newline. Compare expected and observed output.`);

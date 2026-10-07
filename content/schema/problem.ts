@@ -15,10 +15,11 @@ export const problemSchema = z.strictObject({
   steps: z.array(z.strictObject({ id, goal: text, prerequisiteIds: z.array(id), recogniserId: id, safeEditId: id.optional(), why: text, objectiveIds: z.array(id) })).min(1),
   hints: z.array(z.strictObject({ id, category: z.enum(hintCategories), strength: z.number().int().min(1).max(5), band: z.enum(["reference", "reasoning", "strong-scaffold", "code-revealing"]), codeRevealing: z.boolean(), learningGoal: text, text, linkedStepIds: z.array(id).min(1) })),
   functionalTests: z.array(z.strictObject({ id, mode: z.literal("fixed_script"), expectedStdout: z.string(), timeoutMs: z.number().int().positive() })).min(1),
+  misconceptionRuleIds: z.array(id).optional(),
   conceptObjectives: z.array(z.strictObject({ id, recogniserId: id, explanation: text, required: z.boolean() })).min(1),
 });
 export type ProblemDefinition = z.infer<typeof problemSchema>;
-export interface ContentRegistry { topicIds: string[]; skillIds: string[]; patternIds: string[]; contextIds: string[]; recogniserIds: string[]; safeEditIds: string[] }
+export interface ContentRegistry { topicIds: string[]; skillIds: string[]; patternIds: string[]; contextIds: string[]; recogniserIds: string[]; safeEditIds: string[]; misconceptionRuleIds?: string[] }
 
 export function validateProblem(input: unknown, registry: ContentRegistry): ProblemDefinition {
   const problem = problemSchema.parse(input);
@@ -30,6 +31,7 @@ export function validateProblem(input: unknown, registry: ContentRegistry): Prob
   checkRef(problem.contextId, registry.contextIds, "context");
   for (const [label, ids] of Object.entries(registry) as Array<[string, string[]]>) { unique(ids, label); ids.forEach((value) => id.parse(value)); }
   for (const skill of [problem.primarySkillId, ...problem.secondarySkillIds]) checkRef(skill, registry.skillIds, "skill");
+  problem.misconceptionRuleIds?.forEach((rule) => checkRef(rule,registry.misconceptionRuleIds ?? [],"misconception rule"));
   const stepIds = problem.steps.map((step) => step.id);
   const logicIds = problem.logicNodes.map((node) => node.id);
   const objectiveIds = problem.conceptObjectives.map((objective) => objective.id);
