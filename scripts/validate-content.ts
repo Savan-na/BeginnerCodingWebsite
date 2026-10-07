@@ -23,9 +23,13 @@ validateAdditionAssessment(additionAssessment, addTwoNumbers);
 validateTeachingErrorRegistry(pythonTeachingErrors);
 validateLearnerPresentation(additionPresentation, addTwoNumbers);
 const m1 = validateM1Bundle();
-console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical skills, ${m1.registry.compatibility.length} retained compatibility records, ${m1.problems.length} workspaces, ${m1.micros.length} micros, ${m1.registry.transfers.length} declared transfer. This retains the approved M1.1 compatibility view; full session inventory remains deferred.`);
-console.log("Content valid: 1 authored problem, 1 learner presentation, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");
+console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical skills, ${m1.registry.compatibility.length} retained compatibility records, ${m1.problems.length} workspaces, ${m1.micros.length} micros, ${m1.registry.transfers.length} declared transfer. This retains the approved M1.1 compatibility view; full inventory is validated below.`);
+console.log("Content valid: 1 authored problem, 1 learner presentation, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Addition compatibility view retained.");
 
 const m12=validateM12Bundle();
 console.log(`Code Arrange valid: ${validateCodeArrangeActivities().length} presentations of existing content; supplied syntax, separate order/indentation and count-up timing contracts.`);
-console.log(`M1.2 content valid: ${m12.registry.skills.length} canonical skills, ${m12.problems.length} workspaces, ${m12.micros.length} micros, ${m12.registry.transfers.length} declared transfers. Session assembly/mastery and M1.3 audit remain deferred.`);
+console.log(`M1.2 content valid: ${m12.registry.skills.length} canonical skills, ${m12.problems.length} workspaces, ${m12.micros.length} micros, ${m12.registry.transfers.length} declared transfers. Frozen inventory retained; session witnesses are validated below. Mastery remains deferred.`);
+
+import {planSession,validateSessionPlan,firstEligibility} from "../lib/session/planner";
+for(const length of [10,13,15]){const result=planSession("first-session-v1",length,length===15?{...firstEligibility,topicIds:m12.references.topicIds,orientedSkillIds:m12.registry.skills.map(s=>s.id)}:firstEligibility);if(result.kind!=="plan")throw Error(result.message);validateSessionPlan(result.plan);}
+console.log("M2.2 session orchestration valid: 10/13/15-task witnesses, one workspace, shared Sequence cap and pinned content. Mastery/evidence aggregation remains deferred.");

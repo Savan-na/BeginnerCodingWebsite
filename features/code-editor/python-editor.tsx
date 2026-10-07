@@ -59,6 +59,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
     return () => { cancelled = true; readyCallback.current?.(null); connection.current = null; subscription?.dispose(); editor?.dispose(); model?.dispose(); };
   }, [initialSource]);
   return <div>
+    <link rel="stylesheet" href="/vendor/monaco/editor.css" precedence="monaco" />
     <p className="component-status" role="status" data-testid="editor-status" data-state={status === "Monaco ready · Python" ? "ready" : status.startsWith("Editor failed") ? "failed" : "loading"}>{learner && status === "Monaco ready · Python" ? "Python editor ready" : status}</p>
     <div ref={host} className="editor-host" data-testid="monaco-editor" />
   </div>;

@@ -30,7 +30,7 @@ async function run(page: Page, status = "finished") {
   expect(await page.getByTestId("runtime-state").textContent(), await page.locator("main").innerText()).toBe(status);
 }
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/inspect/infrastructure");
   await expect(page.getByText("Monaco ready · Python")).toBeVisible();
   await expect(page.getByTestId("parser-status")).toHaveText("Python syntax tree available");
 });

@@ -1,16 +1,2 @@
-import { InfrastructureWorkspace } from "../features/infrastructure/workspace";
-export default function Page() {
-  return <main>
-    <header className="mb-8">
-      <p className="eyebrow">Infrastructure preview · Phase 1</p>
-      <h1>Python workspace</h1>
-      <p className="intro">Edit a message, run real Python, and inspect its output. This preview verifies the editor and runtime before the learning flow is added.</p>
-    </header>
-    <section aria-label="Source orientation" className="orientation mb-6">
-      <p><strong>Input</strong><span>A message stored in a variable.</span></p>
-      <p><strong>Action</strong><span>Change the message inside the quotation marks.</span></p>
-      <p><strong>Output</strong><span>Run the program to print your message.</span></p>
-    </section>
-    <InfrastructureWorkspace />
-  </main>;
-}
+import Link from "next/link";
+export default function Page(){return <main className="learning-page"><header><p className="eyebrow">Beginner Python</p><h1>Learn how to start a program.</h1><p>Spot what a problem gives you. Arrange the logic. Build real Python, run it, and understand what happens.</p></header><section className="panel"><h2>Try a small learning session</h2><p>Short activities lead into one real programming workspace. You can use help, retry, and continue at your pace.</p><Link className="welcome-entry" href="/session?start=1">Try a learning session</Link><p className="note">No account needed. Progress stays on this browser; there is no cloud backup. Ten minutes is an invitation, not a deadline.</p></section></main>;}

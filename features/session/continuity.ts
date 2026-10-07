@@ -1,0 +1,53 @@
+import { openSessionStore,type SessionStore } from "../../lib/persistence/session-store";
+import { startSession,validateSession } from "../../lib/session/state";
+import { planSession } from "../../lib/session/planner";
+import type { SessionRecord } from "../../lib/contracts/session";
+
+const visitSessions=new Map<string,SessionRecord>();
+let visitActive:string|null=null;
+const visitOnly=new Set<string>();
+const visitPersisted=new Set<string>();
+export class SessionContinuity {
+  private store:SessionStore|null=null;
+  private record:SessionRecord|null=null;
+  private persistedRevision:number|null=null;
+  private paused=false;
+  private dirty=false;
+  private timer:ReturnType<typeof setTimeout>|null=null;
+  private queue:Promise<void>=Promise.resolve();
+  private disposed=false;
+  constructor(private readonly publish:(record:SessionRecord|null,status:string)=>void,private readonly open:()=>Promise<SessionStore>=openSessionStore){}
+  async load(start=false,id?:string,fresh=false){
+    await this.flush();this.store?.close();this.store=null;this.paused=false;this.dirty=false;
+    let status="Saved on this device.";
+    try{this.store=await this.open();this.record=fresh?null:await this.store.read(id);this.persistedRevision=this.record?.revision??null;const key=id??this.record?.id;if(this.record)visitPersisted.add(this.record.id);if(key&&!this.record&&visitPersisted.has(key)){visitSessions.delete(key);visitOnly.delete(key);visitPersisted.delete(key);}if(key&&visitOnly.has(key)&&visitSessions.has(key)){this.record=visitSessions.get(key)!;this.paused=true;status="Session is in this visit only; local saving is paused.";}}
+    catch{this.record=visitSessions.get(id??visitActive??"")??null;this.paused=true;status="Local session saving unavailable or incompatible. Stored data has not been overwritten.";}
+    if(!this.record&&start&&!id){const result=planSession(fresh?crypto.randomUUID():"first-session-v1");if(result.kind!=="plan"){this.publish(null,result.message);return;}
+      this.record=startSession(result.plan,crypto.randomUUID(),new Date().toISOString());
+      if(this.store&&!this.paused)try{await this.store.create(this.record);this.persistedRevision=this.record.revision;visitPersisted.add(this.record.id);}catch{this.paused=true;status="Session is in this visit only. Local saving failed.";}
+      else status="Session is in this visit only. Local saving is unavailable.";
+    }
+    if(this.record){if(this.paused)visitOnly.add(this.record.id);visitSessions.set(this.record.id,this.record);visitActive=this.record.id;}
+    if(!this.disposed)this.publish(this.record,status);
+    return this.record;
+  }
+  current(){return this.record;}
+  change(update:(r:SessionRecord)=>SessionRecord,immediate=true){
+    if(!this.record||this.disposed)return;
+    const next=update(this.record);if(next===this.record)return;validateSession(next);this.record=next;this.dirty=true;visitSessions.set(next.id,next);visitActive=next.id;
+    this.publish(next,this.paused?"Session is in this visit only; local saving is paused.":"Saving session on this device…");
+    if(this.timer)clearTimeout(this.timer);
+    if(immediate)void this.flush();else this.timer=setTimeout(()=>{this.timer=null;void this.flush();},350);
+  }
+  flush(){
+    if(this.timer){clearTimeout(this.timer);this.timer=null;}
+    this.queue=this.queue.then(async()=>{
+      if(!this.dirty||!this.record||!this.store||this.paused||this.persistedRevision===null)return;
+      const captured=this.record,revision=this.persistedRevision+1,next={...captured,revision};
+      try{const result=await this.store.save(next,this.persistedRevision);if(result==="conflict"){this.paused=true;visitOnly.add(this.record.id);if(!this.disposed)this.publish(this.record,"Another tab changed or deleted this session. Reload before continuing saved work.");return;}
+        this.persistedRevision=revision;this.dirty=this.record!==captured;this.record={...this.record,revision};visitSessions.set(this.record.id,this.record);if(!this.disposed)this.publish(this.record,this.record.tasks===captured.tasks&&this.record.index===captured.index?"Saved on this device.":"Saving session on this device…");
+      }catch{this.paused=true;visitOnly.add(this.record.id);if(!this.disposed)this.publish(this.record,"Session is in this visit only. Local saving failed; your current work remains available.");}
+    });return this.queue;
+  }
+  async dispose(){this.disposed=true;await this.flush();this.store?.close();}
+}

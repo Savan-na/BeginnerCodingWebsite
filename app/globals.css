@@ -140,3 +140,7 @@ dialog::backdrop { background: #102e26aa; }
 .learning-workspace .local-data-controls button { padding: 8px 10px; font-size: .8rem; }
 @media (max-width: 1100px) { .learning-workspace { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .learning-workspace .workspace { grid-template-columns: 1fr; } }
+
+.welcome-entry { display: inline-block; padding: 12px 20px; background: #225b4e; color: white; border-radius: 7px; font-weight: bold; }
+.welcome-entry:focus-visible { outline: 3px solid #336bd1; outline-offset: 3px; }
+.session-handoff { margin-bottom: 16px; }

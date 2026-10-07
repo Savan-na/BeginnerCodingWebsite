@@ -12,6 +12,7 @@ import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 import { presentationFor } from "../../content/variables/workspace-profiles";
 import { validateLearnerPresentation } from "../../content/schema/learner-presentation";
 import { AverageFlow } from "./average-flow";
+import { WorkspaceHandoff } from "../session/workspace-handoff";
 import { AnatomyAnnotation } from "./anatomy-annotation";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
@@ -31,7 +32,7 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
     setBoot((old) => old ? { ...old, record, generation: old.generation + 1 } : old);
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="start-new-attempt"]')?.focus()));
   }, []);
-  return boot ? <ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} /> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
+  return boot ? <><WorkspaceHandoff problemId={problem.id} attemptId={boot.record.attemptId} continuity={boot.session}/><ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} /></> : <><LocalSaveFeedback value={status} /><p>Opening your workspace. The problem and reasoning structure will be available before you start coding.</p></>;
 }
 function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void }) {
   const presentation = validateLearnerPresentation(presentationFor(problem), problem);
