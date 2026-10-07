@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @source "../features";
 
+.lab-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, 1fr); gap: 24px; margin-top: 20px; }
+.arrange-stack { list-style: none; padding: 12px 0; background: repeating-linear-gradient(to right, transparent 0 39px, #cbdad4 39px 40px); }
+.arrange-card { border: 1px solid #758c88; background: #fff; padding: 12px; margin-bottom: 12px; border-radius: 2px; }
+.arrange-card p { margin: 0 0 8px; }
+.arrange-card .controls { margin: 10px 0 0; gap: 6px; }
+.arrange-card button { padding: 7px 10px; font-size: .8rem; }
+.arrange-card[data-highlighted="true"] { outline: 3px solid #336bd1; }
+.lab-page table { width: 100%; text-align: left; border-collapse: collapse; }
+.lab-page th, .lab-page td { padding: 8px; border-bottom: 1px solid #cbdad4; }
+.lab-page select { margin: 0 12px; padding: 8px; border: 1px solid #758c88; }
+@media (max-width: 850px) { .lab-layout { grid-template-columns: 1fr; } }
+
 :root { color-scheme: light; color: #172e38; background: #f4f6f5; font-family: Arial, Helvetica, sans-serif; }
 body { margin: 0; }
 main { max-width: 1400px; margin: auto; padding: 40px 32px; }

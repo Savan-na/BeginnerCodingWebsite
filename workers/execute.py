@@ -17,13 +17,16 @@ def _execute(request):
 
         def __init__(self):
             self.parts = []
+            self.code_points = 0
 
         def write(self, text):
             nonlocal output_bytes, output_limited
             encoded = text.encode("utf-8", errors="replace")
             available = max(0, limits["outputBytes"] - output_bytes)
             kept = encoded[:available]
-            self.parts.append(kept.decode("utf-8", errors="ignore"))
+            decoded = kept.decode("utf-8", errors="ignore")
+            self.parts.append(decoded)
+            self.code_points += len(decoded)
             output_bytes += len(kept)
             if len(encoded) > available:
                 output_limited = True
@@ -68,7 +71,8 @@ def _execute(request):
                 return trace
             visible = [(k, v) for k, v in frame.f_locals.items() if not k.startswith("__")][:32]
             events.append({"event": event, "line": frame.f_lineno,
-                           "locals": {k: {"kind": type(v).__name__, "display": display(v)} for k, v in visible}})
+                           "locals": {k: {"kind": type(v).__name__, "display": display(v)} for k, v in visible},
+                           "stdoutCodePointEnd": stdout.code_points})
         return trace
 
     stdout, stderr = BoundedOutput(), BoundedOutput()
@@ -98,8 +102,11 @@ def _execute(request):
         sys.stdout, sys.stderr = original_out, original_err
     if output_limited:
         status = "output_limit"
-    return json.dumps({"status": status, "stdout": "".join(stdout.parts), "stderr": "".join(stderr.parts),
-                       "error": error, "trace": events, "traceTruncated": trace_truncated})
+    result = {"status": status, "stdout": "".join(stdout.parts), "stderr": "".join(stderr.parts),
+              "error": error, "trace": events, "traceTruncated": trace_truncated}
+    if request["mode"] == "trace":
+        result["stdoutCaptureVersion"] = 1
+    return json.dumps(result)
 
 
 _execute(json.loads(_request_json))

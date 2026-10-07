@@ -1,4 +1,5 @@
 import { validateM12Bundle } from "../content/m12-bundle";
+import { validateCodeArrangeActivities } from "../content/interactions/code-arrange";
 import { validateBundle } from "../content/schema/problem";
 import { infrastructureFixture, fixtureRegistry } from "../content/fixtures/infrastructure";
 import { addTwoNumbers } from "../content/variables/add-two-numbers";
@@ -26,4 +27,5 @@ console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical s
 console.log("Content valid: 1 authored problem, 1 learner presentation, 1 planning profile, 1 assessment profile, 2 assessment expectation fixtures, 1 synthetic fixture, 1 teaching-error registry (5 explanations). Session inventory remains deferred.");
 
 const m12=validateM12Bundle();
+console.log(`Code Arrange valid: ${validateCodeArrangeActivities().length} presentations of existing content; supplied syntax, separate order/indentation and count-up timing contracts.`);
 console.log(`M1.2 content valid: ${m12.registry.skills.length} canonical skills, ${m12.problems.length} workspaces, ${m12.micros.length} micros, ${m12.registry.transfers.length} declared transfers. Session assembly/mastery and M1.3 audit remain deferred.`);
