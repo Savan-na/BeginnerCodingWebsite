@@ -1,2 +1,34 @@
 import Link from "next/link";
-export default function Page(){return <main className="learning-page"><header><p className="eyebrow">Beginner Python</p><h1>Learn how to start a program.</h1><p>Spot what a problem gives you. Arrange the logic. Build real Python, run it, and understand what happens.</p></header><section className="panel"><h2>Try a small learning session</h2><p>Short activities lead into one real programming workspace. You can use help, retry, and continue at your pace.</p><Link className="welcome-entry" href="/session?start=1">Try a learning session</Link><p className="note">No account needed. Learning continues on this device if cloud saving is unavailable. Ten minutes is an invitation, not a deadline.</p></section></main>;}
+import { ActivityIcon } from "../features/interactions/task-guidance";
+import { InteractiveProgrammingExplainer } from "../features/homepage/interactive-programming-explainer";
+import { homepageExample } from "../features/homepage/example";
+
+export default function Page() {
+  return <main className="landing-page">
+    <header className="landing-hero">
+      <div className="hero-copy">
+        <p className="eyebrow">Beginner Python · Learn at your pace</p>
+        <h1>Learn Python by thinking in steps</h1>
+        <p className="hero-description">Short practice activities that help beginners understand what to do, what order to follow, and how code runs.</p>
+        <div className="controls hero-actions">
+          <Link className="button primary" href="/practice">Start Quick Practice</Link>
+          <a className="button secondary" href="#how-it-works">See how it works</a>
+        </div>
+        <p className="note">No account needed. Help is available whenever you need it.</p>
+      </div>
+      <InteractiveProgrammingExplainer example={homepageExample()}/>
+    </header>
+    <section className="landing-section" aria-labelledby="activities-title">
+      <p className="eyebrow">What you will do</p><h2 id="activities-title">Practise in a few different ways</h2>
+      <div className="activity-cards">
+        <article><div className="feature-visual" data-asset-slot="choose"><ActivityIcon kind="select"/></div><h3>Choose the next step</h3><p>Choose an answer and check your thinking.</p></article>
+        <article><div className="feature-visual" data-asset-slot="arrange"><ActivityIcon kind="arrange"/></div><h3>Arrange the code</h3><p>Move code lines into order and place the loop body.</p></article>
+        <article><div className="feature-visual" data-asset-slot="observe"><ActivityIcon kind="observe"/></div><h3>Run and observe</h3><p>Run real Python and watch how values change.</p></article>
+      </div>
+    </section>
+    <section className="before-start landing-section" aria-labelledby="before-title">
+      <div><p className="eyebrow">Before you start</p><h2 id="before-title">A little practice, at your pace</h2></div>
+      <ul><li>13 short tasks</li><li>Mixed task types</li><li>One full coding task</li><li>Help is available</li><li>No countdown timer</li></ul>
+    </section>
+  </main>;
+}

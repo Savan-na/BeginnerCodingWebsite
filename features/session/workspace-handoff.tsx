@@ -9,18 +9,19 @@ import { workspaceObservations } from "../../lib/evidence/learning-observations"
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
 import { rememberEvidence,clearPendingEvidence } from "./pending-evidence";
 import { cloudWorkspaceCompletion } from "../../lib/persistence/cloud/browser-session";
+import { TaskGuidance,writeGuidance } from "../interactions/task-guidance";
 
 export function WorkspaceHandoff({problemId,attemptId,continuity,readFindings}:{problemId:string;attemptId:string;continuity:LocalAttemptSession;readFindings:WorkspaceFindingsReader}){
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
-  const [state,setState]=useState<{id:string;status:string;linked:boolean}|null>(null);const host=useRef<SessionContinuity|null>(null),router=useRouter();
+  const [state,setState]=useState<{id:string;status:string;linked:boolean;index:number;total:number}|null>(null);const host=useRef<SessionContinuity|null>(null),router=useRouter();
   useEffect(()=>{
     const id=new URLSearchParams(window.location.search).get("session");if(!id)return;
-    let live=true;const c=new SessionContinuity((r,status)=>{if(!live)return;const task=r?.plan.tasks[r.index];if(!r||task?.kind!=="workspace"||task.contentId!==problemId){setState(null);return;}setState({id:r.id,status,linked:r.tasks[r.index].attemptId===attemptId||r.tasks[r.index].status==="finished"});});host.current=c;
+    let live=true;const c=new SessionContinuity((r,status)=>{if(!live)return;const task=r?.plan.tasks[r.index];if(!r||task?.kind!=="workspace"||task.contentId!==problemId){setState(null);return;}setState({id:r.id,status,linked:r.tasks[r.index].attemptId===attemptId||r.tasks[r.index].status==="finished",index:r.index,total:r.tasks.length});});host.current=c;
     void c.load(false,id).then(r=>{if(live&&r?.plan.tasks[r.index].kind==="workspace"&&r.plan.tasks[r.index].contentId===problemId)c.change(r=>linkWorkspace(r,attemptId,new Date().toISOString()));});
     return()=>{live=false;host.current=null;void c.dispose();};
   },[problemId,attemptId]);
   if(!state)return null;
-  return <section className="panel session-handoff" aria-label="Learning session"><p>You are working on your session’s Problem Workspace. Your source and assistance history remain in this attempt.</p><p role="status">{notice||state.status}</p><button disabled={!state.linked||busy} onClick={async()=>{
+  return <section className="panel session-handoff" aria-label="Learning session"><TaskGuidance guidance={writeGuidance} position={{index:state.index,total:state.total}}/><p>You are working on your session’s Problem Workspace. Your source and assistance history remain in this attempt.</p><p role="status">{notice||state.status}</p><button disabled={!state.linked||busy} onClick={async()=>{
     setBusy(true);setNotice("");
     try{
       await continuity.flush();await host.current?.flush();

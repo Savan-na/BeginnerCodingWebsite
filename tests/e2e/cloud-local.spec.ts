@@ -5,7 +5,7 @@ import {startSession,submitTask,finishTask,navigateTask,linkWorkspace} from "../
 test("guest entry remains keyboard accessible with honest unconfigured cloud fallback",async({page})=>{
   await page.goto("/");await expect(page.getByTestId("cloud-save-status")).toContainText("Cloud saving is unavailable");
   await expect(page.getByRole("button",{name:"Save across devices",exact:true})).toHaveCount(0);
-  await page.getByRole("link",{name:"Try a learning session",exact:true}).press("Enter");await expect(page.getByTestId("learning-session")).toBeVisible();
+  await page.getByRole("link",{name:"Start Quick Practice",exact:true}).press("Enter");await page.getByRole("link",{name:"Start practice",exact:true}).press("Enter");await expect(page.getByTestId("learning-session")).toBeVisible();
   await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check reasoning",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");
   await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
 });
