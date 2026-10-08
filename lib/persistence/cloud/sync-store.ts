@@ -1,0 +1,16 @@
+import {syncStateSchema,type SyncStorage,type SyncState} from "../../contracts/sync";
+import {emptySync} from "./sync-policy";
+import {abortAtDeadline} from "../idb-deadline";
+export const SYNC_DATABASE="beginner-coding-cloud-sync-v1",SYNC_STORE="records";
+export async function openSyncStore(project:string,factory:IDBFactory=globalThis.indexedDB):Promise<SyncStorage&{close():void;all():Promise<SyncState[]>;deleteLocal(owner:string|null,requestId:string,at:string):Promise<SyncState>}> {
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{if(!factory)return reject(Error("Sync storage unavailable"));let expired=false;const q=factory.open(SYNC_DATABASE,1),timer=setTimeout(()=>{expired=true;reject(Error("Sync storage timed out"));},5000);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(SYNC_STORE))q.result.createObjectStore(SYNC_STORE);};q.onerror=()=>{clearTimeout(timer);reject(Error("Sync storage unavailable"));};q.onsuccess=()=>{clearTimeout(timer);if(expired)q.result.close();else resolve(q.result);};});
+  db.onversionchange=()=>db.close();const key=`cloud:sync:v1:${project}`;
+  function transaction(update:(s:SyncState,store:IDBObjectStore)=>SyncState,confirmedDelete=false){return new Promise<SyncState>((resolve,reject)=>{let result:SyncState;const t=db.transaction(SYNC_STORE,"readwrite"),s=t.objectStore(SYNC_STORE),timer=setTimeout(()=>abortAtDeadline(t),5000),q=s.get(key);t.oncomplete=()=>{clearTimeout(timer);resolve(result);};t.onabort=t.onerror=()=>{clearTimeout(timer);reject(Error("Sync metadata incompatible or unavailable; existing data kept"));};q.onsuccess=()=>{try{const parsed=syncStateSchema.safeParse(q.result),previous=q.result===undefined?emptySync(crypto.randomUUID()):parsed.success?parsed.data:confirmedDelete?emptySync(crypto.randomUUID()):syncStateSchema.parse(q.result);result=syncStateSchema.parse(update(previous,s));s.put(result,key);}catch{t.abort();}};});}
+  return {read:()=>transaction(s=>s),change:update=>transaction(s=>update(s)),all:()=>new Promise<SyncState[]>((resolve,reject)=>{const t=db.transaction(SYNC_STORE,"readonly"),q=t.objectStore(SYNC_STORE).getAll(),timer=setTimeout(()=>abortAtDeadline(t),5000);let result:SyncState[]=[];q.onsuccess=()=>{try{result=q.result.map(v=>syncStateSchema.parse(v));}catch{t.abort();}};t.oncomplete=()=>{clearTimeout(timer);resolve(result);};t.onabort=t.onerror=()=>{clearTimeout(timer);reject(Error("Some sync records are incompatible; export scope cannot be guaranteed"));};}),close:()=>db.close(),deleteLocal:(owner,requestId,at)=>transaction((s,store)=>{
+    if(s.deletion?.state==="pending")throw Error("An earlier cloud deletion is still pending");
+    const next=emptySync(crypto.randomUUID());next.deletion={id:requestId,owner,requestedAt:at,state:"pending",deviceCleared:false,attempts:0,nextAt:0};
+    // Remove outbound copies atomically; keep other projects' deletion barriers. Device learning is cleared separately after this durable intent exists.
+    const cursor=store.openCursor();cursor.onsuccess=()=>{const c=cursor.result;if(c){if(c.key!==key){const other=syncStateSchema.safeParse(c.value);if(other.success){c.update({...other.data,epoch:next.epoch,items:{}});}else c.delete();}c.continue();}};
+    return next;
+  },true)};
+}

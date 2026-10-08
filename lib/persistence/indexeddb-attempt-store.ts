@@ -60,7 +60,10 @@ export async function openAttemptStore(factory: IDBFactory = globalThis.indexedD
         };
       }),
       // One transaction: failures retain every old record; stale writers then fail identity CAS.
-      clearAndCreate: (next) => transact<void>("readwrite", (store, done) => { store.clear(); store.put(next, next.problemId); done(undefined); }),
+      clearAndCreate: (next) => transact<void>("readwrite", (store, done) => {
+        const keep:Array<{key:IDBValidKey;value:unknown}>=[],cursor=store.openCursor();
+        cursor.onsuccess=()=>{const c=cursor.result;if(c){if(typeof c.key==="string"&&c.key.startsWith("cloud:ownership:"))keep.push({key:c.key,value:c.value});c.continue();}else{try{store.clear();for(const entry of keep)store.put(entry.value,entry.key);store.put(next,next.problemId);done(undefined);}catch{cursor.transaction!.abort();}}};
+      }),
     },
     close: () => db.close(),
   };

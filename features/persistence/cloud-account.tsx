@@ -1,6 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import { observeCloud,startCloud,retryCloud,requestCloudEmail,confirmCloudEmail,type CloudView } from "../../lib/persistence/cloud/browser-session";
+import {LearnerDataControls} from "./learner-data-controls";
 export function CloudAccount(){
   const [state,setState]=useState<CloudView>({identity:{kind:"local-only",user:null},status:"local-only",configured:false});
   const [open,setOpen]=useState(false),[email,setEmail]=useState(""),[token,setToken]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[existing,setExisting]=useState(false);
@@ -20,5 +21,6 @@ export function CloudAccount(){
     {state.configured&&state.status!=="synced"&&<button disabled={busy} onClick={()=>{setBusy(true);void retryCloud().finally(()=>setBusy(false));}}>Retry cloud saving</button>}
     {open&&<form onSubmit={e=>{e.preventDefault();void act();}}><label>Email <input type="email" required autoComplete="email" value={email} disabled={sent} onChange={e=>setEmail(e.target.value)}/></label>{sent&&<label>Verification code <input required autoComplete="one-time-code" value={token} onChange={e=>setToken(e.target.value)} /></label>}<button disabled={busy}>{sent?"Verify email":"Send verification code"}</button><button type="button" onClick={()=>setOpen(false)}>Keep learning without linking</button></form>}
     {notice&&<p role="status">{notice}</p>}
+    <LearnerDataControls/>
   </footer>;
 }

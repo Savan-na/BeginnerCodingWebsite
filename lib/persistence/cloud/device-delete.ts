@@ -1,0 +1,6 @@
+import {LOCAL_DATABASE,LOCAL_STORE} from "../../contracts/local-attempt";
+/** Keep identity metadata; remove all learning records, including unsupported versions. */
+export async function clearDeviceLearning(factory:IDBFactory=globalThis.indexedDB){
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{if(!factory)return reject(Error("Device storage unavailable"));let expired=false;const q=factory.open(LOCAL_DATABASE,1),timer=setTimeout(()=>{expired=true;reject(Error("Device storage timed out"));},5000);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(LOCAL_STORE))q.result.createObjectStore(LOCAL_STORE);};q.onsuccess=()=>{clearTimeout(timer);if(expired)q.result.close();else resolve(q.result);};q.onerror=()=>{clearTimeout(timer);reject(Error("Device deletion unavailable"));};});
+  try{await new Promise<void>((resolve,reject)=>{const t=db.transaction(LOCAL_STORE,"readwrite"),q=t.objectStore(LOCAL_STORE).openCursor(),timer=setTimeout(()=>t.abort(),5000);q.onsuccess=()=>{const c=q.result;if(c){if(typeof c.key!=="string"||!c.key.startsWith("cloud:ownership:"))c.delete();c.continue();}};t.oncomplete=()=>{clearTimeout(timer);resolve();};t.onerror=t.onabort=()=>{clearTimeout(timer);reject(Error("Device deletion failed; cloud deletion intent remains pending"));};});}finally{db.close();}
+}

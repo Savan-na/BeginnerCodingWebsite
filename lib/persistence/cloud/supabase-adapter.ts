@@ -2,6 +2,9 @@ import { createClient, type SupabaseClient, type User } from "@supabase/supabase
 import type { BrowserCloudConfig } from "./config";
 import type { IdentityPort } from "./identity";
 import { cloudRecordSchema, type CloudIdentity, type LearningCloudStore } from "../../contracts/cloud";
+import {cloudTables} from "../../contracts/cloud";
+import {cloudWriteSchema,type SyncRemote} from "../../contracts/sync";
+import {z} from "zod";
 const identity=(user:User):CloudIdentity=>({id:user.id,anonymous:user.is_anonymous===true});
 export function createBrowserSupabase(config:BrowserCloudConfig){return createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.any([...(init?.signal?[init.signal]:[]),AbortSignal.timeout(12000)])})}});}
 export function authPort(client:SupabaseClient):IdentityPort {
@@ -23,4 +26,14 @@ export function supabaseStore(client:SupabaseClient):LearningCloudStore {
       if(writeError)throw Error("Cloud save unavailable");
     }
   }};
+}
+/** M3.2 gateway: RPC checks auth.uid(), deletion generation and actual database conflicts atomically. */
+export function supabaseSync(client:SupabaseClient):SyncRemote {
+  async function check(owner:string){const {data,error}=await client.auth.getSession();if(error||data.session?.user.id!==owner)throw Error("Identity changed");}
+  return {
+    generation:async owner=>{await check(owner);const {data,error}=await client.rpc("learning_data_generation");if(error)throw Error("Cloud generation unavailable");return z.string().uuid().parse(data);},
+    write:async(owner,generation,row)=>{await check(owner);cloudWriteSchema.parse(row);const {data,error}=await client.rpc("sync_learning_record",{expected_generation:generation,record_table:row.table,record_value:row.record});if(error)throw Error("Cloud save unavailable");return z.enum(["written","identical","remote-newer","version-conflict"]).parse(data);},
+    readAll:async owner=>{await check(owner);const result=[];for(const table of cloudTables){let from=0;for(;;){const {data,error}=await client.from(table).select("id,schema_version,policy_version,content_version,session_id,attempt_id,occurred_at,payload").eq("user_id",owner).order("id").range(from,from+499);if(error)throw Error("Cloud export unavailable");for(const record of data??[])result.push(cloudWriteSchema.parse({table,record:{...record,occurred_at:new Date(record.occurred_at).toISOString()}}));if((data?.length??0)<500)break;from+=500;if(from>=20000)throw Error("Cloud export exceeds supported bounds; no incomplete export claimed");} }await check(owner);return result;},
+    deleteAll:async(owner,id)=>{await check(owner);const {data,error}=await client.rpc("delete_learning_data",{request_id:id});if(error)throw Error("Cloud deletion pending");return z.string().uuid().parse(data);},
+  };
 }

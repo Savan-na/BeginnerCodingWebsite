@@ -5,6 +5,7 @@ import type { SessionRecord } from "../../lib/contracts/session";
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
 import { recommendExperience } from "../../lib/evidence/recommend-experience";
 import { cloudSessionChanged } from "../../lib/persistence/cloud/browser-session";
+import {registerLearnerMemory} from "../../lib/persistence/learner-memory";
 
 const visitSessions=new Map<string,SessionRecord>();
 let visitActive:string|null=null;
@@ -36,7 +37,7 @@ export class SessionContinuity {
       else status="Session is in this visit only. Local saving is unavailable.";
     }
     if(this.record){if(this.paused)visitOnly.add(this.record.id);visitSessions.set(this.record.id,this.record);visitActive=this.record.id;}
-    if(this.record)cloudSessionChanged(this.record);
+    if(this.record){cloudSessionChanged(this.record);registerLearnerMemory(`session:${this.record.id}`,()=>this.record?[{key:`session:${this.record.id}`,value:this.record}]:[]);}
     if(!this.disposed)this.publish(this.record,status);
     return this.record;
   }

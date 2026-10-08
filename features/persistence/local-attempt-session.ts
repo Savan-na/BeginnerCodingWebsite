@@ -6,7 +6,8 @@ import { validateLocalAttempt } from "../../lib/persistence/local-attempt-schema
 import { openAttemptStore } from "../../lib/persistence/indexeddb-attempt-store";
 import { emptyMetadata, freshLocalAttempt, endAttempt, exportLocalLearning, validateMetadata } from "../../lib/persistence/local-lifecycle-policy";
 import { metadataKey, type LocalAttemptMetadata, type HistoricalFinding, type HistoricalAttempt, type LifecycleResult, type LocalLearningExport } from "../../lib/contracts/local-lifecycle";
-import { cloudAttemptOpened, cloudAssistance } from "../../lib/persistence/cloud/browser-session";
+import { cloudAttemptOpened, cloudAssistance,discardDeviceOutbound } from "../../lib/persistence/cloud/browser-session";
+import {registerLearnerMemory} from "../../lib/persistence/learner-memory";
 
 const messages: Record<LocalSaveState, string> = {
   loading: "Opening local progress…", pending: "Saving locally on this browser…", saved: "Saved locally on this browser",
@@ -32,6 +33,7 @@ export class LocalAttemptSession {
   private operating = false;
   private intentionallyPaused = false;
   private historyWarning = false;
+  private removeExport?:()=>void;
   constructor(private readonly problem: ProblemDefinition, private readonly publish: (status: LocalSaveStatus) => void,
     private readonly open: () => Promise<LocalAttemptStore> = openAttemptStore,
     private readonly clock: () => string = () => new Date().toISOString(), private readonly newId: () => string = () => crypto.randomUUID()) {}
@@ -42,6 +44,7 @@ export class LocalAttemptSession {
     this.record = { schemaVersion: 1, classificationPolicyVersion: "attempt-assistance-v1", attemptId: this.newId(), problemId: this.problem.id,
       contentVersion: this.problem.version, startedAt: now, updatedAt: now, revision: 1, sourceRevision: 0, source: this.problem.execution.starterSource, hints: [], nextSteps: [] };
     this.metadata = emptyMetadata(this.record);
+    this.removeExport=registerLearnerMemory(`attempt:${this.problem.id}`,()=>[{key:this.problem.id,value:this.snapshot()},{key:metadataKey(this.record.attemptId),value:this.metadataSnapshot()},...this.memoryHistory.map(h=>({key:`history:${h.record.attemptId}`,value:h}))]);
     try {
       this.store = await this.open();
       if (this.disposed) { this.store.close(); return this.snapshot(); }
@@ -170,6 +173,7 @@ export class LocalAttemptSession {
       const entries = await this.store.lifecycle.entries();
       const ids = entries.flatMap(({ value }) => value && typeof value === "object" ? [String((value as { attemptId?: unknown }).attemptId ?? ""), String((value as { record?: { attemptId?: unknown } }).record?.attemptId ?? "")] : []);
       const next = freshLocalAttempt(this.problem, this.newId(), this.clock(), [this.record.attemptId, ...ids, ...this.memoryHistory.map((h) => h.record.attemptId)]);
+      await discardDeviceOutbound();
       await this.store.lifecycle.clearAndCreate(next);
       this.memoryHistory = []; this.adopt(next); return { kind: "restored", record: this.snapshot() };
     } catch { return { kind: "failed", message: "Local deletion failed. The old browser data has not been reported as removed; your current work has been kept." }; }
@@ -181,5 +185,5 @@ export class LocalAttemptSession {
     try { if (this.store?.lifecycle) { entries = await this.store.lifecycle.entries(); available = true; } } catch { /* Export the explicitly labelled memory draft if storage cannot be read. */ }
     return exportLocalLearning(entries, this.snapshot(), this.metadataSnapshot(), this.memoryHistory, this.problem, this.clock(), available);
   }
-  async dispose() { this.disposed = true; clearTimeout(this.timer); await this.flush(); this.store?.close(); }
+  async dispose() { this.disposed = true; this.removeExport?.(); clearTimeout(this.timer); await this.flush(); this.store?.close(); }
 }
