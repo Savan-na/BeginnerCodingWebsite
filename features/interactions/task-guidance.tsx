@@ -1,3 +1,4 @@
+import { microCopy } from "../../lib/presentation/micro-copy";
 import type { MicroDefinition } from "../../content/schema/micro";
 
 export type ActivityKind = "select" | "sequence" | "arrange" | "predict" | "write" | "observe" | "mapping" | "bug" | "manipulate";
@@ -5,14 +6,17 @@ export interface ActivityGuidance { kind: ActivityKind; label: string; instructi
 
 /** Interaction mechanics only. No answer, curriculum, eligibility or evidence policy. */
 export function microGuidance(item: MicroDefinition): ActivityGuidance {
+  const specific = microCopy(item);
+  const kinds = { "Quick Select": "select", Sequence: "sequence", Prediction: "predict", "Keyword Mapping": "mapping", "Bug Hunt": "bug", Manipulation: "manipulate" } as const;
+  if (specific) return { kind: kinds[item.form], label: item.form === "Sequence" ? "Arrange Steps" : item.form === "Prediction" ? "Predict Output" : item.form, instruction: specific.instruction };
   const response = item.fields.some(field => !field.choices.length) ? "Enter your answer" : "Choose an answer";
   switch (item.form) {
-    case "Quick Select": return { kind: "select", label: "Quick Select", instruction: `${response}, then click Check reasoning.` };
-    case "Sequence": return { kind: "sequence", label: "Arrange Steps", instruction: "Move the steps into order, then click Check reasoning." };
-    case "Prediction": return { kind: "predict", label: "Predict Output", instruction: `Read the code, ${response.toLowerCase()}, then click Check reasoning.` };
-    case "Keyword Mapping": return { kind: "mapping", label: "Keyword Mapping", instruction: "Match each phrase to its role, then click Check reasoning." };
-    case "Bug Hunt": return { kind: "bug", label: "Bug Hunt", instruction: `${response} about the bug, then click Check reasoning.` };
-    case "Manipulation": return { kind: "manipulate", label: "Manipulation", instruction: "Change the value, click Inspect execution, then click Check reasoning." };
+    case "Quick Select": return { kind: "select", label: "Quick Select", instruction: `${response}, then click Check answer.` };
+    case "Sequence": return { kind: "sequence", label: "Arrange Steps", instruction: "Move the steps into order, then click Check answer." };
+    case "Prediction": return { kind: "predict", label: "Predict Output", instruction: `Read the code, ${response.toLowerCase()}, then click Check answer.` };
+    case "Keyword Mapping": return { kind: "mapping", label: "Keyword Mapping", instruction: "Match each phrase to its role, then click Check answer." };
+    case "Bug Hunt": return { kind: "bug", label: "Bug Hunt", instruction: `${response} about the bug, then click Check answer.` };
+    case "Manipulation": return { kind: "manipulate", label: "Manipulation", instruction: "Change the value, click Inspect execution, then click Check answer." };
   }
 }
 

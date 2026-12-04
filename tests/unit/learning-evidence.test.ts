@@ -10,7 +10,7 @@ import {assessProblem} from "../../lib/assessment/assess";
 import {classifyAttempt} from "../../lib/evidence/classify-attempt";
 import {bridgeWorkspaceFindings} from "../../lib/evidence/workspace-findings";
 import {sessionObservations,workspaceObservations,validateObservation,assistanceBand} from "../../lib/evidence/learning-observations";
-import {deriveEvidence,appendObservations,boundEvidence,scaffoldFor,transferQualifies} from "../../lib/evidence/learning-state";
+import {deriveEvidence,appendObservations,boundEvidence,scaffoldFor,scaffoldForWorkspace,transferQualifies} from "../../lib/evidence/learning-state";
 import {recommendExperience,evidenceEligibility} from "../../lib/evidence/recommend-experience";
 import {sessionSummary} from "../../lib/evidence/session-summary";
 import {validateLedger} from "../../lib/persistence/learning-evidence-store";
@@ -124,6 +124,7 @@ describe("bounded auditable skill states",()=>{
 });
 describe("scaffold, recommendation, summary and versioning",()=>{
   it("offers an authored Transfer after an Independent attempt without calling the skill Independent",()=>{expect(scaffoldFor([row()],"combine_store_display").level).toBe("transfer");expect(deriveEvidence([row()],"store_calculated_result","implementation").state).not.toBe("independent");});
+  it("pins transfer presentation only to an authored target after its source succeeds without code reveal",()=>{const independent=[row()];expect(scaffoldForWorkspace([],"shopping_subtotal","combine_store_display")).toBe("guided");expect(scaffoldForWorkspace(independent,"travel_distance","combine_store_display")).toBe("transfer");expect(scaffoldForWorkspace(independent,"shopping_subtotal","combine_store_display")).toBe("independent");expect(scaffoldForWorkspace([row(undefined,{assistance:"code-revealing",completion:"supported",revealingRequestCount:2})],"travel_distance","combine_store_display")).toBe("guided");});
   it("Lab C alone never claims implementation prerequisites",()=>{const rows=sessionObservations(completed("code-arrange:student_marks_total")).filter(r=>r.kind==="code-arrange"&&r.taskId==="student_marks_total");const e=evidenceEligibility(rows);expect(e.orientedSkillIds.includes("construct_loop")).toBe(false);expect(e.transferSourceIds).toEqual([]);});
   it("temporary structure request preserves observations exactly",()=>{const rows=[row()],before=structuredClone(rows);scaffoldFor(rows,"combine_store_display",true);expect(rows).toEqual(before);});
   it("an invalid seed cannot invent an available path",()=>expect(recommendExperience([row()],"")).toBeNull());

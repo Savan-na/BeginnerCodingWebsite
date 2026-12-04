@@ -15,6 +15,8 @@ import { AverageFlow } from "./average-flow";
 import { WorkspaceHandoff } from "../session/workspace-handoff";
 import { AnatomyAnnotation } from "./anatomy-annotation";
 import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
+import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
+import { scaffoldForWorkspace } from "../../lib/evidence/learning-state";
 
 export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   const findingsReader=useRef<WorkspaceFindingsReader|null>(null);
@@ -26,7 +28,13 @@ export function ProblemWorkspace({ problem }: { problem: ProblemDefinition }) {
   useEffect(() => {
     let active = true;
     const session = new LocalAttemptSession(problem, (value) => { if (active) setStatus(value); });
-    void session.start().then((record) => { if (active) setBoot({ record, session, generation: 0 }); });
+    void (async()=>{
+      let evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;
+      let level:ReturnType<typeof scaffoldForWorkspace>="guided";
+      try{evidence=await openLearningEvidenceStore();level=scaffoldForWorkspace((await evidence.read()).rows,problem.id,problem.patternId);}catch{/* Unavailable or incompatible evidence starts conservatively. */}finally{evidence?.close();}
+      if(!active)return;
+      const record=await session.start(level);if(active)setBoot({record,session,generation:0});
+    })();
     const flush = () => { void session.flush(); };
     const hidden = () => { if (document.visibilityState === "hidden") flush(); };
     window.addEventListener("pagehide", flush); document.addEventListener("visibilitychange", hidden);
@@ -44,11 +52,15 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
   const [moreStructure,setMoreStructure]=useState(false);
+  const [focusMode,setFocusMode]=useState(false);
   const [hint, setHint] = useState<HintDefinition | null>(null);
   const [evidence, setEvidence] = useState<HintReveal[]>(record.hints);
   const currentEvidence = useRef(record.hints);
   const hintEntry = useRef<HTMLButtonElement>(null);
-  const related = problem.mappings.filter((mapping) => advancedStep && mapping.stepIds.includes(advancedStep)).map((m) => m.id);
+  const scaffold=moreStructure?"guided":record.scaffoldLevelStart??"guided";
+  const focusStep=focusMode?problem.steps.find(s=>s.id===advancedStep)??problem.steps[0]:null;
+  const focusMapping=focusStep?problem.mappings.find(m=>m.stepIds.includes(focusStep.id)):null;
+  const related = problem.mappings.filter((mapping) => (advancedStep || focusStep?.id) && mapping.stepIds.includes(advancedStep??focusStep!.id)).map((m) => m.id);
   const selectedIds = [...selection, ...related];
   const selected = problem.mappings.filter((mapping) => selectedIds.includes(mapping.id));
   const ensureAttemptId = useCallback(() => record.attemptId, [record.attemptId]);
@@ -61,7 +73,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     setEvidence(currentEvidence.current); continuity.hintsReceived(currentEvidence.current); setHint(hint);
   };
   const plan = <div className="reasoning">
-    <details open><summary>Pseudocode · a plan in words</summary>
+    <details open={scaffold==="guided"}><summary>Pseudocode · a plan in words</summary>
       <ol className="plan-list pseudocode-list">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId}><button data-testid={item.pseudocodeId} aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
     </details>
     <details><summary>Plan for your code</summary><p className="note">These intentions guide your writing. They do not mark completed actions in your source.</p>
@@ -70,20 +82,22 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     <div className="controls"><button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => {
       setHintsOpen((open) => !open);
       if (!hintsOpen) requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workspace-hints button")?.focus());
-    }}>Hint</button><button onClick={()=>{setMoreStructure(true);setHintsOpen(true);}}>I need more structure</button></div>
+    }}>Hint</button><button onClick={()=>{setMoreStructure(true);setHintsOpen(true);}}>I need more structure</button><button aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)}>{focusMode?"Show full workspace":"Focus on a step"}</button></div>
     {moreStructure&&<p role="status">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
   </div>;
-  return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId}>
+  return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId} data-scaffold={scaffold} data-focus={focusMode}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
+      {focusStep&&<section className="focus-current" aria-label="Focused reasoning step"><h2>{advancedStep?"Current reasoning step":"First reasoning step"}</h2><p>{focusStep.goal}</p>{focusMapping&&<p>From the problem: <strong>{focusMapping.exactPhrase}</strong></p>}<p>{focusStep.why}</p></section>}
       <h2>Your problem</h2>
       <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
       <p className="note">Select a phrase or a step to see the connection.</p>
       <div className="mapping-meaning" role="status" data-testid="mapping-meaning">{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
       <h2>Programming logic</h2>
+      <details open={scaffold==="guided"||scaffold==="supported"}><summary>Inspect logic steps</summary>
       {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} pressed={(id) => selected.some((m) => m.logicNodeIds.includes(id))} onSelect={(id) => selectReverse("logicNodeIds",id)} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((node, index) => <li key={node.id}>
         {index > 0 && <span className="flow-arrow" aria-hidden="true">↓</span>}
         <button className={`flow-node flow-${node.role}`} data-testid={node.id} aria-pressed={selected.some((m) => m.logicNodeIds.includes(node.logicNodeId))} onFocus={() => selectReverse("logicNodeIds", node.logicNodeId)} onClick={() => selectReverse("logicNodeIds", node.logicNodeId)}><span className="flow-role">{node.role}</span><span>{node.label}</span></button>
-      </li>)}</ol>}
+      </li>)}</ol>}</details>
       <details><summary>Problem Anatomy</summary><h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl></details>
       {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
       <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">Execution contract</h2><p>{presentation.executionSummary}</p><details><summary>Full execution contract</summary><p data-testid="execution-contract">{problem.execution.description}</p></details></section>

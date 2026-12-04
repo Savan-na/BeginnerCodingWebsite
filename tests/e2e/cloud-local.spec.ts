@@ -5,19 +5,20 @@ import {startSession,submitTask,finishTask,navigateTask,linkWorkspace} from "../
 test("guest entry remains keyboard accessible with honest unconfigured cloud fallback",async({page})=>{
   await page.goto("/");await expect(page.getByTestId("cloud-save-status")).toContainText("Cloud saving is unavailable");
   await expect(page.getByRole("button",{name:"Save across devices",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Delete linked account",exact:true})).toHaveCount(0);
   await page.getByRole("link",{name:"Start Quick Practice",exact:true}).press("Enter");await page.getByRole("link",{name:"Start practice",exact:true}).press("Enter");await expect(page.getByTestId("learning-session")).toBeVisible();
-  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check reasoning",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");
+  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check answer",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");
   await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
 });
 test("reload retains the same local session and actual answer without cloud configuration",async({page})=>{
   await page.goto("/session?start=1");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");const id=await page.getByTestId("learning-session").getAttribute("data-session-id");
-  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check reasoning",exact:true}).press("Enter");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
+  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check answer",exact:true}).press("Enter");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
   await page.reload();await expect(page.getByTestId("learning-session")).toHaveAttribute("data-session-id",id!);await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");await expect(page.getByTestId("cloud-save-status")).toContainText("this device");
 });
 test("loaded learner interaction remains usable with offline cloud/network and readable privacy copy",async({page,context})=>{
   await page.goto("/session?start=1");await expect(page.getByTestId("learning-session")).toBeVisible();await context.setOffline(true);
-  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check reasoning",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
-  await expect(page.getByTestId("cloud-account")).toContainText("Learning records are private to your identity");await expect(page.getByTestId("cloud-save-status")).toHaveAttribute("role","status");await context.setOffline(false);
+  await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check answer",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
+  await expect(page.getByTestId("cloud-account")).toContainText("Your work stays on this device when local saving succeeds");await expect(page.getByTestId("cloud-save-status")).toHaveAttribute("role","status");await context.setOffline(false);
 });
 test("fixed-seed final Lab remains reviewable until explicit Finish session",async({page})=>{
   const b=validateM12Bundle(),eligibility={topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:[]};

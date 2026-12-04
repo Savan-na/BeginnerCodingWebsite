@@ -1,0 +1,7 @@
+# Portfolio demonstration before public V0.1
+
+Date: 4 December 2026 (Australia/Brisbane). Product owner decision: the next deployment is a job-portfolio demonstration of the no-registration guest path and real in-browser Python execution. Use a private GitHub repository and the owner's Vercel account. The Vercel project and access are not yet confirmed.
+
+The demo is an interim, explicitly narrower release target. It is not the public V0.1 completion described by [the product specification](../../Product_Specification_v1.0.md), Section 25. Do not represent optional Supabase sync, cross-device recovery, account deletion, legal/privacy review, or the AC-30 novice study as completed. Keep Supabase environment variables unset for this deployment and present local-only continuity honestly. Existing cloud code remains unexposed when unconfigured; hosted Supabase validation can be scheduled when cross-device sync becomes a demonstration requirement.
+
+Demo acceptance is limited to: private-repository Vercel preview build; guest entry and 10–15 task session; an authored workspace with first-exposure structure, Hint/Next Step, real Run/Stop/trace; reload continuity, export and local deletion; keyboard access to these controls; deployed asset/worker/Wasm browser smoke; and a review of the public preview's visible data claims. The full V0.1 public release gates remain open in [release readiness](../release-readiness.md).

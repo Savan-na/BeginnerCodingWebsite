@@ -52,7 +52,9 @@ A standard session contains exactly one substantial Problem Workspace item. Afte
 - Debug means bounded replay of actual execution trace data. Do not implement live breakpoints, step-over/step-into controls, watches, or a VS Code-style debugger.
 - Real Python runs in a dedicated worker. Stop terminates/recreates that worker. Functional and concept results remain separate.
 
-## Current implementation authorisation
+## Original Phase 1 implementation authorisation
+
+This section records the 4 October 2026 starting boundary. Subsequent approvals and the 4 December 2026 [release-readiness authorisation](0004-release-readiness-authorisation.md) supersede its stage limit, without changing the learning policies above.
 
 Preparation is approved. Before generating application code, confirm `https://github.com/Savan-na/BeginnerCodingWebsite.git`, commit the preparation documents and this decision record, and push the checkpoint successfully.
 

@@ -17,6 +17,7 @@ export async function openCloudOwnership(project:string,factory:IDBFactory=globa
     read:()=>tx<string|null>("readonly",(p,_s,done)=>done(p.identity)),
     remember:(identity:string)=>tx<void>("readwrite",(p,s,done)=>{s.put(ownershipSchema.parse({...p,identity}),key);done(undefined);}),
     claim:(user:string,rows:readonly CloudWrite[])=>tx<boolean>("readwrite",(p,s,done)=>{const next=bindOwnership(p,user,rows);if(next)s.put(next,key);done(!!next);}),
+    forget:(user:string)=>tx<void>("readwrite",(p,s,done)=>{if(p.identity!==user)throw Error("Cloud identity changed");s.delete(key);done(undefined);}),
     close:()=>db.close(),
   };
 }

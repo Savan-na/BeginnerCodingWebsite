@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChooseExample, ArrangeExample, ObserveExample } from "../features/homepage/feature-examples";
 import { ActivityIcon } from "../features/interactions/task-guidance";
 import { InteractiveProgrammingExplainer } from "../features/homepage/interactive-programming-explainer";
 import { homepageExample } from "../features/homepage/example";
@@ -21,9 +22,9 @@ export default function Page() {
     <section className="landing-section" aria-labelledby="activities-title">
       <p className="eyebrow">What you will do</p><h2 id="activities-title">Practise in a few different ways</h2>
       <div className="activity-cards">
-        <article><div className="feature-visual" data-asset-slot="choose"><ActivityIcon kind="select"/></div><h3>Choose the next step</h3><p>Choose an answer and check your thinking.</p></article>
-        <article><div className="feature-visual" data-asset-slot="arrange"><ActivityIcon kind="arrange"/></div><h3>Arrange the code</h3><p>Move code lines into order and place the loop body.</p></article>
-        <article><div className="feature-visual" data-asset-slot="observe"><ActivityIcon kind="observe"/></div><h3>Run and observe</h3><p>Run real Python and watch how values change.</p></article>
+        <article><div className="feature-visual" data-asset-slot="choose"><ActivityIcon kind="select"/></div><h3>Choose the next step</h3><p>Choose an answer and check your thinking.</p><ChooseExample/></article>
+        <article><div className="feature-visual" data-asset-slot="arrange"><ActivityIcon kind="arrange"/></div><h3>Arrange the code</h3><p>Move code lines into order and place the loop body.</p><ArrangeExample/></article>
+        <article><div className="feature-visual" data-asset-slot="observe"><ActivityIcon kind="observe"/></div><h3>Run and observe</h3><p>Run real Python and watch how values change.</p><ObserveExample/></article>
       </div>
     </section>
     <section className="before-start landing-section" aria-labelledby="before-title">

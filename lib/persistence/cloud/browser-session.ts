@@ -12,6 +12,7 @@ import {cloudWriteSchema} from "../../contracts/sync";
 import {writeKey} from "./sync-policy";
 import type {CloudWrite} from "../../contracts/cloud";
 import { openCloudOwnership } from "./ownership";
+import {emptySync} from "./sync-policy";
 import { sessionWrites,attemptWrites,assistanceWrites,sourceSnapshot,executionWrites,evidenceWrites } from "./project";
 import type { CloudStatus,IdentityState } from "../../contracts/cloud";
 import type { SessionRecord } from "../../contracts/session";
@@ -28,6 +29,7 @@ const listeners=new Set<(v:CloudView)=>void>();
 let identity:CloudIdentityController|null=null,coordinator:DurableSync|null=null;
 let syncStore:Awaited<ReturnType<typeof openSyncStore>>|null=null,remote:SyncRemote|null=null;
 let deleting=false;
+export const deletionTabId=crypto.randomUUID();
 const volatileRecords=new Map<string,CloudWrite>();
 let volatileBytes=0;
 function captureRecords(rows:readonly CloudWrite[]){for(const raw of rows){const r=cloudWriteSchema.parse(raw),key=writeKey(r),previous=volatileRecords.get(key),nextBytes=volatileBytes+new TextEncoder().encode(JSON.stringify(r)).length-(previous?new TextEncoder().encode(JSON.stringify(previous)).length:0);if((!previous&&volatileRecords.size>=4000)||nextBytes>24*1024*1024)throw Error("Visit history bound reached; previous records kept");volatileRecords.set(key,structuredClone(r));volatileBytes=nextBytes;}return coordinator?.capture(rows);}
@@ -117,12 +119,30 @@ export async function deleteLearningData(){
   if(!owner&&configured()){const ownership=await openCloudOwnership(syncProject());try{const previous=await ownership.read();if(previous&&previous!=="creation-pending")owner=previous;}finally{ownership.close();}}
   await syncExclusive(async()=>{const existing=(await syncStore!.read().catch(()=>null))?.deletion;if(!existing||existing.deviceCleared)await syncStore!.deleteLocal(owner,crypto.randomUUID(),new Date().toISOString());await clearDeviceLearning();await syncStore!.change(s=>{if(s.deletion){s.deletion.deviceCleared=true;if(!s.deletion.owner)s.deletion.state="synced";}return s;});});
   session=null;attempts.clear();findings.clear();volatileRecords.clear();volatileBytes=0;clearLearnerMemory();
-  const channel=typeof BroadcastChannel!=="undefined"?new BroadcastChannel("learning-data-deleted"):null;channel?.postMessage("deleted");channel?.close();
+  const channel=typeof BroadcastChannel!=="undefined"?new BroadcastChannel("learning-data-deleted"):null;channel?.postMessage({type:"deleted",origin:deletionTabId});channel?.close();
   coordinator?.resume();await coordinator?.flush(true);
   const deletion=(await syncStore.read()).deletion;
   return deletion&&deletion.state!=="synced"?"pending-cloud":owner?"deleted":"device-deleted";
 }
 export async function learningDeletionStatus(){await startCloud();return (await syncStore?.read())?.deletion?.state??null;}
+/** Account removal follows successful cloud learning deletion. It cannot run
+ * offline or for an unlinked guest, and never accepts a caller-supplied UID. */
+export async function deleteLinkedAccount():Promise<"deleted"|"pending-cloud">{
+  await startCloud();const config=configured(),current=identity?.current();
+  if(!config||current?.kind!=="ready"||current.user.anonymous)throw Error("Linked account unavailable");
+  const outcome=await deleteLearningData();
+  if(outcome!=="deleted")return "pending-cloud";
+  const {createBrowserSupabase}=await import("./supabase-adapter"),client=createBrowserSupabase(config);
+  const {data,error}=await client.auth.getSession();
+  if(error||!data.session||data.session.user.id!==current.user.id)throw Error("Account identity changed");
+  const response=await fetch("/api/account/delete",{method:"POST",headers:{Authorization:`Bearer ${data.session.access_token}`},cache:"no-store"});
+  if(!response.ok)throw Error("Account deletion unavailable");
+  const ownership=await openCloudOwnership(config.url);
+  try{await ownership.forget(current.user.id);}finally{ownership.close();}
+  await syncStore?.change(()=>emptySync(crypto.randomUUID()));
+  await client.auth.signOut({scope:"local"});
+  return "deleted";
+}
 /** The existing device-only deletion must also discard device outbound copies, without deleting cloud history. */
 export async function discardDeviceOutbound(){
   if(typeof window==="undefined")return;

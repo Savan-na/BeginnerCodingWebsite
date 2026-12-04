@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import type { LocalAttemptRecord } from "../contracts/local-attempt";
 import { CLASSIFICATION_POLICY } from "../contracts/attempt-classification";
+import { SCAFFOLD_POLICY } from "../contracts/learning-evidence";
 
 export const LOCAL_LIMITS = { sourceBytes: 50 * 1024, recordBytes: 4 * 1024 * 1024, events: 2000 } as const;
 const id = z.string().min(1).max(160), time = z.iso.datetime({ offset: true });
@@ -18,7 +19,8 @@ const step = z.strictObject({ ...identity, sequence: z.number().int().positive()
   edit: z.strictObject({ start: integer, end: integer, text: source }).optional() });
 const recordSchema = z.strictObject({ schemaVersion: z.literal(1), classificationPolicyVersion: z.literal(CLASSIFICATION_POLICY),
   attemptId: id, problemId: id, contentVersion: z.number().int().positive(), startedAt: time, updatedAt: time,
-  revision: z.number().int().positive(), sourceRevision: integer, source, hints: z.array(hint).max(LOCAL_LIMITS.events), nextSteps: z.array(step).max(LOCAL_LIMITS.events) });
+  revision: z.number().int().positive(), sourceRevision: integer, source, hints: z.array(hint).max(LOCAL_LIMITS.events), nextSteps: z.array(step).max(LOCAL_LIMITS.events),
+  scaffoldLevelStart: z.enum(["guided", "supported", "independent", "transfer"]).optional(), scaffoldPolicyVersion: z.literal(SCAFFOLD_POLICY).optional() });
 export type Restoration = { kind: "compatible"; record: LocalAttemptRecord } | { kind: "invalid" | "incompatible" };
 
 /** Untrusted storage; reject unsupported versions and actionable/transient extra fields. Never migrate implicitly. */
@@ -31,6 +33,7 @@ export function validateLocalAttempt(value: unknown, problem: ProblemDefinition)
   const parsed = recordSchema.safeParse(value);
   if (!parsed.success) return { kind: "invalid" };
   const record = parsed.data;
+  if ((record.scaffoldLevelStart === undefined) !== (record.scaffoldPolicyVersion === undefined)) return { kind: "invalid" };
   if (new TextEncoder().encode(JSON.stringify(record)).length > LOCAL_LIMITS.recordBytes || Date.parse(record.updatedAt) < Date.parse(record.startedAt)) return { kind: "invalid" };
   const sameAttempt = (event: { attemptId: string; problemId: string; contentVersion: number }) => event.attemptId === record.attemptId && event.problemId === record.problemId && event.contentVersion === record.contentVersion;
   const hints = new Set<string>();

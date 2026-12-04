@@ -8,6 +8,7 @@ import { emptyMetadata, freshLocalAttempt, endAttempt, exportLocalLearning, vali
 import { metadataKey, type LocalAttemptMetadata, type HistoricalFinding, type HistoricalAttempt, type LifecycleResult, type LocalLearningExport } from "../../lib/contracts/local-lifecycle";
 import { cloudAttemptOpened, cloudAssistance,discardDeviceOutbound } from "../../lib/persistence/cloud/browser-session";
 import {registerLearnerMemory} from "../../lib/persistence/learner-memory";
+import type { ScaffoldLevel } from "../../lib/contracts/learning-evidence";
 
 const messages: Record<LocalSaveState, string> = {
   loading: "Opening local progress…", pending: "Saving locally on this browser…", saved: "Saved locally on this browser",
@@ -34,15 +35,16 @@ export class LocalAttemptSession {
   private intentionallyPaused = false;
   private historyWarning = false;
   private removeExport?:()=>void;
+  private startingScaffold:ScaffoldLevel="guided";
   constructor(private readonly problem: ProblemDefinition, private readonly publish: (status: LocalSaveStatus) => void,
     private readonly open: () => Promise<LocalAttemptStore> = openAttemptStore,
     private readonly clock: () => string = () => new Date().toISOString(), private readonly newId: () => string = () => crypto.randomUUID()) {}
   private status(state: LocalSaveState) { if (!this.disposed) this.publish({ state, message: messages[state] + (this.historyWarning ? " Some reset history could not be verified. It was kept in storage; export omits unsupported records. Source editing can continue." : "") }); }
-  async start(): Promise<LocalAttemptRecord> {
+  async start(scaffold:ScaffoldLevel="guided"): Promise<LocalAttemptRecord> {
     this.status("loading");
     const now = this.clock();
-    this.record = { schemaVersion: 1, classificationPolicyVersion: "attempt-assistance-v1", attemptId: this.newId(), problemId: this.problem.id,
-      contentVersion: this.problem.version, startedAt: now, updatedAt: now, revision: 1, sourceRevision: 0, source: this.problem.execution.starterSource, hints: [], nextSteps: [] };
+    this.startingScaffold=scaffold;
+    this.record=freshLocalAttempt(this.problem,this.newId(),now,[],scaffold);
     this.metadata = emptyMetadata(this.record);
     this.removeExport=registerLearnerMemory(`attempt:${this.problem.id}`,()=>[{key:this.problem.id,value:this.snapshot()},{key:metadataKey(this.record.attemptId),value:this.metadataSnapshot()},...this.memoryHistory.map(h=>({key:`history:${h.record.attemptId}`,value:h}))]);
     try {
@@ -152,7 +154,7 @@ export class LocalAttemptSession {
       const entries = this.store?.lifecycle ? await this.store.lifecycle.entries() : [];
       const ids = entries.flatMap(({ value }) => value && typeof value === "object" ? [String((value as { attemptId?: unknown }).attemptId ?? ""), String((value as { record?: { attemptId?: unknown } }).record?.attemptId ?? "")] : []);
       const previous = this.snapshot(), now = this.clock();
-      const next = freshLocalAttempt(this.problem, this.newId(), now, [previous.attemptId, ...ids, ...this.memoryHistory.map((h) => h.record.attemptId)]);
+      const next = freshLocalAttempt(this.problem, this.newId(), now, [previous.attemptId, ...ids, ...this.memoryHistory.map((h) => h.record.attemptId)],this.startingScaffold);
       const history = endAttempt(previous, this.metadata, finding, now, this.problem);
       if (!this.store?.lifecycle || this.intentionallyPaused) {
         const paused = this.intentionallyPaused;
@@ -172,7 +174,7 @@ export class LocalAttemptSession {
       if (!this.store.lifecycle) throw new Error("Local deletion unavailable");
       const entries = await this.store.lifecycle.entries();
       const ids = entries.flatMap(({ value }) => value && typeof value === "object" ? [String((value as { attemptId?: unknown }).attemptId ?? ""), String((value as { record?: { attemptId?: unknown } }).record?.attemptId ?? "")] : []);
-      const next = freshLocalAttempt(this.problem, this.newId(), this.clock(), [this.record.attemptId, ...ids, ...this.memoryHistory.map((h) => h.record.attemptId)]);
+      const next = freshLocalAttempt(this.problem, this.newId(), this.clock(), [this.record.attemptId, ...ids, ...this.memoryHistory.map((h) => h.record.attemptId)],this.startingScaffold);
       await discardDeviceOutbound();
       await this.store.lifecycle.clearAndCreate(next);
       this.memoryHistory = []; this.adopt(next); return { kind: "restored", record: this.snapshot() };

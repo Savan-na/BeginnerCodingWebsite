@@ -1,4 +1,4 @@
-name: Phase 1 verification
+name: V0.1 verification
 on:
   push:
   pull_request:
@@ -7,7 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -19,10 +19,22 @@ jobs:
           node-version: 24.20.0
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run validate:content
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: node scripts/audit-client-secrets.mjs
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
+      - run: npm run test:smoke -- --project=chromium --project=firefox --project=webkit
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failure
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

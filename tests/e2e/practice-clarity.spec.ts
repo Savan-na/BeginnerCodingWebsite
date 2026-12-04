@@ -1,3 +1,4 @@
+import { microCopy } from "../../lib/presentation/micro-copy";
 import { test, expect, type Page } from "@playwright/test";
 import { validateM12Bundle } from "../../content/m12-bundle";
 import { planSession } from "../../lib/session/planner";
@@ -29,7 +30,7 @@ test("landing explains the flow and keyboard entry shows orientation before any 
   await page.getByRole("link", { name: "Start practice", exact: true }).press("Enter");
   await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 13");
   await expect(page.getByTestId("task-type").first()).toHaveText("Quick Select");
-  await expect(page.getByTestId("task-instruction").first()).toHaveText("Choose an answer, then click Check reasoning.");
+  await expect(page.getByTestId("task-instruction").first()).toHaveText("Choose the name that stores the score.");
   await expect(page.getByLabel("Receiving name", { exact: true })).toBeVisible();
   expect(requests.some(url => /pyodide.asm.wasm|vendor\/monaco/.test(url))).toBe(false);
 });
@@ -41,7 +42,7 @@ test("every micro form has a readable, distinct instruction and Lab distinguishe
     const item = bundle.micros.find(m => m.form === form)!;
     await page.getByLabel("Authored item", { exact: true }).selectOption(item.id);
     await expect(page.getByTestId("task-type")).toHaveText(label);
-    await expect(page.getByTestId("task-instruction")).toContainText(form === "Manipulation" ? "Inspect execution" : "Check reasoning");
+    await expect(page.getByTestId("task-instruction")).toHaveText(microCopy(item)!.instruction);
     await expect(page.getByTestId("task-type").locator("svg")).toHaveAttribute("aria-hidden", "true");
   }
   await page.goto("/lab");

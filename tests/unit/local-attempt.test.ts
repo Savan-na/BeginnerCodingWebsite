@@ -4,6 +4,7 @@ import type { ProblemDefinition } from "../../content/schema/problem";
 import { recordHintReveal } from "../../features/hints/evidence";
 import { LocalAttemptSession } from "../../features/persistence/local-attempt-session";
 import { validateLocalAttempt, LOCAL_LIMITS } from "../../lib/persistence/local-attempt-schema";
+import { freshLocalAttempt } from "../../lib/persistence/local-lifecycle-policy";
 import type { LocalAttemptRecord, LocalAttemptStore, LocalSaveStatus } from "../../lib/contracts/local-attempt";
 import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 import { classifyAttempt } from "../../lib/evidence/classify-attempt";
@@ -24,6 +25,12 @@ function record(): LocalAttemptRecord {
   return { schemaVersion: 1, classificationPolicyVersion: "attempt-assistance-v1", attemptId: "attempt", problemId: problem.id, contentVersion: 1,
     startedAt: now, updatedAt: now, revision: 1, sourceRevision: 0, source: code, hints: [], nextSteps: [] };
 }
+it("new scaffold level is pinned per attempt while historical guided records remain compatible",()=>{
+  const transfer=freshLocalAttempt(problem,"new-attempt",now,[],"transfer");
+  expect(validateLocalAttempt(transfer,problem)).toMatchObject({kind:"compatible",record:{scaffoldLevelStart:"transfer",scaffoldPolicyVersion:"evidence-scaffold-v1"}});
+  expect(validateLocalAttempt(record(),problem).kind).toBe("compatible");
+  expect(validateLocalAttempt({...transfer,scaffoldPolicyVersion:undefined},problem).kind).toBe("invalid");
+});
 function step(kind: NextStepEvent["kind"], sequence: number, requestId = "request-A"): NextStepEvent {
   return { schemaVersion: 1, attemptId: "attempt", problemId: problem.id, contentVersion: 1, sequence, requestId, occurredAt: now, kind,
     stepId: "add_step_sum", codeRevealing: ["code_revealed", "next_step_applied", "next_step_redone"].includes(kind) };

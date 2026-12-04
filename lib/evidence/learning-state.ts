@@ -100,3 +100,12 @@ export function scaffoldFor(rows:readonly LearningEvidence[],patternId:string,mo
   if(moreStructure){level="guided";rule="learner-requested-structure";}
   return {policyVersion:SCAFFOLD_POLICY,level,rule,temporarySupport,helpAvailable:true as const};
 }
+/** Select a presentation for one authored workspace, not merely its pattern.
+ * A transfer presentation belongs only to a declared target after its source
+ * was completed without code reveal. Existing attempts pin this result. */
+export function scaffoldForWorkspace(rows:readonly LearningEvidence[],problemId:string,patternId:string):ScaffoldLevel {
+  const result=scaffoldFor(rows,patternId);
+  if(result.level!=="transfer")return result.level;
+  const eligible=bundle.registry.transfers.some(t=>t.targetProblemId===problemId&&t.patternId===patternId&&rows.some(r=>r.taskId===t.sourceProblemId&&r.patternId===patternId&&r.kind==="workspace"&&r.completion==="independent"&&r.functional==="pass"&&r.concept==="pass"&&noReveal(r,rows)));
+  return eligible?"transfer":"independent";
+}

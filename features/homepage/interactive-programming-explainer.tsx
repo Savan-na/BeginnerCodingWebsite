@@ -6,6 +6,8 @@ import { changeArrangement } from "../../lib/content/code-arrange";
 import type { CardPosition } from "../../lib/contracts/code-arrange";
 import { CodeArrangeSession, type LabExecution } from "../interactions/code-arrange-session";
 import { DemoCodeCards } from "./demo-code-cards";
+import { generateSource } from "../../lib/content/code-arrange";
+import { DemoUnderstanding } from "./demo-understanding";
 import { DemoExecution } from "./demo-execution";
 
 export function InteractiveProgrammingExplainer({ example }: { example: DemoExample }) {
@@ -17,6 +19,14 @@ export function InteractiveProgrammingExplainer({ example }: { example: DemoExam
     const adapter = new CodeArrangeSession(example.arrangement, liveCards.current, setExecution, undefined, false);
     session.current = adapter;
     const leave = () => session.current?.dispose();
+    // Stop before Next changes the URL; passive unmount cleanup can run after the new page is visible.
+    const enterPractice = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href="/practice"]') : null;
+      if (!link || (link.target && link.target !== "_self")) return;
+      session.current?.action("pause");
+      session.current?.stop();
+    };
     const restore = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       session.current = new CodeArrangeSession(example.arrangement, liveCards.current, setExecution, undefined, false);
@@ -24,7 +34,8 @@ export function InteractiveProgrammingExplainer({ example }: { example: DemoExam
     };
     window.addEventListener("pagehide", leave);
     window.addEventListener("pageshow", restore);
-    return () => { window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); session.current?.dispose(); session.current = null; };
+    document.addEventListener("click", enterPractice, true);
+    return () => { window.removeEventListener("pagehide", leave); window.removeEventListener("pageshow", restore); document.removeEventListener("click", enterPractice, true); session.current?.dispose(); session.current = null; };
   }, [example]);
   useEffect(() => {
     const replay = execution?.replay;
@@ -60,7 +71,7 @@ export function InteractiveProgrammingExplainer({ example }: { example: DemoExam
       {stage === "READ" && <><p className="demo-action">Read the problem. Select a phrase to see what it means in code.</p><p className="demo-prompt">{promptParts.map((part, i) => part.id ? <button key={part.id} aria-pressed={mappingId === part.id} onFocus={() => setMappingId(part.id!)} onClick={() => setMappingId(part.id!)}>{part.text}</button> : <span key={i}>{part.text}</span>)}</p><div className="demo-mapping"><div aria-live="polite"><span className="demo-role">{mapping.role}</span><p data-testid="demo-meaning">{mapping.meaning}</p><p className="note">{example.problem.pseudocode.filter(p => mapping.pseudocodeIds.includes(p.id)).map(p => p.text).join(" ")}</p></div><DemoCodeCards example={example} cards={example.arrangement.cards.map(c => ({ id: c.id, depth: c.depth }))} highlighted={linked} onSelect={id => { const phrase = mappedPhrase(example, id); if (phrase) setMappingId(phrase); }}/></div><button className="primary" onClick={() => chooseStage("ARRANGE")}>Try arranging the lines</button></>}
       {stage === "ARRANGE" && <><p className="demo-action">Put the lines in the correct order. Then indent the line that belongs inside the loop.</p><DemoCodeCards example={example} cards={cards} onMove={move}/><p className="note">Try any order. Python will show what happens when you run it.</p><button className="primary" onClick={() => chooseStage("RUN")}>See it run</button></>}
       {stage === "RUN" && <><DemoExecution example={example} cards={cards} execution={execution} onRun={() => { session.current?.rearrange(liveCards.current); session.current?.play(); }} onStop={() => session.current?.stop()} onReplay={action => action === "play" ? session.current?.play() : session.current?.action(action)}/><button className="button secondary" onClick={() => chooseStage("UNDERSTAND")}>Connect the whole idea</button></>}
-      {stage === "UNDERSTAND" && <><p className="demo-action">A problem becomes code. Running the code shows how values change.</p><ol className="demo-chain" aria-label="Problem to result"><li><strong>Problem</strong><span>{example.problem.prompt}</span></li><li><strong>Meaning</strong><span>{mapping.meaning}</span></li><li><strong>Code</strong><span>Store → repeat → display</span></li><li><strong>Execution</strong><span>{frame ? `${frame.count} real recorded steps` : "Return to RUN to record these lines."}</span></li><li><strong>Result</strong><pre>{frame ? frame.result.error ? `${frame.result.error.type}: ${frame.result.error.message}` : frame.result.stdout : "No execution yet."}</pre></li></ol><p className="note">Explore any stage again. This demo does not record progress or help usage.</p><Link className="button primary" href="/practice">Start Quick Practice</Link></>}
+      {stage === "UNDERSTAND" && <><p className="demo-action">A problem becomes code. Running the code shows how values change.</p><DemoUnderstanding source={generateSource(example.arrangement, cards).source} result={frame?.result ?? null} currentLine={frame?.line?.line ?? null}/><Link className="button primary" href="/practice">Start Quick Practice</Link></>}
     </div><button className="quiet demo-reset" onClick={reset}>Reset demo</button><span role="status" className="sr-only" aria-live="polite">{announcement}</span>
   </section>;
 }

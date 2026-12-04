@@ -6,6 +6,7 @@ import type { ProblemAssessment } from "../contracts/assessment";
 import type { AttemptClassification } from "../contracts/attempt-classification";
 import { validateLocalAttempt, LOCAL_LIMITS } from "./local-attempt-schema";
 import { assessmentFor } from "../../content/variables/workspace-profiles";
+import { SCAFFOLD_POLICY, type ScaffoldLevel } from "../contracts/learning-evidence";
 
 const time = z.iso.datetime({ offset: true }), id = z.string().min(1).max(160);
 const source = z.string().refine((s) => new TextEncoder().encode(s).length <= LOCAL_LIMITS.sourceBytes);
@@ -45,10 +46,11 @@ export function validateHistory(value: unknown, problem: ProblemDefinition): His
 export function emptyMetadata(record: LocalAttemptRecord): LocalAttemptMetadata {
   return { schemaVersion: 1, kind: "attempt-metadata", attemptId: record.attemptId, problemId: record.problemId, contentVersion: record.contentVersion, resets: [] };
 }
-export function freshLocalAttempt(problem: ProblemDefinition, attemptId: string, now: string, priorIds: readonly string[]): LocalAttemptRecord {
+export function freshLocalAttempt(problem: ProblemDefinition, attemptId: string, now: string, priorIds: readonly string[], scaffold: ScaffoldLevel = "guided"): LocalAttemptRecord {
   if (priorIds.includes(attemptId)) throw new Error("A new attempt must have a new identity");
   const record: LocalAttemptRecord = { schemaVersion: 1, classificationPolicyVersion: "attempt-assistance-v1", attemptId, problemId: problem.id, contentVersion: problem.version,
-    startedAt: now, updatedAt: now, revision: 1, sourceRevision: 0, source: problem.execution.starterSource, hints: [], nextSteps: [] };
+    startedAt: now, updatedAt: now, revision: 1, sourceRevision: 0, source: problem.execution.starterSource, hints: [], nextSteps: [],
+    ...(scaffold === "guided" ? {} : { scaffoldLevelStart: scaffold, scaffoldPolicyVersion: SCAFFOLD_POLICY }) };
   if (validateLocalAttempt(record, problem).kind !== "compatible") throw new Error("Invalid fresh attempt");
   return record;
 }

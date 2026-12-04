@@ -32,6 +32,17 @@ test("visible contract and first structure precede the empty editor", async ({ p
   expect(await readSource(page)).toBe("");
   await expect(page.getByRole("button", { name: "Next Step", exact: true })).toHaveCount(1);
 });
+test("Focus keeps the authored current goal beside ordinary editable source and restores the full workspace",async({page})=>{
+  const source="# learner comment\na = 5\n";
+  await loadSource(page,source);
+  await page.getByRole("button",{name:"Focus on a step"}).press("Enter");
+  await expect(page.getByTestId("local-attempt")).toHaveAttribute("data-focus","true");
+  await expect(page.getByRole("region",{name:"Focused reasoning step"})).toContainText(addTwoNumbers.steps[0].goal);
+  expect(await readSource(page)).toBe(source);
+  await page.getByRole("button",{name:"Show full workspace"}).press("Enter");
+  await expect(page.getByTestId("local-attempt")).toHaveAttribute("data-focus","false");
+  expect(await readSource(page)).toBe(source);
+});
 
 test("keyboard phrases map forward to meaning, logic, pseudocode and intention", async ({ page }) => {
   await page.keyboard.press("Tab");
