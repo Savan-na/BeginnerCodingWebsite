@@ -5,7 +5,7 @@ import { REPLAY_INTERVAL_MS } from "../../lib/contracts/trace-replay";
 import { eventMeaning, traceLine, variablesAt } from "../../lib/debugger/replay";
 import type { ProblemDefinition } from "../../content/schema/problem";
 
-export function TracePanel({ state, onAction, stepIds, problem, onMapping }: { state: ReplayState; onAction: (action: "previous" | "next" | "play" | "pause" | "tick", runId?: string) => void; stepIds: string[]; problem: ProblemDefinition; onMapping?: (id: string | null) => void }) {
+export function TracePanel({ state, onAction, onSeek, stepIds, problem, onMapping }: { state: ReplayState; onAction: (action: "previous" | "next" | "play" | "pause" | "tick", runId?: string) => void; onSeek?: (index: number) => void; stepIds: string[]; problem: ProblemDefinition; onMapping?: (id: string | null) => void }) {
   const [announcement, setAnnouncement] = useState("");
   const trace = state.trace, event = state.status === "ready" ? trace?.events[state.index] : undefined;
   const mapping = trace && event ? traceLine(trace.context.source, event) : null;
@@ -16,24 +16,34 @@ export function TracePanel({ state, onAction, stepIds, problem, onMapping }: { s
     const timer = setInterval(() => onAction("tick", trace.runId), interval);
     return () => clearInterval(timer);
   }, [state.playing, trace, onAction]);
-  const move = (delta: -1 | 1) => { onAction(delta === -1 ? "previous" : "next"); const nextIndex = Math.max(0, Math.min((trace?.events.length ?? 1) - 1, state.index + delta)), current = trace?.events[nextIndex]; setAnnouncement(current ? `Recorded event ${nextIndex + 1}, ${current.event}, line ${current.line}. ${eventMeaning[current.event]}.` : ""); };
+  const describeAt = (index: number) => { const current = trace?.events[index]; return current ? `Step ${index + 1} of ${trace!.events.length}, line ${current.line}. ${eventMeaning[current.event]}.` : ""; };
+  const move = (delta: -1 | 1) => { onAction(delta === -1 ? "previous" : "next"); const nextIndex = Math.max(0, Math.min((trace?.events.length ?? 1) - 1, state.index + delta)); setAnnouncement(describeAt(nextIndex)); };
+  const seek = (index: number) => { onSeek?.(index); setAnnouncement(describeAt(index)); };
+  const previous = trace && event && state.index > 0 ? variablesAt(trace, trace.events[state.index - 1]) : null;
   return <section className="trace-panel" aria-label="Step Through replay" data-testid="debug-replay" data-state={state.status} data-run-id={trace?.runId ?? ""} data-index={state.index} data-playing={state.playing} hidden={state.status === "idle"}>
-    <h2>Step Through</h2><p className="note">Recorded execution · Pause pauses replay only.</p>
+    <p className="note">Replaying a run that already finished. Drag the slider or use Previous and Next. Pause pauses replay only.</p>
     {state.status !== "ready" && <p role="status">{state.message}</p>}
-    {trace && <p data-testid="trace-outcome">Recorded run: {trace.outcome} · {trace.events.length} events{trace.truncated ? " · Capped: later execution was not recorded. The last captured event is not necessarily the program end." : ""}</p>}
+    {trace && <p className="note" data-testid="trace-outcome">Recorded run: {trace.outcome} · {trace.events.length} steps{trace.truncated ? " · Capped: later execution was not recorded. The last captured step is not necessarily the program end." : ""}</p>}
     {event && trace && <>
+      <input className="trace-scrub" type="range" min={0} max={trace.events.length - 1} value={state.index} aria-label="Replay position" aria-valuetext={describeAt(state.index)} onChange={(e) => seek(Number(e.currentTarget.value))} data-testid="trace-scrub" />
+      <div className="trace-scrub-labels" aria-hidden="true"><span>Start</span><span>End</span></div>
       <div className="controls" aria-label="Replay controls">
         <button disabled={state.index === 0} onClick={() => move(-1)}>Previous</button>
         <button disabled={state.index === trace.events.length - 1} onClick={() => move(1)}>Next</button>
         <button disabled={state.playing || state.index === trace.events.length - 1} onClick={() => onAction("play")}>Play</button>
         <button disabled={!state.playing} onClick={() => onAction("pause")}>Pause</button>
       </div>
-      <p data-testid="trace-position">Event {state.index + 1} of {trace.events.length} · {event.event} · recorded line {event.line}: {eventMeaning[event.event]}</p>
+      <p data-testid="trace-position">Step {state.index + 1} of {trace.events.length} · line {event.line}{event.event !== "line" ? ` · ${event.event}` : ""}: {eventMeaning[event.event]}</p>
       {mapping?.status === "mapped" ? <pre data-testid="trace-line">{mapping.text}</pre> : <p>{mapping?.reason}</p>}
-      <table className="trace-variables"><caption>Variables before this recorded event</caption><thead><tr><th scope="col">Variable</th><th scope="col">Current value</th></tr></thead><tbody>{variablesAt(trace, event).map(({ name, value }) => <tr key={name} data-testid={`trace-variable-${name}`}><th scope="row">{name}</th><td>{value ? <code>{value.display}</code> : "Not created yet"}</td></tr>)}</tbody></table>
-      {!Object.keys(event.locals).length && <p>No local values were captured at this event.</p>}
-      {stepIds.length ? <div data-testid="trace-mapping">{stepIds.map((id) => <button key={id} onClick={() => onMapping?.(id)}>Show related meaning: {problem.steps.find((s) => s.id === id)?.goal}</button>)}</div> : <p data-testid="trace-mapping">No confident authored problem mapping for this event.</p>}
-      <details><summary>About recorded values</summary><p className="note">Line events show state before the line executes. Values are bounded captured representations, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per event; a name marked “Not created yet” can also be absent from this captured frame. None is a captured value, not a missing name.</p><p className="note">Use Run for functional checks. Previous, Next and Play read recorded events; Pause stops replay movement only.</p></details>
+      <table className="trace-variables"><caption>Values before this step runs</caption><thead><tr><th scope="col">Variable</th><th scope="col">Value</th></tr></thead><tbody>{variablesAt(trace, event).map(({ name, value }) => {
+        const before = previous?.find((item) => item.name === name)?.value;
+        const changed = !!value && (!before || before.display !== value.display) && state.index > 0;
+        return <tr key={name} data-testid={`trace-variable-${name}`} data-changed={changed}><th scope="row">{name}</th><td>{value ? <><code>{value.display}</code>{changed && <span className="trace-changed">{before ? "changed" : "just set"}</span>}</> : "Not created yet"}</td></tr>;
+      })}</tbody></table>
+      {!Object.keys(event.locals).length && <p>No local values were captured at this step.</p>}
+      {stepIds.length ? <div data-testid="trace-mapping">{stepIds.map((id) => <button key={id} onClick={() => onMapping?.(id)}>Show related meaning: {problem.steps.find((s) => s.id === id)?.goal}</button>)}</div> : <p data-testid="trace-mapping">No confident authored problem mapping for this step.</p>}
+      <p className="note">Tip: hover a variable in your code to see its value at this step.</p>
+      <details><summary>About recorded values</summary><p className="note">Line steps show values before the line executes. Values are bounded recorded copies, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per step; a name marked “Not created yet” can also be absent from this captured frame. None is a captured value, not a missing name.</p><p className="note">Use Run for the checks. Previous, Next and Play read recorded steps; Pause stops replay movement only.</p></details>
     </>}
     <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
   </section>;

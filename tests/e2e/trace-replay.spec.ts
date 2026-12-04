@@ -1,3 +1,4 @@
+import { menuItem, menuItems } from "./workspace-menu";
 import { learningEvidence } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import type { ExecutionResult } from "../../lib/contracts/runtime";
@@ -12,7 +13,7 @@ async function ready(page: Page) { await expect(page.getByText("Python editor re
 async function debug(page: Page, code = canonical, status = "ready") { await fixture(page, code); await page.getByRole("button", { name: "Step Through", exact: true }).press("Enter"); await expect(panel(page)).toHaveAttribute("data-state", status, { timeout: 70_000 }); expect(await source(page)).toBe(code); }
 async function moveTo(page: Page, predicate: (event: ExecutionResult["trace"][number]) => boolean) { const events = (await audit(page)).at(-1)!.result!.trace, index = events.findIndex(predicate); expect(index).toBeGreaterThanOrEqual(0); const current = Number(await panel(page).getAttribute("data-index")); for (let i = current; i < index; i++) await page.getByRole("button", { name: "Next", exact: true }).press("Enter"); for (let i = current; i > index; i--) await page.getByRole("button", { name: "Previous", exact: true }).press("Enter"); await expect(panel(page)).toHaveAttribute("data-index", String(index)); }
 async function highlights(page: Page) { return page.evaluate(async () => { const url = "/vendor/monaco/editor.js", m = await import(url) as typeof import("monaco-editor"); return m.editor.getEditors()[0].getModel()!.getAllDecorations().filter((d) => d.options.className === "trace-source-line").map((d) => ({ start: d.range.startLineNumber, end: d.range.endLineNumber })); }); }
-async function action(page: Page, name: string, confirm: string) { await page.getByRole("button", { name, exact: true }).press("Enter"); await page.getByRole("button", { name: confirm, exact: true }).press("Enter"); await expect(page.getByRole("dialog")).not.toBeVisible(); }
+async function action(page: Page, name: string, confirm: string) { await (menuItems.includes(name) ? await menuItem(page, name) : page.getByRole("button", { name, exact: true })).press("Enter"); await page.getByRole("button", { name: confirm, exact: true }).press("Enter"); await expect(page.getByRole("dialog")).not.toBeVisible(); }
 test.beforeEach(async ({ page, context }) => {
   await context.addInitScript(() => {
     const NativeWorker = window.Worker; (window as AuditWindow).traceAudit = [];
@@ -62,13 +63,13 @@ test("Debug stays separate from functional/concept assessment and never records 
 });
 test("reload restores exact source but never trace, raw trace is absent from local export", async ({ page }) => {
   await debug(page); await expect(page.getByTestId("local-save")).toHaveAttribute("data-state", "saved");
-  const download = page.waitForEvent("download"); await page.getByRole("button", { name: "Export local learning data", exact: true }).press("Enter"); const file = await download; const { readFile } = await import("node:fs/promises"); const text = await readFile((await file.path())!, "utf8"); expect(text).not.toContain('"trace"'); expect(text).not.toContain('"locals"'); expect(text).not.toContain('"events"');
+  const download = page.waitForEvent("download"); await (await menuItem(page, "Download this task's data")).press("Enter"); const file = await download; const { readFile } = await import("node:fs/promises"); const text = await readFile((await file.path())!, "utf8"); expect(text).not.toContain('"trace"'); expect(text).not.toContain('"locals"'); expect(text).not.toContain('"events"');
   await page.reload(); await ready(page); expect(await source(page)).toBe(canonical); await expect(panel(page)).toHaveAttribute("data-state", "idle"); expect(await highlights(page)).toEqual([]); await expect(page.getByRole("button", { name: "Next", exact: true })).toHaveCount(0);
 });
 test("Reset and native Undo clear trace, preserving exact prior source without trace revival", async ({ page }) => {
-  await debug(page); await action(page, "Reset source", "Confirm source reset"); await expect(panel(page)).toHaveAttribute("data-state", "stale"); expect(await source(page)).toBe(""); await page.getByRole("textbox", { name: "Python source" }).focus(); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe(canonical); await expect(panel(page)).toHaveAttribute("data-state", "stale"); expect(await highlights(page)).toEqual([]);
+  await debug(page); await action(page, "Reset code", "Yes, reset my code"); await expect(panel(page)).toHaveAttribute("data-state", "stale"); expect(await source(page)).toBe(""); await page.getByRole("textbox", { name: "Python source" }).focus(); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z"); expect(await source(page)).toBe(canonical); await expect(panel(page)).toHaveAttribute("data-state", "stale"); expect(await highlights(page)).toEqual([]);
 });
-for (const [name, confirm] of [["Start new attempt", "Confirm new attempt"], ["Delete local learning data", "Confirm local deletion"]]) test(`${name} creates a fresh attempt with no trace`, async ({ page }) => {
+for (const [name, confirm] of [["Start this task again", "Yes, start again"]]) test(`${name} creates a fresh attempt with no trace`, async ({ page }) => {
   await debug(page); const old = await page.getByTestId("local-attempt").getAttribute("data-attempt-id"); await action(page, name, confirm); await expect(page.getByTestId("local-attempt")).not.toHaveAttribute("data-attempt-id", old!); await ready(page); expect(await source(page)).toBe(""); await expect(panel(page)).toHaveAttribute("data-state", "idle"); expect(await highlights(page)).toEqual([]);
 });
 test("capped real trace stays bounded with honest status and source remains exact", async ({ page }) => {

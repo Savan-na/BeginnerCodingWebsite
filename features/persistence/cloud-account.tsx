@@ -1,16 +1,20 @@
 "use client";
 import { useEffect,useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { observeCloud,startCloud,retryCloud,requestCloudEmail,confirmCloudEmail,type CloudView } from "../../lib/persistence/cloud/browser-session";
 import {LearnerDataControls} from "./learner-data-controls";
 export function CloudAccount(){
-  const homepage=usePathname()==="/";
+  // Home and Your data share the card layout for the full controls.
+  const pathname=usePathname(),homepage=pathname==="/"||pathname==="/data",full=homepage;
   const [state,setState]=useState<CloudView>({identity:{kind:"local-only",user:null},status:"local-only",configured:false});
   const [open,setOpen]=useState(false),[email,setEmail]=useState(""),[token,setToken]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[existing,setExisting]=useState(false);
   useEffect(()=>{const off=observeCloud(setState);void startCloud();return off;},[]);
   const recovery=state.identity.kind==="lost"||existing;
   const message=state.status==="synced"?"Saved to cloud for this identity.":state.status==="pending-cloud"?"Saving to cloud…":state.status==="failed-retryable"?"Cloud save unavailable. Your local learning is kept.":"Learning continues on this device. Cloud saving is unavailable.";
   const act=async()=>{setBusy(true);try{if(sent){await confirmCloudEmail(email,token,recovery);setNotice("Account verified. Learning data stays private to your identity.");setOpen(false);setSent(false);}else{await requestCloudEmail(email,recovery);setSent(true);setNotice("Check your email for a verification code. Keep learning here while you wait.");}}catch{setNotice("Account verification is unavailable. Your learning is kept on this device; retry when available.");}finally{setBusy(false);}};
+  // Decision 0006 D1: data controls live on Home and Your data; other pages show status and a link.
+  if(!full)return <footer className="site-footer" aria-label="Account and cloud saving" data-testid="cloud-account"><p role="status" data-testid="cloud-save-status">{message}</p><LearnerDataControls compact/><Link href="/data">Your data</Link></footer>;
   return <footer className={homepage?"learning-page homepage-data-card":"learning-page"} aria-label="Account and cloud saving" data-testid="cloud-account">
     {homepage&&<h2>Your account and learning data</h2>}
     <p className="note">{state.configured?(homepage?"Start without an account. Your records are private. Link an email to recover them on another device.":"You can begin without creating an account. Learning records are private to your identity. Linking an email enables recovery across devices."):(homepage?"Start without an account. Your work stays on this device when local saving succeeds. Export or delete it below.":"You can begin without creating an account. Your work stays on this device when local saving succeeds.")}</p>

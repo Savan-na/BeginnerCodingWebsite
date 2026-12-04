@@ -46,10 +46,10 @@ test("product-wide local deletion also removes saved Lab arrangements and finish
   await arrange(page,["assignment","output"]);
   await page.getByRole("button",{name:"Finish task",exact:true}).press("Enter");
   await expect(page.getByTestId("lab-save")).toHaveText("Saved on this device.");
-  await page.goto("/problem/add-two-numbers");
-  await page.getByRole("button",{name:"Delete local learning data",exact:true}).click();
-  await page.getByRole("button",{name:"Confirm local deletion",exact:true}).click();
-  await expect(page.getByText("Local learning data deleted on this browser. You are in a fresh attempt.", {exact:true})).toBeVisible();
+  await page.goto("/data");
+  await page.getByRole("button",{name:"Delete learning data",exact:true}).click();
+  await page.getByRole("button",{name:"Confirm learning-data deletion",exact:true}).click();
+  await page.waitForURL(/learning-data=/);
   await page.goto("/lab");
   await expect(page.getByRole("button",{name:"Finish task",exact:true})).toBeEnabled();
   await expect(page.getByTestId("lab-activity")).toHaveAttribute("data-finished","false");

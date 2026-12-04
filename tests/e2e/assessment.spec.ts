@@ -39,10 +39,10 @@ test.beforeEach(async ({ page }) => {
 test("real Run and structure independently pass, with separate keyboard-readable live results", async ({ page }) => {
   await fixture(page, canonical); await findings(page, "not-run", "pass"); await run(page); await findings(page, "pass", "pass");
   expect(await source(page)).toBe(canonical); await expect(page.getByTestId("stdout")).toHaveText("15\n");
-  const f = page.getByRole("region", { name: "Functional result", exact: true });
-  const c = page.getByRole("region", { name: "Concept result", exact: true });
+  const f = page.getByRole("region", { name: "Output check", exact: true });
+  const c = page.getByRole("region", { name: "Concept check", exact: true });
   await f.focus(); await expect(f).toBeFocused(); await page.keyboard.press("Tab");
-  await expect(page.getByText("About this functional result", { exact: true })).toBeFocused();
+  await expect(f.getByText("Why?", { exact: true })).toBeFocused();
   await page.keyboard.press("Enter"); await expect(f).toContainText("compares output exactly");
   await page.keyboard.press("Tab"); await expect(c).toBeFocused();
   for (const region of [f, c]) await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite");
@@ -114,12 +114,12 @@ test("Next Step and exact Undo refresh concepts but never revive historical func
 
 test("all Hint categories preserve source and the same evidence verdicts", async ({ page }) => {
   await fixture(page, canonical); await run(page); await findings(page, "pass", "pass");
-  const before = [await functional(page).innerText(), await concept(page).innerText()];
+  const before = [await functional(page).textContent(), await concept(page).textContent()];
   await page.getByRole("button", { name: "Hint", exact: true }).press("Enter");
   for (const category of Object.values(hintLabels)) {
     await page.getByRole("button", { name: category, exact: true }).press("Enter");
     await findings(page, "pass", "pass"); expect(await source(page)).toBe(canonical);
-    expect([await functional(page).innerText(), await concept(page).innerText()]).toEqual(before);
+    expect([await functional(page).textContent(), await concept(page).textContent()]).toEqual(before);
   }
 });
 

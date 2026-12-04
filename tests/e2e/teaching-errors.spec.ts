@@ -1,3 +1,4 @@
+import { menuItem, menuItems } from "./workspace-menu";
 import { learningEvidence, stepEvents } from "./learning-evidence";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -47,7 +48,7 @@ async function highlights(page: Page) {
   });
 }
 async function action(page: Page, name: string, confirmation: string) {
-  await page.getByRole("button", { name, exact: true }).press("Enter");
+  await (menuItems.includes(name) ? await menuItem(page, name) : page.getByRole("button", { name, exact: true })).press("Enter");
   await page.getByRole("button", { name: confirmation, exact: true }).press("Enter");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 }
@@ -200,7 +201,7 @@ test("a newer TypeError replaces NameError using only the new structured result"
 test("relevant Hint is learner-triggered and records the existing authored metadata without revealing code", async ({ page }) => {
   await run(page, nameFailure); await saved(page); const before = await record(page), id = await attemptId(page);
   expect(before.hints).toEqual([]); expect(before.nextSteps).toEqual([]);
-  const findings = [await page.getByTestId("functional-result").innerText(), await page.getByTestId("concept-result").innerText()];
+  const findings = [await page.getByTestId("functional-result").textContent(), await page.getByTestId("concept-result").textContent()];
   const control = page.getByRole("button", { name: "Open relevant Hint", exact: true }); await control.focus(); await control.press("Enter");
   await expect(page.getByTestId("hint-content")).toContainText("Variables needed"); await saved(page);
   const after = await record(page); expect(after.hints).toHaveLength(1);
@@ -208,7 +209,7 @@ test("relevant Hint is learner-triggered and records the existing authored metad
   expect(after.hints[0].hintId).toBeTruthy(); expect(after.hints[0].id).toBeTruthy(); expect(after.nextSteps).toEqual([]);
   const row = (await learningEvidence(page)).hints; expect(row).toHaveLength(1);
   expect(row[0]).toMatchObject({ category: "variables", strength: 2, codeRevealing: false });
-  expect([await page.getByTestId("functional-result").innerText(), await page.getByTestId("concept-result").innerText()]).toEqual(findings);
+  expect([await page.getByTestId("functional-result").textContent(), await page.getByTestId("concept-result").textContent()]).toEqual(findings);
   expect(await source(page)).toBe(nameFailure); await expect.poll(async () => (await learningEvidence(page)).classification?.revealingRequestCount).toBe(0);
   await run(page, canonical, "finished"); await expect(page.getByTestId("attempt-result")).toHaveAttribute("data-status", "independent");
 });
@@ -238,7 +239,7 @@ test("opening technical help preserves independent concept evidence and never cr
 
 test("reload restores exact source but neither current error authority nor raw teaching/runtime history in export", async ({ page }) => {
   await run(page, nameFailure); await saved(page); const id = await attemptId(page);
-  const waiting = page.waitForEvent("download"); await page.getByRole("button", { name: "Export local learning data", exact: true }).press("Enter");
+  const waiting = page.waitForEvent("download"); await (await menuItem(page, "Download this task's data")).press("Enter");
   const download = await waiting, text = await readFile((await download.path())!, "utf8");
   const data = JSON.parse(text) as { current: LocalAttemptRecord[] }; expect(data.current[0].source).toBe(nameFailure);
   for (const key of ['"teachingError"', '"rawError"', '"traceback"', '"errorExplanation"', '"python_error_name"']) expect(text).not.toContain(key);
@@ -248,13 +249,13 @@ test("reload restores exact source but neither current error authority nor raw t
 });
 
 test("Reset source and exact native Undo leave teaching stale even when the failed source returns", async ({ page }) => {
-  await run(page, nameFailure); const id = await attemptId(page); await action(page, "Reset source", "Confirm source reset");
+  await run(page, nameFailure); const id = await attemptId(page); await action(page, "Reset code", "Yes, reset my code");
   await expect.poll(() => source(page)).toBe(""); await stale(page); expect(await attemptId(page)).toBe(id);
   await page.getByRole("textbox", { name: "Python source" }).focus(); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+Z");
   await expect.poll(() => source(page)).toBe(nameFailure); await stale(page);
 });
 
-for (const [name, confirmation] of [["Start new attempt", "Confirm new attempt"], ["Delete local learning data", "Confirm local deletion"]]) test(`${name} removes current error authority through a clean attempt boundary`, async ({ page }) => {
+for (const [name, confirmation] of [["Start this task again", "Yes, start again"]]) test(`${name} removes current error authority through a clean attempt boundary`, async ({ page }) => {
   await run(page, nameFailure); const oldId = await attemptId(page); await action(page, name, confirmation);
   await expect(page.getByTestId("local-attempt")).not.toHaveAttribute("data-attempt-id", oldId!); await ready(page);
   expect(await source(page)).toBe(""); await absent(page); await expect(page.getByTestId("python-error")).toHaveCount(0);

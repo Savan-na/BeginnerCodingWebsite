@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 test("visible contract and first structure precede the empty editor", async ({ page }) => {
   await expect(page.getByTestId("execution-contract")).toHaveText(addTwoNumbers.execution.description);
   await expect(page.getByRole("list", { name: "Programming logic" })).toBeVisible();
-  await page.getByText("Problem Anatomy", { exact: true }).first().click();
+  await page.getByText("Problem Anatomy · Input, Process, Output", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Problem Anatomy" })).toBeVisible();
   for (const field of ["Input", "Process", "Output", "Constraints"]) await expect(page.locator("dt", { hasText: field })).toBeVisible();
   expect(await readSource(page)).toBe("");
@@ -45,7 +45,7 @@ test("Focus keeps the authored current goal beside ordinary editable source and 
 });
 
 test("keyboard phrases map forward to meaning, logic, pseudocode and intention", async ({ page }) => {
-  await page.keyboard.press("Tab");
+  await page.getByTestId(addTwoNumbers.mappings[0].id).focus();
   for (const mapping of addTwoNumbers.mappings) {
     const phrase = page.getByTestId(mapping.id);
     await expect(phrase).toBeFocused();

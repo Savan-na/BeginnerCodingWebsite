@@ -99,8 +99,8 @@ describe("teaching presentation without internal diagnostics", () => {
   });
   test("output comparison precedes separate functional and concept results", () => {
     const html = renderToStaticMarkup(createElement(AssessmentResults, { value: findings }));
-    expect(html.indexOf("Expected vs Observed")).toBeLessThan(html.indexOf("Functional result"));
-    expect(html.indexOf("Functional result")).toBeLessThan(html.indexOf("Concept result")); expect(html).toContain("including the final newline");
+    expect(html.indexOf("Expected vs your output")).toBeLessThan(html.indexOf("Output check"));
+    expect(html.indexOf("Output check")).toBeLessThan(html.indexOf("Concept check")); expect(html).toContain("including the final newline");
   });
   test.each([
     ["One programming action added. You can undo it or continue writing.", "Next step added"],

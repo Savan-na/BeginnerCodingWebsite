@@ -29,6 +29,8 @@ import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { parsePythonStructure } from "../../lib/parser/python-parser";
 import { recogniseProblem } from "../../lib/step-engine/recognise";
 import { TracePanel } from "../debugger/trace-panel";
+import { traceHover, type TraceHoverState } from "../debugger/trace-hover";
+import type { SessionContinue } from "../session/workspace-handoff";
 import { traceDecoration } from "../debugger/trace-decoration";
 import { TeachingErrorSession } from "../teaching-errors/session";
 import type { TeachingErrorResult } from "../../lib/contracts/teaching-error";
@@ -42,7 +44,7 @@ import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-find
 import { bridgeWorkspaceFindings } from "../../lib/evidence/workspace-findings";
 import { cloudRunStarted, cloudRuntimeFindings } from "../../lib/persistence/cloud/browser-session";
 
-export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
+export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [requestedMode, setRequestedMode] = useState<ExecutionMode | null>(null);
@@ -79,6 +81,9 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   const restoredEvidence = useRef({ hints: hintEvidence ?? [], steps: restoredSteps ?? [] });
   const replayController = useRef<TraceReplayController | null>(null);
   const [replay, setReplay] = useState<ReplayState>(initialReplayState);
+  const [pane, setPane] = useState<"output" | "trace">("output");
+  const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
+  const hoverState = useRef<TraceHoverState | null>(null);
   const [traceRecognition, setTraceRecognition] = useState<{ runId: string; revision: number; result: SemanticRecognition } | null>(null);
   const teachingSession = useRef<TeachingErrorSession | null>(null);
   const teachingDecoration = useRef<ReturnType<typeof errorDecoration> | null>(null);
@@ -185,6 +190,22 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     }, 150);
     return () => { stale = true; clearTimeout(timer); };
   }, [source]);
+  // Decision 0006 D2: hover values follow the current replay step for the exact current source only.
+  useEffect(() => {
+    const trace = replay.trace, event = replay.status === "ready" ? trace?.events[replay.index] : undefined;
+    hoverState.current = trace && event && replayController.current && isTraceCurrent(trace, replayController.current.sourceContext()) ? { trace, event } : null;
+  }, [replay]);
+  useEffect(() => {
+    if (!handle || !problem) return;
+    const hover = traceHover(handle, () => hoverState.current);
+    return () => hover.dispose();
+  }, [handle, problem]);
+  const seek = useCallback((index: number) => {
+    const controller = replayController.current, state = controller?.current();
+    if (!controller || !state || state.status !== "ready") return;
+    const steps = index - state.index, direction = steps < 0 ? -1 : 1;
+    for (let moved = 0; moved < Math.abs(steps); moved++) controller.navigate(direction);
+  }, []);
   const active = runtime.status === "loading" || runtime.status === "running";
   useEffect(()=>{
     if(!continuity||!problem||!runtime.result||!assessment)return;
@@ -197,6 +218,8 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
     if (assessmentSession.current && !assessmentSession.current.captureRun(captured)) return;
     if(continuity&&problem)cloudRunStarted(continuity.snapshot(),problem,captured,mode);
     setRequestedMode(mode);
+    // Spec 8.9: the context pane follows the learner's action.
+    setPane(mode === "trace" ? "trace" : "output"); if (helpOpen) onHelpOpen?.(false);
     teachingSession.current?.captureRun(captured, mode);
     replayController.current?.begin(mode);
     client.current.run(captured, mode);
@@ -222,43 +245,86 @@ export function CodeWorkspace({ initialSource, plan, help, problem, attemptId, h
   }} />;
   const executionControls = <div className="controls">
     <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
-    {(!problem || active) && <button disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>}
+    {(!problem || active) && <button className={problem ? "stop" : undefined} disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>}
     <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Step Through" : "Capture trace"}</button>
   </div>;
-  return <div className="workspace" ref={inspectionHost} data-testid={problem ? "learner-inspection" : undefined}>
+  if (problem) {
+    const tab = helpOpen ? "help" : pane;
+    const choose = (next: "output" | "trace" | "help") => { if (next === "help") onHelpOpen?.(true); else { onHelpOpen?.(false); setPane(next); } };
+    const tabs: Array<["output" | "trace" | "help", string]> = [["output", "Output"], ["trace", "Step Through"], ["help", "Help"]];
+    const bothPass = currentRun && assessment?.functional.status === "pass" && assessment.concept.status === "pass";
+    return <div className="workspace" ref={inspectionHost} data-testid="learner-inspection">
+      <section className="panel code-column" aria-label="Plan and code">
+        {plan}
+        <div className="editor-card">
+          <div className="editor-head"><h2 id="source-heading">Your Python code</h2><span className="note">Ordinary Python. Write it your way.</span><span className="spacer" style={{ flex: 1 }} />
+            {continuity && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls statusHost={statusHost} session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
+          </div>
+          <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner />
+          <div className="editor-toolbar">
+            {executionControls}
+            <span className="spacer" />
+            <span className="help-note">Hint explains. Next Step adds one action with you.</span>
+            {hintControl}
+            {attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
+          </div>
+          <div ref={setStepContext} data-testid="next-step-context" />
+          <div className="lifecycle-row" ref={setStatusHost} />
+        </div>
+      </section>
+      <section className="panel context-pane" aria-label="Results and help">
+        <div className="pane-tabs" role="tablist" aria-label="Results and help">
+          {tabs.map(([id, label]) => <button key={id} role="tab" id={`pane-tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={(event) => {
+            if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+            const at = tabs.findIndex(([value]) => value === id), next = tabs[(at + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length][0];
+            choose(next); requestAnimationFrame(() => document.getElementById(`pane-tab-${next}`)?.focus());
+          }}>{label}</button>)}
+          <span className="runtime-state" data-testid="runtime-state">{runtime.status}</span>
+        </div>
+        <div className="pane-body">
+          <div role="tabpanel" id="pane-help" aria-labelledby="pane-tab-help" hidden={tab !== "help"}>{help}</div>
+          <div role="tabpanel" id="pane-trace" aria-labelledby="pane-tab-trace" hidden={tab !== "trace"}>
+            {replay.status === "idle" && <div className="pane-empty"><strong>Watch your program run, one line at a time.</strong><p>Press Step Through under the editor. Python runs your code once and records each step. Then you can move through it.</p></div>}
+            <TracePanel state={replay} onAction={replayAction} onSeek={seek} problem={problem} onMapping={onStep} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />
+          </div>
+          <div role="tabpanel" id="pane-output" aria-labelledby="pane-tab-output" hidden={tab !== "output"} data-testid="runtime-view" data-state={view}>
+            <h2 id="runtime-heading" className="sr-only">Output and errors</h2>
+            {view === "idle" ? <div className="pane-empty"><strong>Nothing run yet.</strong><p role="status">Run your code to see the result. Real Python runs your code and what it prints shows here.</p></div> : view === "changed" ? <>
+              <p role="status">Code changed — Run again to check this version.</p>
+              {runtime.result && <details><summary>Earlier result</summary>{output}{explanation}</details>}
+            </> : <>
+              {runtime.result && <div className="output-primary">{output}</div>}
+              <p role="status" aria-live="polite">{runtime.message}</p>
+              {explanation}
+              {teachingError && (teachingError.status === "explained" || teachingError.status === "unsupported") && <p className="error-reassurance">Errors are normal. They tell you what to check next.</p>}
+              {currentRun && problem.id==="collection_boundary_repair" && <BoundaryFeedback problem={problem} source={source} result={runtime.result} />}
+              {currentRun && <><AssessmentResults value={assessment} />{attemptId && <AttemptResult value={classification} />}</>}
+              {bothPass && sessionContinue && <button className="primary continue-action" disabled={sessionContinue.busy} onClick={sessionContinue.run}>{sessionContinue.last ? "Finish the session →" : "Continue to the next task →"}</button>}
+            </>}
+          </div>
+        </div>
+      </section>
+    </div>;
+  }
+  // Infrastructure preview (no problem): unchanged inspection layout.
+  return <div className="workspace" ref={inspectionHost}>
     <section className="panel" aria-labelledby="source-heading">
-      {plan}
-      <div className="panel-heading"><h2 id="source-heading">Python source</h2>{problem ? executionControls : <span>In memory · reload clears edits</span>}</div>
-      <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner={!!problem} />
-      {problem && attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
-      {problem && <div ref={setStepContext} data-testid="next-step-context" />}
+      <div className="panel-heading"><h2 id="source-heading">Python source</h2><span>In memory · reload clears edits</span></div>
+      <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner={false} />
       {localSaveStatus && <LocalSaveFeedback value={localSaveStatus} />}
-      {!problem && executionControls}
-      {!problem && <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>}
-      {continuity && problem && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
+      {executionControls}
+      <p className="note">Run captures the current source. Editing during a run changes only the next run. Trace capture records execution; it does not pause Python.</p>
     </section>
     <section className="panel" aria-labelledby="runtime-heading">
       {help}
-      {problem && <TracePanel state={replay} onAction={replayAction} problem={problem} onMapping={onStep} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />}
       <div className="panel-heading"><h2 id="runtime-heading">Output &amp; errors</h2><span data-testid="runtime-state">{runtime.status}</span></div>
-      {problem ? <div data-testid="runtime-view" data-state={view}>
-        {view === "idle" ? <p role="status">Run your code to see the result.</p> : view === "changed" ? <>
-          <p role="status">Code changed — Run again to check this version.</p>
-          {runtime.result && <details><summary>Earlier result</summary>{output}{explanation}</details>}
-        </> : <>
-          {runtime.result && <div className="output-primary">{output}</div>}
-          <p role="status" aria-live="polite">{runtime.message}</p>
-          {explanation}
-          {currentRun && problem.id==="collection_boundary_repair" && <BoundaryFeedback problem={problem} source={source} result={runtime.result} />}
-          {currentRun && <><AssessmentResults value={assessment} />{attemptId && <AttemptResult value={classification} />}</>}
-        </>}
-      </div> : <>{output}<p role="status" aria-live="polite">{runtime.message}</p>{runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}</>}
-      {!problem && runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are available in the learning workspace.</p></details>}
+      <>{output}<p role="status" aria-live="polite">{runtime.message}</p>{runtime.result && runtime.result.source !== source && <p className="note">These results belong to an earlier source snapshot.</p>}</>
+      {runtime.result?.mode === "trace" && <details open><summary>Execution trace · {runtime.result.trace.length} events{runtime.result.traceTruncated ? " · truncated" : ""}</summary><p className="note">Line events show variables before that line executes. A missing key means the variable does not exist yet; None is a value.</p><pre data-testid="trace">{JSON.stringify(runtime.result.trace.slice(0, 40), null, 2)}</pre><p className="note">Preview shows the first 40 captured events. Replay controls are available in the learning workspace.</p></details>}
     </section>
-    {!problem && <section className="panel parser-panel" aria-label="Parser inspection">
+    <section className="panel parser-panel" aria-label="Parser inspection">
       <h2>Python syntax inspection</h2><p role="status" data-testid="parser-status">{parseStatus}</p>
       {analysis && analysis.source === source && <><p>{analysis.namedNodeCount} named syntax nodes · {analysis.diagnostics.length} diagnostics</p><ul>{analysis.diagnostics.map((item, i) => <li key={i}>Line {item.line}, column {item.column}: {item.message}</li>)}</ul><details><summary>Inspect syntax tree</summary><pre data-testid="syntax-tree">{analysis.rootExpression}</pre></details></>}
       <p className="note">A syntax tree is structural information. It does not prove that a program works or satisfies a learning objective.</p>
-    </section>}
+    </section>
   </div>;
 }

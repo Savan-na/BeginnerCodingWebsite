@@ -21,7 +21,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
     const { monaco, editor } = current.handle, model = editor.getModel();
     current.decorations.set(highlight && model?.getValue() === highlight.source ? highlight.ranges.map((range) => {
       const start = model.getPositionAt(range.start), end = model.getPositionAt(range.end);
-      return { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), options: { inlineClassName: "next-step-code", hoverMessage: { value: "Code for the newly advanced programming action" } } };
+      return { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), options: { inlineClassName: "next-step-code", hoverMessage: { value: "Added by Next Step." } } };
     }) : []);
   }, [highlight]);
   useEffect(() => {
@@ -44,7 +44,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
           padding: { top: 16 }, quickSuggestions: false, parameterHints: { enabled: false },
         });
         // A decoration is a source-free editor overlay; no mandatory source slots.
-        editor.createDecorationsCollection([{ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, className: "source-orientation", hoverMessage: { value: "Ordinary editable Python source" } } }]);
+        editor.createDecorationsCollection([{ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, className: "source-orientation" } }]);
         const decorations = editor.createDecorationsCollection([]);
         connection.current = { handle: { monaco, editor }, decorations };
         subscription = model.onDidChangeContent(() => {

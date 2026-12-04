@@ -18,7 +18,7 @@ test("reload retains the same local session and actual answer without cloud conf
 test("loaded learner interaction remains usable with offline cloud/network and readable privacy copy",async({page,context})=>{
   await page.goto("/session?start=1");await expect(page.getByTestId("learning-session")).toBeVisible();await context.setOffline(true);
   await page.getByLabel("Receiving name",{exact:true}).selectOption("score");await page.getByRole("button",{name:"Check answer",exact:true}).press("Enter");await expect(page.getByTestId("micro-feedback")).toHaveAttribute("data-correct","true");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
-  await expect(page.getByTestId("cloud-account")).toContainText("Your work stays on this device when local saving succeeds");await expect(page.getByTestId("cloud-save-status")).toHaveAttribute("role","status");await context.setOffline(false);
+  await expect(page.getByTestId("cloud-save-status")).toContainText("Learning continues on this device");await expect(page.getByTestId("cloud-save-status")).toHaveAttribute("role","status");await context.setOffline(false);
 });
 test("fixed-seed final Lab remains reviewable until explicit Finish session",async({page})=>{
   const b=validateM12Bundle(),eligibility={topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:[]};

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problem Workspace redesign — mockup v0.1</title>
+<style>
+/* ===== Design tokens (proposed design system v0.1) ===== */
+:root{
+  --bg:#f3f5f4; --surface:#fff; --surface-2:#f7f9f8; --line:#dfe5e2; --line-strong:#c5d0cb;
+  --ink:#16262d; --ink-2:#4a5d64; --ink-3:#71828a;
+  --brand:#1f5c4d; --brand-ink:#fff; --brand-soft:#e4f0eb; --brand-line:#9cc4b5;
+  --ok:#1d6b43; --ok-soft:#e5f3ea; --warn:#8a5a00; --warn-soft:#fdf3dc; --err:#a3302a; --err-soft:#fbeceb;
+  --info:#2f5fb8; --info-soft:#e9f0fc;
+  --r-input:#2f6f5f; --r-process:#2f5fb8; --r-store:#8a5a00; --r-output:#6b3fa0;
+  --radius:10px; --radius-sm:6px;
+  --font:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono:"Cascadia Code", Consolas, "SFMono-Regular", monospace;
+  --focus:0 0 0 3px #336bd1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.5 var(--font);color:var(--ink);background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:none;box-shadow:var(--focus)}
+code,.mono{font-family:var(--mono)}
+
+/* ===== Mockup chrome (not part of the product) ===== */
+.mock-bar{display:flex;gap:6px;align-items:center;padding:8px 16px;background:#22313a;color:#cfd9dd;font-size:13px;flex-wrap:wrap}
+.mock-bar b{color:#fff;margin-right:8px}
+.mock-bar button{background:#33454f;border:0;color:#e5edf0;padding:5px 10px;border-radius:5px;font-size:12.5px}
+.mock-bar button[aria-pressed=true]{background:#e4f0eb;color:#17352c;font-weight:600}
+.mock-bar .sp{flex:1}
+
+/* ===== App shell ===== */
+.app{height:calc(100vh - 41px);display:grid;grid-template-rows:56px 1fr}
+.top{display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.back{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);padding:6px 8px;border-radius:6px}
+.back:hover{background:var(--surface-2)}
+.progress{display:flex;align-items:center;gap:10px;color:var(--ink-2);font-size:13px}
+.dots{display:flex;gap:3px}.dots i{width:14px;height:4px;border-radius:2px;background:var(--line-strong)}.dots i.d{background:var(--brand)}.dots i.c{background:var(--brand);outline:2px solid var(--brand-line);outline-offset:1px}
+.top .title{font-weight:600;font-size:15px;margin-left:8px}
+.top .sp{flex:1}
+.saved{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.saved::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:36px;height:36px;display:grid;place-items:center;color:var(--ink-2)}
+.menu{position:absolute;right:20px;top:94px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0002;width:250px;padding:6px;z-index:20}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:6px}
+.menu button:hover{background:var(--surface-2)} .menu small{display:block;color:var(--ink-3)} .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+
+.cols{display:grid;grid-template-columns:330px minmax(0,1fr) 400px;gap:14px;padding:14px;min-height:0}
+.col{min-height:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+.pad{padding:16px 18px}
+.label{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+h1{font-size:20px;line-height:1.3;margin:6px 0 12px}
+h2{font-size:15px;margin:0}
+p{margin:0 0 10px}
+
+/* ===== Left: problem ===== */
+.left{overflow:auto}
+.prompt{font-size:16.5px;line-height:1.9}
+.ph{border:0;background:none;padding:1px 2px;border-radius:4px;color:var(--brand);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;font:inherit}
+.ph[aria-pressed=true]{background:var(--brand-soft);text-decoration-color:var(--brand)}
+.meaning{margin-top:12px;border-left:3px solid var(--brand);background:var(--brand-soft);padding:10px 12px;border-radius:0 8px 8px 0;font-size:14px}
+.meaning b{display:block;margin-bottom:2px}
+.goal{border:1px solid var(--brand-line);background:linear-gradient(#f3faf7,#fff)}
+.goal .k{color:var(--brand);font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.goal p{font-size:15px;font-weight:600;margin:4px 0 6px}
+.goal small{color:var(--ink-2);font-size:13px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}
+.facts dt{color:var(--ink-3);font-weight:600}.facts dd{margin:0}
+details.more summary{cursor:pointer;color:var(--ink-2);font-size:14px;padding:4px 0;list-style:none}
+details.more summary::before{content:"▸ ";color:var(--ink-3)} details.more[open] summary::before{content:"▾ "}
+
+/* ===== Centre: plan + editor ===== */
+.centre{min-width:0}
+.plan .head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.plan .head .sp{flex:1}
+.chip-btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 11px;font-size:13px;color:var(--ink-2)}
+.chip-btn[aria-pressed=true]{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand);font-weight:600}
+.flow{display:flex;align-items:stretch;gap:6px;padding:12px 14px 4px;overflow-x:auto}
+.node{flex:1;min-width:110px;border:1px solid var(--line);border-left-width:4px;border-radius:8px;background:var(--surface);text-align:left;padding:6px 9px}
+.node .role{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.node span:last-child{font-size:13px;font-weight:600}
+.node.input{border-left-color:var(--r-input)}.node.input .role{color:var(--r-input)}
+.node.process{border-left-color:var(--r-process)}.node.process .role{color:var(--r-process)}
+.node.store{border-left-color:var(--r-store)}.node.store .role{color:var(--r-store)}
+.node.output{border-left-color:var(--r-output)}.node.output .role{color:var(--r-output)}
+.node[aria-pressed=true]{background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand)}
+.node.done::after{content:"✓ in your code";display:block;font-size:11px;color:var(--ok);font-weight:600}
+.arrow{align-self:center;color:var(--ink-3)}
+.pseudo{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:8px 14px 12px}
+.pseudo button{border:0;background:none;text-align:left;padding:3px 6px;border-radius:5px;font-size:13.5px;color:var(--ink-2)}
+.pseudo button::before{content:attr(data-n)". ";color:var(--ink-3)}
+.pseudo button[aria-pressed=true]{background:var(--brand-soft);color:var(--ink)}
+.plan.collapsed .flow,.plan.collapsed .pseudo{display:none}
+
+.editor{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.editor .head{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.editor .head .file{font-family:var(--mono);color:var(--ink)}
+.code{flex:1;font:14.5px/1.75 var(--mono);padding:12px 0;overflow:auto;position:relative;background:#fcfdfd}
+.ln{display:flex;position:relative;min-height:25px}
+.ln .n{width:46px;text-align:right;padding-right:14px;color:#9aa8ae;user-select:none}
+.ln .t{white-space:pre;flex:1;padding-right:12px}
+.ln.cur{background:#fff8d6}.ln.cur .n{color:var(--ink);font-weight:700}
+.ln.cur .n::before{content:"➜";position:absolute;left:6px;color:var(--warn)}
+.ln.added{background:var(--ok-soft)}.ln.added .n{color:var(--ok);font-weight:700}
+.ln.err .t{text-decoration:underline wavy var(--err);text-underline-offset:5px}
+.ln.err{background:var(--err-soft)}
+.ln.zone-hl{background:var(--brand-soft)}
+.kw{color:#7a2fa3}.num{color:#0b6e4f}.fn{color:#2f5fb8}.str{color:#a1442a}.cm{color:#8a979c}
+.placeholder{color:#97a5ab;font-style:italic}
+.tip{position:absolute;background:#1e2c33;color:#fff;font:13px/1.4 var(--font);padding:7px 10px;border-radius:7px;box-shadow:0 6px 18px #0003;z-index:5;white-space:nowrap}
+.tip code{color:#a8f0cf}
+.tip::after{content:"";position:absolute;left:-6px;top:10px;border:6px solid transparent;border-left:0;border-right-color:#1e2c33}
+.why{font-family:var(--font);margin:6px 14px 0 60px;border:1px solid var(--ok);background:var(--surface);border-radius:8px;padding:10px 12px;font-size:13.5px;box-shadow:0 4px 14px #0001;max-width:560px}
+.why b{color:var(--ok)}
+.why .row{display:flex;gap:8px;margin-top:8px}
+
+.toolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.toolbar .sp{flex:1}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.primary:hover{background:#184a3e}
+.btn.stop{background:var(--err);border-color:var(--err);color:#fff}
+.btn.quiet{border-color:transparent;background:none;color:var(--ink-2)}
+.btn[aria-expanded=true]{background:var(--brand-soft);border-color:var(--brand-line)}
+.kbd{font:11px var(--mono);border:1px solid #ffffff66;border-radius:4px;padding:0 4px;opacity:.85}
+.btn:not(.primary) .kbd{border-color:var(--line-strong);color:var(--ink-3)}
+.helpnote{font-size:12px;color:var(--ink-3);text-align:right;line-height:1.3}
+
+/* ===== Right: context pane ===== */
+.right{min-height:0}
+.pane{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px}
+.tab{border:0;background:none;padding:12px 12px 10px;font-weight:600;color:var(--ink-3);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand)}
+.tab .badge{display:inline-block;min-width:8px;height:8px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:middle}
+.pane-body{padding:16px 18px;overflow:auto;flex:1}
+.empty{color:var(--ink-2);text-align:center;padding:34px 10px}
+.empty .big{font-size:30px;opacity:.5}
+.terminal{background:#18242a;color:#e6f1ee;font:14px/1.6 var(--mono);border-radius:8px;padding:12px 14px;white-space:pre-wrap;min-height:60px}
+.terminal .dim{color:#8ea3a9}
+.terminal .e{color:#ffb4ac}
+.res{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;display:grid;grid-template-columns:28px 1fr;gap:2px 8px}
+.res .ic{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.res b{font-size:14.5px}.res span{font-size:13.5px;color:var(--ink-2)}
+.res.ok{background:var(--ok-soft);border-color:#b8dcc6}.res.ok .ic{background:var(--ok);color:#fff}
+.res.notyet{background:var(--warn-soft);border-color:#ecd49b}.res.notyet .ic{background:var(--warn);color:#fff}
+.res.err{background:var(--err-soft);border-color:#efc3bf}.res.err .ic{background:var(--err);color:#fff}
+.attempt{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--surface-2);font-size:13.5px}
+.attempt b{font-size:14px}
+.next{margin-top:14px;width:100%;justify-content:center;padding:11px}
+.sec{margin-top:16px}
+.sec h3{font-size:13px;margin:0 0 6px;color:var(--ink-2)}
+
+/* step-through */
+.scrub{margin-top:4px}
+.scrub input[type=range]{width:100%;accent-color:var(--brand);height:24px}
+.ticks{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink-3);padding:0 2px}
+.stepctl{display:flex;gap:6px;align-items:center;margin:8px 0 12px}
+.stepctl .pos{margin-left:auto;font-size:13px;color:var(--ink-2)}
+.now{background:#fff8d6;border:1px solid #efdc8c;border-radius:8px;padding:9px 12px;font-size:14px}
+.now code{background:#fff;border-radius:4px;padding:1px 6px}
+table.vars{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.vars th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.vars td{padding:7px 8px;border-bottom:1px solid var(--line)}
+table.vars td:first-child{font-family:var(--mono);font-weight:600}
+table.vars td.v{font-family:var(--mono)}
+table.vars tr.changed td{background:var(--ok-soft)}
+table.vars .tag{font:600 11px var(--font);color:var(--ok);margin-left:6px}
+table.vars .none{color:var(--ink-3);font-style:italic;font-family:var(--font)}
+.fine{font-size:12.5px;color:var(--ink-3);margin-top:10px}
+
+/* help */
+.private{display:flex;gap:8px;background:var(--info-soft);color:#24467f;border-radius:8px;padding:9px 12px;font-size:13.5px;margin-bottom:14px}
+.hcat{display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:10px 12px;margin-bottom:8px}
+.hcat:hover{border-color:var(--brand-line)}
+.hcat b{font-size:14.5px}.hcat span{grid-column:1;font-size:13px;color:var(--ink-2)}
+.hcat .str{grid-row:1/span 2;grid-column:2;display:flex;gap:2px}
+.hcat .str i{width:5px;height:14px;border-radius:2px;background:var(--line-strong)}.hcat .str i.on{background:var(--brand)}
+.hcat[aria-expanded=true]{border-color:var(--brand);background:var(--brand-soft)}
+.htext{border-left:3px solid var(--brand);padding:8px 12px;margin:-2px 0 10px 6px;font-size:14px;background:var(--surface)}
+.scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-3);margin:-4px 2px 10px}
+.linkbtn{border:0;background:none;color:var(--brand);font-weight:600;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+
+/* focus mode */
+.app.focus .left .dim-in-focus,.app.focus .plan .flow .node:not([aria-pressed=true]){opacity:.35}
+.app.focus .right{opacity:.45}
+
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<!-- Mockup controls: switch between workspace states. Not product UI. -->
+<div class="mock-bar" role="toolbar" aria-label="Mockup state">
+  <b>Mockup · Problem Workspace</b>
+  <button data-state="start">1 · First open</button>
+  <button data-state="hint">2 · Hint</button>
+  <button data-state="nextstep">3 · Next step</button>
+  <button data-state="pass">4 · Run: passed</button>
+  <button data-state="concept">5 · Run: concept not yet</button>
+  <button data-state="error">6 · Run: error</button>
+  <button data-state="trace">7 · Step through</button>
+  <span class="sp"></span><span>Static prototype — no real Python runs here</span>
+</div>
+
+<div class="app" id="app">
+  <!-- ===== Top bar: where am I, is it saved, everything else in one menu ===== -->
+  <header class="top">
+    <button class="back" aria-label="Back to session">‹ Session</button>
+    <div class="progress"><span class="dots" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>Task 7 of 13</span></div>
+    <span class="title">Add two numbers and keep the result</span>
+    <span class="sp"></span>
+    <span class="saved" title="Saved in this browser only. No account needed.">Saved on this device</span>
+    <button class="iconbtn" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="More options">⋯</button>
+  </header>
+  <div class="menu hidden" id="menu" role="menu">
+    <button role="menuitem">Reset code<small>Back to the starting code. Undo is available.</small></button>
+    <button role="menuitem">Start this task again<small>A fresh attempt. Your earlier one is kept.</small></button>
+    <hr>
+    <button role="menuitem">Your data…<small>Export or delete what's saved on this device</small></button>
+    <button role="menuitem">Keyboard shortcuts</button>
+  </div>
+
+  <div class="cols">
+    <!-- ===== LEFT: problem & meaning ===== -->
+    <section class="col left" aria-label="Problem">
+      <div class="card pad dim-in-focus">
+        <div class="label">Variables &amp; arithmetic</div>
+        <h1>Add two numbers and keep the result</h1>
+        <p class="prompt" id="prompt">
+          <button class="ph" data-map="in">Define two numbers</button>,
+          <button class="ph" data-map="add">add them</button>,
+          <button class="ph" data-map="store">store the result in a new variable</button>, and
+          <button class="ph" data-map="out">print the result</button>.
+        </p>
+        <div class="meaning" id="meaning" aria-live="polite"><b>Tip</b>Click an underlined phrase to see what it means in code.</div>
+      </div>
+
+      <div class="card pad goal" id="goal">
+        <div class="k" id="goalK">Start here</div>
+        <p id="goalP">Which two numbers does the problem give you? Give each one a name.</p>
+        <small id="goalS">Matches step 1 of your plan →</small>
+      </div>
+
+      <div class="card pad dim-in-focus">
+        <h2 style="margin-bottom:8px">What your program must do</h2>
+        <dl class="facts">
+          <dt>Uses</dt><dd>The numbers <b>5</b> and <b>10</b></dd>
+          <dt>Prints</dt><dd><code>15</code> on one line</dd>
+          <dt>Rule</dt><dd>Keep the sum in a <b>new</b> variable. Any names are fine.</dd>
+        </dl>
+        <details class="more" style="margin-top:8px"><summary>Break the problem down (Input · Process · Output)</summary>
+          <dl class="facts" style="margin-top:6px">
+            <dt>Input</dt><dd>5 and 10, each in a variable</dd>
+            <dt>Process</dt><dd>Add them; keep the sum in a new variable</dd>
+            <dt>Output</dt><dd>Print the stored sum</dd>
+            <dt>Limits</dt><dd>No <code>input()</code> needed</dd>
+          </dl>
+        </details>
+      </div>
+    </section>
+
+    <!-- ===== CENTRE: plan + code ===== -->
+    <section class="col centre" aria-label="Plan and code">
+      <div class="card plan" id="plan">
+        <div class="head">
+          <h2>Your plan</h2><span style="font-size:13px;color:var(--ink-3)">Problem → logic → steps in words</span>
+          <span class="sp"></span>
+          <button class="chip-btn" id="focusBtn" aria-pressed="false">◎ Focus on one step</button>
+          <button class="chip-btn" id="collapseBtn" aria-expanded="true">Hide plan</button>
+        </div>
+        <div class="flow" role="list" aria-label="Programming logic">
+          <button class="node input" data-map="in" data-node="1"><span class="role">Input</span><span>First number</span></button><span class="arrow">→</span>
+          <button class="node input" data-map="in" data-node="2"><span class="role">Input</span><span>Second number</span></button><span class="arrow">→</span>
+          <button class="node process" data-map="add" data-node="3"><span class="role">Process</span><span>Add both values</span></button><span class="arrow">→</span>
+          <button class="node store" data-map="store" data-node="4"><span class="role">Store</span><span>Keep the sum</span></button><span class="arrow">→</span>
+          <button class="node output" data-map="out" data-node="5"><span class="role">Output</span><span>Print it</span></button>
+        </div>
+        <div class="pseudo">
+          <button data-n="1" data-map="in">Give the first number a name.</button>
+          <button data-n="3" data-map="store">Add the two values; keep the answer under a new name.</button>
+          <button data-n="2" data-map="in">Give the second number a different name.</button>
+          <button data-n="4" data-map="out">Display the answer held under that new name.</button>
+        </div>
+      </div>
+
+      <div class="card editor">
+        <div class="head"><span class="file">solution.py</span><span>· ordinary Python — write it your way</span></div>
+        <div class="code" id="code" aria-label="Python editor"></div>
+        <div class="toolbar">
+          <button class="btn primary" id="runBtn">▶ Run <span class="kbd">Ctrl ↵</span></button>
+          <button class="btn" id="traceBtn">⏯ Step through</button>
+          <span class="sp"></span>
+          <div class="helpnote">Hint explains · Next step<br>writes one line with you</div>
+          <button class="btn" id="hintBtn" aria-expanded="false">💡 Hint</button>
+          <button class="btn" id="nextBtn">Next step →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RIGHT: context pane ===== -->
+    <section class="col right" aria-label="Results and help">
+      <div class="card pane">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="output">Output</button>
+          <button class="tab" role="tab" data-tab="trace">Step through</button>
+          <button class="tab" role="tab" data-tab="help">Help</button>
+        </div>
+        <div class="pane-body" id="paneBody" aria-live="polite"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const meanings={
+  in:["Define two numbers","The program needs two starting values. Give each its own name so you can use it later."],
+  add:["add them","Combine the two values using addition. Both named inputs contribute to the sum."],
+  store:["store the result in a new variable","The answer must stay available under a new name. Calculating or printing it alone does not keep it."],
+  out:["print the result","Show the value you stored, so the person running the program can see the answer."]
+};
+const H=s=>s; // code helpers
+const k=s=>`<span class="kw">${s}</span>`, n=s=>`<span class="num">${s}</span>`, f=s=>`<span class="fn">${s}</span>`;
+const CODE={
+  empty:[{t:'<span class="placeholder"># Start writing Python here — the plan above can guide you</span>'}],
+  partial:[{t:`first = ${n(5)}`},{t:`second = ${n(10)}`},{t:''}],
+  nextstep:[{t:`first = ${n(5)}`},{t:`second = ${n(10)}`},{t:`total = first + second`,c:'added'},{t:''}],
+  full:[{t:`first = ${n(5)}`},{t:`second = ${n(10)}`},{t:`total = first + second`},{t:`${f('print')}(total)`}],
+  direct:[{t:`${f('print')}(${n(15)})`}],
+  error:[{t:`first = ${n(5)}`},{t:`second = ${n(10)}`},{t:`total = first + second`},{t:`${f('print')}(totl)`,c:'err'}]
+};
+const traceEvents=[
+  {line:1,vars:{},say:"About to run line 1",out:""},
+  {line:2,vars:{first:"5"},ch:"first",say:"About to run line 2",out:""},
+  {line:3,vars:{first:"5",second:"10"},ch:"second",say:"About to run line 3 — the addition",out:""},
+  {line:4,vars:{first:"5",second:"10",total:"15"},ch:"total",say:"About to run line 4 — print",out:""},
+  {line:null,vars:{first:"5",second:"10",total:"15"},say:"Program finished",out:"15"}
+];
+let state="start", tab="output", traceIx=2, openHint=null, menuOpen=false;
+
+function renderCode(){
+  const key={start:'empty',hint:'partial',nextstep:'nextstep',pass:'full',concept:'direct',error:'error',trace:'full'}[state];
+  const lines=CODE[key];
+  const cur=state==='trace'?traceEvents[traceIx].line:null;
+  let html=lines.map((l,i)=>`<div class="ln ${l.c||''} ${cur===i+1?'cur':''}"><span class="n">${i+1}</span><span class="t">${l.t}</span></div>`).join('');
+  if(state==='nextstep') html+=`<div class="why" role="status"><b>Added one step: store the sum in a new variable</b><br>Why: the problem asks you to <i>keep</i> the result. A new variable keeps the answer available for the next line.<div class="row"><button class="btn" style="padding:4px 10px">Undo</button><button class="btn quiet" style="padding:4px 10px">Show in plan</button></div></div>`;
+  if(state==='trace'&&traceIx>=2) html+=`<div class="tip" style="left:200px;top:${12+25*1-2}px">second = <code>10</code> &nbsp;<span style="opacity:.7">at this step</span></div>`;
+  document.getElementById('code').innerHTML=html;
+}
+function strength(x){return Array.from({length:5},(_,i)=>`<i class="${i<x?'on':''}"></i>`).join('')}
+const hints=[
+  ["tools","Python tools","Which Python features do this job?",1,"Assignment gives a value a name. The + operator adds numeric values. The print function displays the value supplied to it. Which of these jobs does each part of the problem ask for?"],
+  ["variables","Variables needed","What needs a name?",2,"Think of three roles: the first starting number, the second starting number, and the calculated answer. Which role does not have a value until you have done the addition? Give that role a new name."],
+  ["logic","Programming logic","What must happen before what?",3,"(authored text)"],
+  ["pseudocode","Steps in words","The plan as plain sentences",4,"(authored text)"],
+  ["structure","Code structure","How the code is organised",5,"(authored text)"]
+];
+function pane(){
+  const B=document.getElementById('paneBody');
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===tab));
+  if(tab==='help'){
+    B.innerHTML=`<div class="private">🔒 <span>Only you see the help you use. Asking for help is a normal part of learning — nothing is lost.</span></div>
+    <h2 style="margin-bottom:4px">What kind of help?</h2><p style="font-size:13.5px;color:var(--ink-2)">Hints explain. They never change your code.</p>
+    <div class="scale"><span>Lighter</span><span>Stronger ▮▮▮▮▮</span></div>`+
+    hints.map(h=>`<button class="hcat" aria-expanded="${openHint===h[0]}" data-hint="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span><span class="str">${strength(h[3])}</span></button>${openHint===h[0]?`<div class="htext">${h[4]}</div>`:''}`).join('')+
+    `<div class="sec"><h3>Still stuck?</h3><button class="linkbtn" id="moreStruct">Show me more structure</button> <span style="font-size:13px;color:var(--ink-3)">— opens the full plan and highlights your current step</span><br><span style="font-size:13px;color:var(--ink-3)">Or use <b>Next step →</b> below the editor to write one line together.</span></div>`;
+    B.querySelectorAll('.hcat').forEach(b=>b.onclick=()=>{openHint=openHint===b.dataset.hint?null:b.dataset.hint;pane()});
+    B.querySelector('#moreStruct').onclick=()=>{document.getElementById('plan').classList.remove('collapsed')};
+    return;
+  }
+  if(tab==='trace'){
+    if(state!=='trace'){B.innerHTML=`<div class="empty"><div class="big">⏯</div><p><b>Watch your program run, one line at a time.</b></p><p>Press <b>Step through</b> below the editor. Python runs your code once and records every step, then you can drag through it.</p></div>`;return;}
+    const e=traceEvents[traceIx], prev=traceEvents[Math.max(0,traceIx-1)];
+    const names=["first","second","total"];
+    B.innerHTML=`<p style="font-size:13px;color:var(--ink-2);margin-bottom:6px">Replaying a run that already finished. Drag or use ← →.</p>
+    <div class="scrub"><input type="range" min="0" max="${traceEvents.length-1}" value="${traceIx}" id="scrub" aria-label="Execution step" aria-valuetext="Step ${traceIx+1} of ${traceEvents.length}: ${e.say}"></div>
+    <div class="ticks">${traceEvents.map(x=>`<span>${x.line?'L'+x.line:'end'}</span>`).join('')}</div>
+    <div class="stepctl"><button class="btn" id="pv" ${traceIx===0?'disabled':''}>◀ Back</button><button class="btn" id="nx" ${traceIx===traceEvents.length-1?'disabled':''}>Next ▶</button><button class="btn quiet">▶ Play</button><span class="pos">Step ${traceIx+1} of ${traceEvents.length}</span></div>
+    <div class="now">${e.line?`➜ ${e.say}: <code>${['first = 5','second = 10','total = first + second','print(total)'][e.line-1]}</code>`:'✓ '+e.say}</div>
+    <div class="sec"><h3>Variables right now</h3><table class="vars"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>${names.map(nm=>`<tr class="${e.ch===nm?'changed':''}"><td>${nm}</td><td class="v">${e.vars[nm]!==undefined?e.vars[nm]+(e.ch===nm?'<span class="tag">just set</span>':''):'<span class="none">not created yet</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sec"><h3>Printed so far</h3><div class="terminal">${e.out||'<span class="dim">(nothing yet)</span>'}</div></div>
+    <div class="sec"><h3>Connects to your plan</h3><button class="linkbtn">${['Input: first number','Input: second number','Process + Store: keep the sum','Output: print it',''][e.line?e.line-1:4]||'—'}</button></div>
+    <p class="fine">Tip: hover a variable in your code to see its value at this step. Values are recorded copies, not a live debugger.</p>`;
+    const go=i=>{traceIx=Math.max(0,Math.min(traceEvents.length-1,i));renderCode();pane();};
+    B.querySelector('#scrub').oninput=ev=>go(+ev.target.value);
+    B.querySelector('#pv').onclick=()=>go(traceIx-1);B.querySelector('#nx').onclick=()=>go(traceIx+1);
+    return;
+  }
+  // output tab
+  if(['start','hint','nextstep'].includes(state)){B.innerHTML=`<div class="empty"><div class="big">▶</div><p><b>Nothing run yet.</b></p><p>When you press <b>Run</b>, real Python runs your code and what it prints shows up here.</p></div>`;return;}
+  if(state==='pass'||state==='trace'){
+    B.innerHTML=`<h3 style="font-size:13px;color:var(--ink-2);margin:0 0 6px">Your program printed</h3><div class="terminal">15</div>
+    <div class="res ok"><span class="ic">✓</span><b>It works</b><span>It printed <code>15</code>, exactly what was expected.</span></div>
+    <div class="res ok"><span class="ic">✓</span><b>You used the idea</b><span>The sum is kept in its own variable before printing.</span></div>
+    <div class="attempt"><b>Solved on your own</b> · Independent<br><span style="color:var(--ink-2)">No code was shown to you on this attempt.</span></div>
+    <button class="btn primary next">Continue to task 8 →</button>
+    <p class="fine" style="text-align:center">Or <button class="linkbtn">Step through</button> to watch how it ran.</p>`;return;}
+  if(state==='concept'){
+    B.innerHTML=`<h3 style="font-size:13px;color:var(--ink-2);margin:0 0 6px">Your program printed</h3><div class="terminal">15</div>
+    <div class="res ok"><span class="ic">✓</span><b>It works</b><span>It printed <code>15</code>, exactly what was expected.</span></div>
+    <div class="res notyet"><span class="ic">!</span><b>Not practised yet: keeping the result</b><span>The task is about adding two named numbers and storing the sum in a new variable. Right now <code>15</code> is printed directly.</span></div>
+    <div class="sec"><button class="linkbtn" data-goto-plan>See this in your plan</button> · <button class="linkbtn" data-goto-help>Get a hint about variables</button></div>
+    <div class="attempt"><b>Not finished yet</b><br><span style="color:var(--ink-2)">Correct output is a good start. Finishing means practising the idea too.</span></div>`;return;}
+  if(state==='error'){
+    B.innerHTML=`<h3 style="font-size:13px;color:var(--ink-2);margin:0 0 6px">Python stopped with an error</h3>
+    <div class="terminal"><span class="e">NameError: name 'totl' is not defined. Did you mean: 'total'?</span>
+<span class="dim">  line 4, in &lt;module&gt;</span></div>
+    <div class="res err"><span class="ic">?</span><b>What this means</b><span>Python tried to use a name that is not currently defined. Check where that name should be created, whether that step ran, and whether the spelling matches.</span></div>
+    <div class="sec"><h3>Try next</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">⏯ Step through to line 4</button><button class="btn">💡 Hint: Variables needed</button></div></div>
+    <p class="fine">Errors are normal — they're how Python tells you what to check. Line 4 is marked in your code.</p>`;return;}
+}
+function render(){
+  document.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===state));
+  tab={start:'output',hint:'help',nextstep:'output',pass:'output',concept:'output',error:'output',trace:'trace'}[state];
+  if(state==='hint')openHint=openHint||'variables';
+  document.getElementById('hintBtn').setAttribute('aria-expanded',tab==='help');
+  const run=document.getElementById('runBtn');
+  // node completion marks
+  const done={start:[],hint:[1,2],nextstep:[1,2,3,4],pass:[1,2,3,4,5],concept:[],error:[1,2,3,4],trace:[1,2,3,4,5]}[state];
+  document.querySelectorAll('.node').forEach(nd=>nd.classList.toggle('done',done.includes(+nd.dataset.node)));
+  const goals={start:["Start here","Which two numbers does the problem give you? Give each one a name.","Matches step 1 of your plan →"],
+    hint:["Current step","Add the two values and keep the answer under a new name.","Step 3 of your plan · the problem says “store the result in a new variable”"],
+    nextstep:["Current step","Display the answer held under that new name.","Step 4 of your plan · “print the result”"],
+    pass:["Done","All four steps are in your code.","Run checked it with real Python."],
+    concept:["Current step","Keep the sum in a new variable, then print that variable.","Step 3 of your plan"],
+    error:["Fix the error","Python stopped on line 4.","Read “What this means” on the right, then check that line."],
+    trace:["Watching it run","Follow how each variable gets its value.","Drag the slider in Step through →"]}[state];
+  goalK.textContent=goals[0];goalP.textContent=goals[1];goalS.textContent=goals[2];
+  renderCode();pane();
+}
+function selectMap(m){
+  document.querySelectorAll('[data-map]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.map===m));
+  document.getElementById('meaning').innerHTML=`<b>“${meanings[m][0]}”</b>${meanings[m][1]}`;
+  const lines={in:[1,2],add:[3],store:[3],out:[4]}[m];
+  document.querySelectorAll('#code .ln').forEach((l,i)=>l.classList.toggle('zone-hl',lines.includes(i+1)&&!l.classList.contains('cur')));
+}
+document.querySelectorAll('[data-map]').forEach(el=>el.addEventListener('click',()=>selectMap(el.dataset.map)));
+document.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{state=b.dataset.state;traceIx=2;render()});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.tab;pane()});
+hintBtn.onclick=()=>{tab=tab==='help'?'output':'help';hintBtn.setAttribute('aria-expanded',tab==='help');pane()};
+traceBtn.onclick=()=>{state='trace';traceIx=0;render()};
+runBtn.onclick=()=>{state='pass';render()};
+nextBtn.onclick=()=>{state='nextstep';render()};
+focusBtn.onclick=()=>{const on=focusBtn.getAttribute('aria-pressed')!=='true';focusBtn.setAttribute('aria-pressed',on);app.classList.toggle('focus',on);if(on)selectMap('store')};
+collapseBtn.onclick=()=>{const p=document.getElementById('plan');p.classList.toggle('collapsed');collapseBtn.textContent=p.classList.contains('collapsed')?'Show plan':'Hide plan'};
+menuBtn.onclick=()=>{menuOpen=!menuOpen;menu.classList.toggle('hidden',!menuOpen);menuBtn.setAttribute('aria-expanded',menuOpen)};
+document.addEventListener('keydown',e=>{if(state==='trace'&&tab==='trace'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.type!=='range'){traceIx=Math.max(0,Math.min(traceEvents.length-1,traceIx+(e.key==='ArrowRight'?1:-1)));renderCode();pane();}});
+const initial=new URLSearchParams(location.search).get('state'); if(initial)state=initial;
+render();
+</script>
+</body>
+</html>

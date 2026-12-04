@@ -44,7 +44,7 @@ test("keyboard-written correct code is Independent with readable, focusable atte
   await focusEditor(page); await page.getByRole("textbox", { name: "Python source" }).pressSequentially(canonical, { delay: 1 });
   expect(await source(page)).toBe(expected); await classification(page, "incomplete", 0);
   await expect(page.getByTestId("runtime-state")).toHaveText("idle"); await run(page); await classification(page, "independent", 0);
-  const region = page.getByRole("region", { name: "Current attempt", exact: true });
+  const region = page.getByRole("region", { name: "This attempt", exact: true });
   await region.focus(); await expect(region).toBeFocused(); await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite");
   await expect(region).toContainText("without code-revealing help"); await expect(region).toContainText("not skill mastery");
   expect(await source(page)).toBe(expected); await page.screenshot({ path: "test-results/unit-8-independent.png", fullPage: true });
