@@ -557,3 +557,23 @@ Asked to choose (PROMPTS 48), the owner picked "two boxes + feature demos + road
     - the 8 browser specs that open the homepage passed (56 tests) on a fresh production build;
     - type check, lint and 1693 unit tests are clean;
     - the full browser suite passed (356) on the build before these road changes.
+
+## 2026-12-05 · Portfolio demo deployment, decision 0005 (PROMPTS 53–54) — in progress
+
+The owner started the portfolio-demo deployment (PROMPTS 53). Asked to choose (PROMPTS 54), the owner:
+- approved committing all of decision 0011 and pushing `release/v0.1-readiness` to the private repository;
+- will import the repository on the Vercel website;
+- keeps Vercel's login protection on the preview, with an automation bypass key for the tests.
+
+- **Committed and pushed.** Commit `83cfcd5` holds decision 0011 stages 1–3 and the homepage. The client/source/worker secret audit passed first. `main` is unchanged.
+- **Data statements reviewed** in the source, for the guest-only setup with Supabase unset:
+  - With cloud saving unconfigured, the page says "Saved on this device." and "Learning continues on this device. Cloud saving is unavailable."
+  - Source snapshots are taken at Run and Debug, not per keystroke.
+  - The export schema refuses traces and credentials.
+  - There are no analytics and no requests to outside servers.
+  - "About 10 minutes" matches specification §5.1, where ten minutes is a design target.
+  - "Nothing is locked" matches the Basics and Advanced pages.
+  - The live preview still has to be checked.
+- **Smoke configuration.** `playwright.smoke.config.ts` can read `SMOKE_BASE_URL` and `VERCEL_AUTOMATION_BYPASS_SECRET` from the git-ignored `.env.smoke.local`. It sends the secret only as Vercel's bypass header (with the bypass cookie, so worker and Wasm requests pass too) and turns traces off. `docs/demo-deployment.md` is updated to match.
+- **Local smoke** on the production build (Chromium) passed: editor ready in 0.5 s, first Run in 1.9 s, Stop and replay working.
+- **Waiting for:** the owner's Vercel import, the preview URL and the bypass key.

@@ -822,3 +822,15 @@ Every topic, in order帮我优化一下，更有趣味
 Every topic, in order增加一点实用信息
 ~~~~
 
+## 53. 2026-12-05 13:15 UTC · Instruction
+
+~~~~text
+作品集演示上线（决定 0005）	私有 GitHub 仓库和 Vercel 预览部署；在真实网址上确认编辑器、Python 运行和停止都正常；检查网页上关于数据的说法是否属实	中等，需要你提供 Vercel 账号
+~~~~
+
+## 54. 2026-12-05 13:17 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "首页等改动目前还没有提交。部署需要先把代码推送到私有 GitHub 仓库。可以把这些改动一起提交，并推送 release/v0.1-readiness 分支吗？这个分支已有 8 个提交还没推送，加上这次就是 9 个。推送不会影响 main 分支，Vercel 会把这个分支做成“预览部署”。"="提交并推送（推荐）", "Vercel 需要用你自己的账号连接（我不能替你登录）。你想用哪种方式？"="我在 Vercel 网站上导入（推荐）", "Vercel 的预览网址默认开启“登录保护”：只有登录了你 Vercel 账号的人才能打开。作品集可能需要别人也能看。你想怎样？"="先保留保护，只给自动测试开通行证（推荐）". You can now continue with these answers in mind.
+~~~~
+
