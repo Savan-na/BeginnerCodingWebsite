@@ -360,3 +360,200 @@ The owner asked for one Combined problem per new topic, starting with `while`, r
   - Type check, lint, content validation and 1702 unit tests are clean.
   - Production build is clean. The full browser suite on that build: 360 passed (18.1 min), 25 of them new.
 - **Committed** after the owner's confirmation (PROMPTS 39).
+
+## 2026-12-05 · Plan: homepage redesign and a livelier Quick Practice (PROMPTS 39) — approved (PROMPTS 40)
+
+The owner confirmed the topic problems (committed e53b6fe) and asked for a homepage redesign plan, plus a full rework of Start Quick Practice: more fun, and a fresh start on every click (PROMPTS 39).
+
+Findings:
+
+- **Start does not start fresh.** It opens an intro page, and **Start practice** then reopens the last unfinished practice. A first practice always uses the same fixed order.
+- **The session page is hard to use.** Grey, low-contrast text, no page margins, dropdowns for answers, and plain feedback.
+- **The pool is small.** Quick Practice draws on 20 short tasks about variables and loops only, plus workspaces. The new topics have no short tasks.
+- **The homepage is out of date.** It is light while every practice page is dark. It shows neither Basics, Combined and Advanced nor the 12 topics. A large account and data panel repeats the footer.
+
+The plan is in the reply to PROMPTS 39. Spec limits that apply:
+
+- 10–15 tasks, at most three of one form, one workspace (§5.2, §7.3);
+- no XP, stars, streaks, percentages or rankings (P9);
+- the first session in a safe authored order (§7.5);
+- at most two actions to a first interaction (§5.1).
+
+The owner approved every recommendation (PROMPTS 40) and asked for the work in four stages, recorded in `docs/decisions/0011-quick-practice-and-homepage.md`. Specification §5.1, §5.2 and §7.5 are amended.
+
+## 2026-12-05 · Decision 0011 stage 1: Start means a new practice, and the practice page looks right (PROMPTS 40) — awaiting the owner's review
+
+- **Start opens a new practice.**
+  - **Start Quick Practice** on the homepage goes straight to the first task of a new practice (`/session?new=1`). The intro page is gone; `/practice` now redirects there.
+  - The first practice on a device keeps the safe authored order. Every later one gets a new seed (`lib/session/quick-options.ts`).
+- **Continue.** An unfinished practice that has been worked on is kept. The homepage and the practice page show "Continue your last practice · task i of n" (`features/session/continue-practice.tsx`). An untouched practice is not offered.
+- **New practice.** The practice page's top bar has **New practice ▾**. It opens the options and asks for confirmation (**Shuffle a new practice** or **Keep going**).
+- **Adjust.** Beside Start, a small **Adjust** opens Topics (Mixed, Variables, Loops) and Tasks (10, 13, 15). The real session planner decides what can be offered. Options the pool cannot fill are disabled with the reason. For example, Loops opens after a first finished practice.
+- **The practice page's look** (`app/session.css`).
+  - It uses the same dark style as the problem pages: a sticky top bar and one big task card in a readable column with page margins.
+  - Each card has a plain-words title, such as "Pick the right answer".
+  - Answers are large choice buttons (a radio group, so the arrow keys work) instead of dropdowns. Check answer waits until every choice is made.
+- **Tests:**
+  - New `tests/unit/quick-options.test.ts` (5) covers the first-practice order, new seeds, length, the at-most-three-per-form limit, scope and the disabled reasons.
+  - Browser tests now use the new Start flow and the choice buttons (shared helper `tests/e2e/choice.ts`).
+  - Type check, lint, content validation and 1707 unit tests are clean. Production build is clean. The full browser suite: 360 passed (22.5 min).
+- **Next:** stage 2, the fun parts (deal, trail, reveal, finish).
+
+## 2026-12-05 · Decision 0011 stage 2: the fun parts (PROMPTS 40) — awaiting the owner's review
+
+None of these is a score: no points, stars, streaks, percentages or rankings.
+
+- **Stepping-stone trail** (`features/session/quick-trail.tsx`).
+  - One stone per task, with its task-type icon, on a row tilted slightly back (2.5D).
+  - Finished stones glow green and the current one rises.
+  - A stone opens when every earlier task is finished, the session's own rule. Each stone has a spoken name, such as "Task 3 of 13: What will Python print?, finished".
+- **The deal.** A new practice opens by dealing the stones face down and flipping them over (a short 3D flip), so the learner sees the mix of task types. There is no extra click.
+- **Reveal.**
+  - A right answer briefly lifts the card with a green glow.
+  - A wrong answer now says **Not quite** (it said "Incorrect"). It shows the right answer and reasoning, then adds: "Change your answer and check again whenever you like. Trying again is never a penalty." There is no shake and no automatic move on.
+- **Finish** ("Practice finished").
+  - **Shuffle a new practice** keeps the same length and topics.
+  - **What you can do now** shows the existing capability findings as cards.
+  - **Your trail** lists every task with its plain title and what it practised. Each opens for review.
+  - The recommended next step is now labelled **Start the recommended practice**.
+- **Motion.** All motion is off when the system asks for reduced motion.
+- **Tests:**
+  - The browser journey now checks the finished trail and the Shuffle link, and saves a screenshot.
+  - Texts updated in tests: "Not quite" and "Practice finished".
+  - Lint and 1707 unit tests are clean. The affected browser specs passed: 49. The full browser suite: 360 passed (17.0 min).
+
+## 2026-12-05 · Decision 0011 stage 3: the homepage (PROMPTS 40) — awaiting the owner's review
+
+- **Dark, like the practice pages** (`app/page.tsx`, `app/home.css`). A simple top bar has the site name and links to Quick Practice, Practice path, Topics and How help works.
+- **Hero.** The welcome sentence, **Start Quick Practice** with **Adjust**, a **Practice path** button, and the Read → Arrange → Run → Understand demo restyled dark.
+- **Continue strip** (`features/homepage/continue-strip.tsx`). It appears only when there is saved work: the last unfinished Quick Practice, and the last Basics and Combined problems opened on this browser.
+- **Four ways to practise:**
+  - Quick Practice, Basics (34), Combined (17) and Advanced (6). The counts come from the content.
+  - Each card has a small preview: the three existing labelled examples, and Advanced problem titles.
+- **Topic map.**
+  - It has every Basics topic group in learning order. There are 13 (Sequence … Notes), not twelve as first planned; decision 0011 is corrected to say so.
+  - Each tile opens that topic's first Basics problem through the new `/practice-path?problem=<id>`. There are no percentages.
+- **How help works.** Four cards: Hint never changes code; Next Step adds one step and is recorded as help; the learning report; your pace ("Not quite", no timer, no score).
+- **The large account and data panel left the homepage.** The compact footer (**Report & data**, **Your data**) remains, and the full panel stays on `/data`. After deleting learning data or a linked account, the site now opens `/data` instead of the homepage, so the confirmation notice is still shown.
+- **Motion.** The cards lift slightly on hover and the hero text rises in. Both are off under reduced motion.
+- **Tests:**
+  - Browser specs were updated for the new homepage and the `/data` panel.
+  - A new browser test checks that a topic tile opens the right Basics problem and that the continue strip appears only with saved work.
+  - Type check, lint, content validation and 1707 unit tests are clean. Production build is clean. The affected browser specs passed.
+
+## 2026-12-05 · Homepage redesigned as a learning road (PROMPTS 42) — awaiting the owner's review
+
+The owner rejected the stage 3 homepage (PROMPTS 42): it read as a generic AI template, with too much text, an advertising tone, little motion and an unclear main idea. Asked to choose, the owner picked the **learning road** direction. Decision 0011 §3 and specification §5.1 are revised to match.
+
+- **Hero.**
+  - One sentence and **Start Quick Practice** with Adjust.
+  - Beside it, a **five-step loop** (Read → Plan → Code → Run → Understand) flips one tiny example card through the steps (`features/homepage/step-loop.tsx`). The same colours mark the same idea in every step. It pauses on pointer or choice, and does not auto-advance under reduced motion.
+- **The learning road** (`features/homepage/roadmap.tsx`).
+  - One winding, slightly tilted path: Quick Practice → the 13 Basics topics → Combined → Advanced. The path draws itself, stops rise in turn, and a light travels along it.
+  - Pointing at a stop shows its first problems. Each stop opens its place.
+  - Finished topics glow and the next topic is ringed. There are no percentages.
+  - On phones the road becomes a vertical trail.
+- **Top bar.** The site name, Continue links (only with saved work) and Practice path.
+- **Removed** (git history keeps them):
+  - the old interactive demo: `features/homepage/interactive-programming-explainer.tsx` and its parts, `lib/homepage/demo.ts`, `tests/unit/homepage-demo.test.ts` and `tests/e2e/interactive-homepage.spec.ts`;
+  - the example previews;
+  - the four practice cards, the help section and the topic grid;
+  - their CSS.
+- **Tests.** Browser specs now check the loop's five steps, the sixteen road stops, that a road stop opens the right Basics problem, and the Practice path link.
+
+## 2026-12-05 · Homepage rebuilt around a playable mini workspace (PROMPTS 44) — awaiting the owner's review
+
+The owner's feedback on the learning-road version (PROMPTS 44):
+
+1. Adjust overlapped the page.
+2. Tilted shapes look odd, on the homepage and elsewhere.
+3. Adjust belongs inside Quick Practice.
+4. The page still lacked fun, interaction and polish.
+5. The step loop was too thin to show how the method helps beginners and advanced students.
+
+Asked to choose, the owner picked "both": a playable mini workspace plus a three-stage scroll explanation. Decision 0011 §3 and specification §5.1–5.2 are updated.
+
+- **Points 1 and 3.** The homepage no longer has Adjust. Length and topics are chosen inside Quick Practice under **New practice ▾**. The unused homepage `QuickStart` component and its CSS are removed.
+- **Point 2.** There are no tilted shapes: the homepage road is flat and the Quick Practice trail is flat. Only the short flip of the deal remains.
+- **Points 4 and 5: the mini workspace** (`features/homepage/mini-workspace.tsx`, data in `lib/homepage/showcase.ts`).
+  - Problem, Plan and Code panes, with a Beginner / Advanced switch. Advanced is a function totalling dictionary values.
+  - Choosing a phrase, plan line or code line lights all three.
+  - Hint teaches and shows "code unchanged".
+  - Next Step adds one line and says why. The `for` line arrives with a `pass` body, so every stage is valid Python.
+  - **Run uses real Python** (the existing worker, loaded on first Run). A slider replays each recorded step with values and output, ending on the printed result.
+  - Nothing is saved or recorded.
+- **Three stages** (`features/homepage/stage-tour.tsx`).
+  - Basics, Combined and Advanced, each with who it is for, two concrete points and a link.
+  - A sticky picture follows the stage on wide screens; on narrow screens each stage has its own picture.
+  - The Basics picture uses the real "Store a value" rule and its real "Not Python" forms.
+- **The road** stays below as "Every topic, in order", flat.
+- **Removed:** the five-step loop (`features/homepage/step-loop.tsx`).
+- **Tests:**
+  - New `tests/unit/homepage-showcase.test.ts` (4) covers the mappings, Hint coverage, the `pass` placeholder, replay frames and the import boundary.
+  - New `tests/e2e/homepage.spec.ts` (2) covers linked highlighting, Hint not changing code, Next Step adding one line, and real Runs printing 9 and 8.
+  - Homepage specs are updated.
+  - Type check, lint, content validation and 1692 unit tests are clean. Production build is clean. The homepage-related browser specs passed: 24.
+
+## 2026-12-05 · Homepage: Quick Start box, staged-training carousel and feature demos (PROMPTS 46–48) — awaiting the owner's review
+
+The owner kept the idea of the three stages but changed the page (PROMPTS 46–47):
+- no playable mini workspace;
+- a Quick Start box with a smaller picture of the practice page, opening Quick Practice;
+- a "staged training" box whose Basics, Combined and Advanced pictures can be swiped;
+- below them, each stage's features as short demos with a pretend mouse pointer, the stage name staying at the top.
+
+Asked to choose (PROMPTS 48), the owner picked "two boxes + feature demos + road" and demos that play once, in English. Decision 0011 §3 and specification §5.1 are updated.
+
+- **Quick Start** (`app/page.tsx`).
+  - The h1, one line about length and **Start Quick Practice** sit on the left; a picture of the real Quick Practice page sits on the right.
+  - The Start link is stretched over the box, so a click anywhere in it starts a new practice.
+- **Staged training** (`features/homepage/stage-carousel.tsx`).
+  - Three real screenshots in a scroll-snap track: swipe, arrows, stage buttons, or ← and →.
+  - Each slide is a link to `/practice-path`, `/problem/add-two-numbers?from=path` or `/practice-path/advanced`.
+- **Screenshots.** `scripts/capture-home-shots.mjs` takes them from a fresh guest browser into `public/home/` (quick, basics, combined, advanced). Retake them when those pages change.
+- **Feature demos** (`features/homepage/feature-demos.tsx`, player in `features/homepage/demo-player.tsx`).
+  - Nine demos, three per stage. The stage header is sticky inside its stage, so the next stage's header pushes it away.
+  - Each demo is a list of timed beats; the pointer moves to the element named by `data-at` and can click.
+  - A demo plays once at half visibility, pauses off screen and has Replay. Reduced motion shows the final picture with ①②③ markers and no pointer.
+  - The demo text reuses real content: the "Order of calculation" and "Store a value" rules with Python's real messages, and the add-two-numbers problem and plan.
+  - The demos import no runtime, persistence or learning policy.
+- **Removed:** the mini workspace, `lib/homepage/showcase.ts`, the three-stage tour and their tests and CSS.
+- **Fixed:** the homepage top bar is now really sticky. A more specific practice-page rule had made it scroll away.
+- **Numbering.** PROMPTS.md now numbers the tilted-road feedback as 44, not 43. Earlier references in LOG.md, decision 0011 and `app/session.css` are corrected.
+- **Tests:**
+  - New `tests/unit/homepage-demos.test.ts` (5) checks that:
+    - every pointer target exists at its beat;
+    - every final picture shows its result and markers;
+    - Hint keeps the code and Next Step adds one line;
+    - the demos import no runtime, storage or policy.
+  - `tests/e2e/homepage.spec.ts` (4) is rewritten to cover:
+    - the whole box opening Quick Practice;
+    - paging the carousel and opening a slide;
+    - a demo playing to its result and replaying;
+    - reduced motion.
+  - The landing and `/data` specs are updated.
+  - Type check, lint, content validation and 1693 unit tests are clean. The production build is clean. The homepage-related browser specs passed: 26.
+- **Follow-up (PROMPTS 49–50).** The owner asked for Staged training to use a button like Quick Start.
+  - The box now has the same layout as Quick Start: kicker, heading, stage buttons, one line and a main **Open <stage>** button on the left, and the swipeable pictures with arrows and dots on the right.
+  - The caption over the pictures is removed.
+  - The carousel browser test now opens the stage through the main button.
+- **Follow-up (PROMPTS 51).** The owner asked for "Every topic, in order" to be more fun (`features/homepage/roadmap.tsx`).
+  - Each topic's stone shows a small piece of Python for its topic (`1→2`, `x =`, `+ *`, `print`, `[ ]`, `for`, `if`, `while`, `.up`, `def`, `{ }`, `try`, `#`), with its number in a corner badge.
+  - On wide screens the road draws itself as the page scrolls. A glowing traveller follows the drawn end. Stops not reached yet are small and faded, and pop up when reached. The road is complete by the end of the page.
+  - The hover card adds one example line of Python above the first problems.
+  - With reduced motion, or on phones, the whole road shows at once with no traveller.
+  - The old looping dot and the timed road animation are removed.
+  - Finished and next marks are unchanged. There are no percentages.
+- **Follow-up (PROMPTS 52).** The owner asked for some practical information on the road. It uses only facts the site already has:
+  - **Above the road:**
+    - the counts: 13 Basics topics, 34 Basics problems, 17 Combined, 6 Advanced;
+    - a legend: finished on this device, next, and "Nothing is locked: start at any stop.";
+    - a link to the next topic, or "Start with Quick Practice" before any progress.
+  - **Under each stop**, its size ("3 problems"; Quick Practice "13 tasks · about 10 min"). After progress, Basics topics and Advanced show "1 of 3 done" or "✓ all 3 done". Combined shows only its size, because its completion is not in the simple practice record.
+  - **The hover card** starts with the stop's name and size.
+  - On phones the stones have one width so the labels line up.
+  - **Tests:**
+    - a new homepage browser test checks the counts, the legend, the absence of %, the next link and a stop's size and code mark;
+    - the 8 browser specs that open the homepage passed (56 tests) on a fresh production build;
+    - type check, lint and 1693 unit tests are clean;
+    - the full browser suite passed (356) on the build before these road changes.

@@ -3,7 +3,9 @@ import { startSession,validateSession } from "../../lib/session/state";
 import { planSession } from "../../lib/session/planner";
 import type { SessionRecord } from "../../lib/contracts/session";
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
-import { recommendExperience } from "../../lib/evidence/recommend-experience";
+import { recommendExperience, evidenceEligibility } from "../../lib/evidence/recommend-experience";
+import { planQuickPractice, DEFAULT_QUICK, type QuickOptions } from "../../lib/session/quick-options";
+import { firstEligibility } from "../../lib/session/planner";
 import { cloudSessionChanged } from "../../lib/persistence/cloud/browser-session";
 import {registerLearnerMemory} from "../../lib/persistence/learner-memory";
 
@@ -21,12 +23,20 @@ export class SessionContinuity {
   private queue:Promise<void>=Promise.resolve();
   private disposed=false;
   constructor(private readonly publish:(record:SessionRecord|null,status:string)=>void,private readonly open:()=>Promise<SessionStore>=openSessionStore){}
-  async load(start=false,id?:string,fresh=false,from?:string){
+  async load(start=false,id?:string,fresh=false,from?:string,quick:QuickOptions=DEFAULT_QUICK){
     await this.flush();this.store?.close();this.store=null;this.paused=false;this.dirty=false;
     let status="Saved on this device.";
     try{this.store=await this.open();this.record=fresh?null:await this.store.read(id);this.persistedRevision=this.record?.revision??null;const key=id??this.record?.id;if(this.record)visitPersisted.add(this.record.id);if(key&&!this.record&&visitPersisted.has(key)){visitSessions.delete(key);visitOnly.delete(key);visitPersisted.delete(key);}if(key&&visitOnly.has(key)&&visitSessions.has(key)){this.record=visitSessions.get(key)!;this.paused=true;status="Session is in this visit only; local saving is paused.";}}
     catch{this.record=visitSessions.get(id??visitActive??"")??null;this.paused=true;status="Local session saving unavailable or incompatible. Stored data has not been overwritten.";}
-    if(!this.record&&start&&!id){let result=planSession(fresh?crypto.randomUUID():"first-session-v1");
+    if(!this.record&&start&&!id){let result=planSession("first-session-v1");
+      // Start Quick Practice (decision 0011): always a new practice. The first one on this device keeps
+      // the safe authored order; later ones get a new seed. The learner's own evidence decides what is oriented.
+      if(fresh&&!from){
+        const previous=await this.store?.read().catch(()=>null)??null;
+        let fromEvidence=firstEligibility,evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;
+        try{evidence=await openLearningEvidenceStore();fromEvidence=evidenceEligibility((await evidence.read()).rows);}catch{/* no evidence: first-session eligibility */}finally{evidence?.close();}
+        result=planQuickPractice(quick,fromEvidence,!previous,()=>crypto.randomUUID());
+      }
       if(fresh&&from){let evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;try{
         const prior=await this.store?.read(from);if(!prior?.completedAt)throw Error("No completed source session");
         evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result={kind:"plan",plan:next.plan};

@@ -202,6 +202,19 @@ The page explains, in plain English:
 
 Primary action: **Try a 10-minute session**. A learner can begin without registering. If persistence beyond the current device is offered, explain it only when useful. Avoid a long onboarding carousel.
 
+**Homepage (approved, decision 0011 §3 as revised in PROMPTS 42–48):**
+
+- It uses the same dark style as the practice pages. A slim top bar shows Continue links only when there is saved work, plus **Practice path**.
+- **Quick Start:** one sentence, the length of a practice, **Start Quick Practice**, and a smaller picture of the real Quick Practice page. The whole box starts Quick Practice. Length and topics are chosen inside Quick Practice.
+- **Staged training:** laid out like Quick Start. Stage buttons and a main **Open** button for the stage shown are on the left. Pictures of the real Basics, Combined and Advanced pages are on the right; they can be swiped or paged.
+- **What each stage offers:** while the stage name stays at the top, three short scripted demos per stage show one feature each, with a pretend mouse pointer and a few words of explanation.
+  - A demo plays once when it comes into view and can be replayed.
+  - With reduced motion it is a still picture with numbered steps.
+  - The demos are illustrations: nothing is run or recorded.
+- **Every topic, in order:** a flat road from Quick Practice through every Basics topic to Combined and Advanced. Each topic's stone shows a small piece of Python. On wide screens the road draws itself while scrolling and its stops pop up as they are reached. Above the road are the topic and problem counts, a legend, and a link to the next topic. Under each stop is its size, or plain counts of what is finished on this device. A topic glows when its Basics problems are finished on this device. It shows no percentages.
+- Motion is short and is off when the system asks for reduced motion. Nothing is drawn tilted.
+- The account and data controls stay in the footer, and the full panel is on `/data`.
+
 **Acceptance:** A new visitor reaches a meaningful first interaction in at most two actions; no account is required.
 
 ### 5.2 Learning Session
@@ -216,6 +229,20 @@ Quick Select → Sequence → Prediction → Keyword Mapping → Bug Hunt
 ~~~
 
 The workspace may occupy more time than a micro-interaction. Ten minutes is an invitation and design target, not a hard cutoff.
+
+**Starting and presentation (approved, decision 0011):**
+
+- **Start Quick Practice** begins a new practice every time, opening its first task in one click.
+- An unfinished practice is kept and offered as **Continue your last practice**.
+- **New practice** in the practice page's top bar asks for confirmation first.
+- **Adjust**, inside Quick Practice under **New practice ▾**, offers 10, 13 or 15 tasks and a Mixed, Variables or Loops scope. Options the authored pool cannot fill are shown disabled, with the reason.
+- **Presentation:**
+  - a new practice opens by dealing its task cards;
+  - progress is a trail of stepping stones, one per task, with quiet orientation ("Task 5 of 13");
+  - each task is one card with a plain-words title and large choice buttons;
+  - a right answer gets a brief reveal of why, and a wrong one gets "Not quite" with retry;
+  - the finish shows capability cards and a **Shuffle a new practice** action.
+- None of this is a score, and all motion is off under reduced motion.
 
 **Acceptance:** A generated session contains 10–15 task instances, no interaction form appears more than three times, and a learner can always see what the next action is.
 
@@ -355,7 +382,7 @@ Feedback should name the reasoning, not merely “correct/incorrect.” For a wr
 
 ### 7.5 Deterministic first-session path
 
-The first session uses an authored safe order with a known seed so the onboarding experience is reproducible. Later sessions may vary within the assembly constraints. Store the seed and selected content version for debugging and analytics.
+The first session uses an authored safe order with a known seed so the onboarding experience is reproducible. Later sessions may vary within the assembly constraints; each later Start Quick Practice uses a new seed (decision 0011). Store the seed and selected content version for debugging and analytics.
 
 ### 7.6 Syntax Recall and Logic Construction: approved M2.1 priority
 

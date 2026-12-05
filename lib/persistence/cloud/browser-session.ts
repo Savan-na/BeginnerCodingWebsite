@@ -51,7 +51,7 @@ export function startCloud(){
     const interrupted=(await syncStore.read()).deletion;
     if(interrupted&&!interrupted.deviceCleared){
       await syncExclusive(async()=>{await clearDeviceLearning();await syncStore!.change(s=>{if(s.deletion?.id===interrupted.id){s.deletion.deviceCleared=true;if(!s.deletion.owner)s.deletion.state="synced";}return s;});});
-      clearLearnerMemory();window.location.replace("/?learning-data="+(interrupted.owner?"pending-cloud":"device-deleted"));return;
+      clearLearnerMemory();window.location.replace("/data?learning-data="+(interrupted.owner?"pending-cloud":"device-deleted"));return;
     }
     if(!config){coordinator=new DurableSync(syncStore,localRemote,async()=>({kind:"local-only",user:null}),async()=>false,status=>{view={...view,status};publish();},syncExclusive);await coordinator.init();publish();return;}
     view={...view,configured:true};publish();

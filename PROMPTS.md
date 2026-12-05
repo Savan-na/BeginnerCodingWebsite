@@ -705,3 +705,120 @@ Your questions have been answered: "Unification plan: should the problem title m
 可以提交，开始首页，请你告诉我重新设计的计划；顺便彻底的调整Start Quick Practice，改成趣味性一点，点击按钮之后重新开始，也告诉我这个部分的完整计划。
 ~~~~
 
+## 40. 2026-12-05 07:49 UTC · Instruction
+
+~~~~text
+首页颜色： 改成和练习页一样的深色（推荐）
+没做完的旧练习： 保留并显示"继续"链接（推荐）
+要不要让学生选题量（10 / 13 / 15）和范围（变量 / 循环 / 混合）？ 推荐：默认 13 题混合，旁边放一个小小的"调整"选项。
+新主题小题（约 20 道）： 放在最后单独做（推荐）
+"发牌"开场和答对小动画可以吗？ 都很短，开了"减少动态效果"时会自动关闭。可以的。
+按照你所推荐的执行，可以增加少量2.5D动画或者3D动画。
+按照顺序依次执行“修好 Quick Practice 的按钮和练习页外观；
+加趣味部分；
+做首页；
+（可选）扩充新主题小题。”
+~~~~
+
+## 41. 2026-12-05 11:01 UTC · Instruction
+
+~~~~text
+检测进度，自动推进
+~~~~
+
+## 42. 2026-12-05 11:31 UTC · Instruction
+
+~~~~text
+我不喜欢现有首页的内容，我不喜欢“Explore an example · No score, no saved activity”“Ways to practise
+
+Four ways to practise, one idea at a time”“How help works
+
+Help is part of learning, never a penalty”“Topic map
+
+13 topics in learning order”；
+请你重新设计一个首页。
+~~~~
+
+## 43. 2026-12-05 11:34 UTC · Answer to a decision question
+
+~~~~text
+The user answered: "新首页想要哪种方向？（你列出的四块：示例演示、四种练习方式、帮助说明、主题地图，我都会去掉或彻底换掉）"="学习路线图", "文字风格上，你不喜欢的是哪一点？"="内容本身没用, 语气像广告, 太多标题和说明, 过于模板，一看就是AI按照通用母版模板生成的；过多文字；缺乏动态展示；首页想要说明的核心内容不清晰".
+~~~~
+
+## 44. 2026-12-05 11:44 UTC · Instruction
+
+~~~~text
+1. 我点击Adjuest的时候，展开的内容和下面的其他流程图产生了重叠；
+2. “
+
+<pasted_content id="29ec">
+Read
+Plan
+Code
+Run
+Understand
+</pasted_content id="29ec">
+
+”下面不需要倾斜的图标，其他地方也不需要倾斜的图标看起来很奇怪；
+3. 不需要在主页首页提供Adjust放到Quick Practice里面去让学生选择；
+4. 首页还是看起来一般般，没有趣味性，也没有吸引学生学习的互动性和趣味性和高级感；
+5. “Read
+Plan
+Code
+Run
+Understand”展示的内容非常简单，体现不了我们整个软件设计的学习方法和流程能够给学生带来的帮助，能够如何帮助初学者和高级编程学生学习
+~~~~
+
+## 45. 2026-12-05 11:45 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "第 1–3 点我直接改：去掉首页的 Adjust（Quick Practice 页里的 New practice ▾ 已经能选题量和范围），所有倾斜效果全部拿掉（首页卡片、路线图，以及 Quick Practice 的踏脚石），保留平面设计。第 4、5 点需要把首页中间那块换成更有说服力的东西，你倾向哪种？"="两者结合". You can now continue with these answers in mind.
+~~~~
+
+## 46. 2026-12-05 11:56 UTC · Instruction
+
+~~~~text
+现有的Basics,Combined,Advanced展示很好，但是我想稍微优化一下：
+举例，当第一个Basics出现的时候，随着鼠标滑动，滑倒最顶端，保持，然后界面下面依次展示Basics部分的设计的特别点（按照下面的格式，左边动态演示区间，右侧简要文字说明），然后等Basics部分所有特别点展示出来了之后，运行Combined滑动往上，逐步替代掉Basics展示....
+左侧展示我们我们有的功能切片，右侧展示用处和说明。比如说，左侧展示一个我们提供的Python rules，然后模拟一个鼠标箭头，动态化点击里面的一个ORDER，然后下面出现对于的详细内容知识点介绍；比如说，展示一个Problem题目，然后模拟一个鼠标箭头点击某个下面有虚线的题目短语，自动出现CLICK提示，然后我们点击了一下（箭头高亮），然后在PLAN里出现对应部分高亮；比如说，只展示Think it through和Plan
+pseudocode
+· locked，模拟一个鼠标，排序，排列正确之后，点击确认，确认正确之后，出现伪代码，同样，这个区间的右侧是相关文字说明。
+总之你能理解我的意思吗？请你先尝试复述我的意思，变成可执行的计划，然后等我确认之后，你再开始执行。
+~~~~
+
+## 47. 2026-12-05 11:59 UTC · Instruction
+
+~~~~text
+不需要这个部分。首页最上面只要展示Quick Start 长方形区间和右侧缩小版写题界面，用户一点击，就可以自动跳转到对应界面；然后再一个长方形"阶段性训练“对应着我们的Simple,Combined,Advanced界面，可以变成用户左右滑动翻页的图片的效果
+~~~~
+
+## 48. 2026-12-05 12:03 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "首页最上面改成两块：①「Quick Start」长方形（左边文字和开始按钮，右边是缩小的真实做题界面截图，点击直接进入 Quick Practice）；②「阶段性训练」长方形（Basics / Combined / Advanced 三张真实界面截图，可左右滑动翻页，点击进入对应页面）。可以玩的 mini workspace 去掉。这两块下面还要放什么？"="两块 + 功能演示 + 路线图", "上次计划的几个细节（只有保留功能演示时才用到）：演示播放方式和说明文字语言？"="自动播一次+英文（推荐）". You can now continue with these answers in mind.
+~~~~
+
+## 49. 2026-12-05 12:24 UTC · Instruction
+
+~~~~text
+给Staged training也换成按键形式。
+~~~~
+
+## 50. 2026-12-05 12:27 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "「Staged training 也换成按键形式」，你指的是哪一种？"="像 Quick Start 一样加主按钮". You can now continue with these answers in mind.
+~~~~
+
+## 51. 2026-12-05 12:30 UTC · Instruction
+
+~~~~text
+Every topic, in order帮我优化一下，更有趣味
+~~~~
+
+## 52. 2026-12-05 12:33 UTC · Instruction
+
+~~~~text
+Every topic, in order增加一点实用信息
+~~~~
+

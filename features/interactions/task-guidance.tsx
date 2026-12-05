@@ -20,6 +20,11 @@ export function microGuidance(item: MicroDefinition): ActivityGuidance {
   }
 }
 
+/** A plain-words title for each kind of task (decision 0011 §2). */
+export function plainTitle(kind: ActivityKind): string {
+  return { select: "Pick the right answer", sequence: "Put the steps in order", arrange: "Arrange the code", predict: "What will Python print?", write: "Write a short program", observe: "Run it and watch", mapping: "Match the words to the code", bug: "Find the bug", manipulate: "Change it and see what happens" }[kind];
+}
+
 export const writeGuidance: ActivityGuidance = { kind: "write", label: "Write Python", instruction: "Write a short Python solution, then click Run." };
 export const observeGuidance: ActivityGuidance = { kind: "observe", label: "Run and Observe", instruction: "Click Play to watch the code run and see how values change." };
 export function arrangeGuidance(hasIndentation: boolean): ActivityGuidance {

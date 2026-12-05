@@ -8,26 +8,24 @@ const bundle = validateM12Bundle();
 async function start(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "Start Quick Practice", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Quick Practice", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Start practice", exact: true }).press("Enter");
   await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
 }
 
-test("landing explains the flow and keyboard entry shows orientation before any task", async ({ page }) => {
+test("landing explains the flow and keyboard entry opens a task with its orientation", async ({ page }) => {
   const requests: string[] = []; page.on("request", r => requests.push(r.url()));
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Learn Python by thinking in steps", exact: true })).toBeVisible();
-  await expect(page.locator("[data-asset-slot]")).toHaveCount(4);
-  await page.getByRole("link", { name: "See how it works", exact: true }).press("Enter");
-  await expect(page).toHaveURL(/#how-it-works$/);
-  await expect(page.getByRole("heading", { name: "Choose the next step", exact: true })).toBeVisible();
+  // Decision 0011 §3 revised (PROMPTS 42–48): Quick Start, the staged-training carousel, a demo row per stage feature, the road.
+  await expect(page.getByTestId("stage-carousel")).toBeVisible();
+  await expect(page.getByTestId("feature-demos").locator(".feat-row")).toHaveCount(9);
+  await expect(page.getByRole("heading", { name: "Basics", exact: true })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Combined", exact: true })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Advanced", exact: true })).toBeAttached();
+  await expect(page.getByTestId("roadmap").locator(".stop-link")).toHaveCount(16);
   await page.getByRole("link", { name: "Start Quick Practice", exact: true }).press("Enter");
-  await expect(page).toHaveURL(/\/practice$/);
-  await expect(page.getByText("You are about to start a short practice with 13 tasks.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Each task will tell you exactly what to do.", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("learning-session")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Start practice", exact: true })).toHaveAttribute("href", "/session?start=1");
-  await page.getByRole("link", { name: "Start practice", exact: true }).press("Enter");
+  // Decision 0011: Start opens the first task of a new practice directly; there is no intro page.
+  await expect(page).toHaveURL(/\/session\?/);
+  await expect(page.getByRole("heading", { name: "Pick the right answer", exact: true })).toBeVisible();
   await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 13");
   await expect(page.getByTestId("task-type").first()).toHaveText("Quick Select");
   await expect(page.getByTestId("task-instruction").first()).toHaveText("Choose the name that stores the score.");
@@ -77,12 +75,12 @@ test("session workspace keeps its exact position and Write Python instruction on
   await expect(page.getByTestId("task-instruction")).toHaveText("Write a short Python solution, then click Run.");
 });
 
-test("landing, intro and active task reflow at desktop, half-screen and zoom-equivalent widths", async ({ page }) => {
+test("landing and active task reflow at desktop, half-screen and zoom-equivalent widths", async ({ page }) => {
   await start(page);
   const sessionURL = page.url();
   for (const width of [1440, 960, 800, 720, 600]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ["/", "/practice", sessionURL]) {
+    for (const path of ["/", sessionURL]) {
       await page.goto(path);
       if (path === sessionURL) await expect(page.getByTestId("session-progress")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -91,9 +89,19 @@ test("landing, intro and active task reflow at desktop, half-screen and zoom-equ
     }
   }
   // Text scaling complements the 125%/150% zoom-equivalent reduced CSS viewport checks.
-  await page.goto("/practice"); await page.evaluate(() => { document.documentElement.style.fontSize = "24px"; });
+  await page.goto(sessionURL); await page.evaluate(() => { document.documentElement.style.fontSize = "24px"; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.screenshot({ path: "test-results/practice-intro-narrow.png", fullPage: true });
+  await page.screenshot({ path: "test-results/practice-session-narrow.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto("/");
   await page.screenshot({ path: "test-results/landing-desktop.png", fullPage: true });
+});
+
+test("homepage road opens a topic's first Basics problem; continue strip appears only with saved work", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".home-continue")).toBeHidden();
+  await page.getByTestId("roadmap").getByRole("link", { name: /^Functions/ }).press("Enter");
+  await expect(page).toHaveURL(/\/practice-path\?problem=/);
+  await expect(page.locator("main")).toContainText("Make a function");await expect(page.getByTestId("single-concept-problem")).toContainText("Define a function cheer");
+  await page.goto("/");
+  await expect(page.locator(".home-continue").getByRole("link", { name: /^Basics/ })).toContainText("Make a function");
 });

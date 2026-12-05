@@ -6,7 +6,7 @@ import { observeCloud,startCloud,retryCloud,requestCloudEmail,confirmCloudEmail,
 import {LearnerDataControls} from "./learner-data-controls";
 export function CloudAccount(){
   // Home and Your data share the card layout for the full controls.
-  const pathname=usePathname(),homepage=pathname==="/"||pathname==="/data",full=homepage;
+  const pathname=usePathname(),homepage=pathname==="/data",full=homepage;
   const [state,setState]=useState<CloudView>({identity:{kind:"local-only",user:null},status:"local-only",configured:false});
   const [open,setOpen]=useState(false),[email,setEmail]=useState(""),[token,setToken]=useState(""),[sent,setSent]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(""),[existing,setExisting]=useState(false);
   useEffect(()=>{const off=observeCloud(setState);void startCloud();return off;},[]);

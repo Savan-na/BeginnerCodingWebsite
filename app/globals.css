@@ -235,68 +235,12 @@ footer.learning-page button { margin: 4px; max-width: 100%; }
 @media (max-width: 700px) { .landing-page, .practice-entry { padding: 28px 20px; } .landing-hero, .before-start { grid-template-columns: 1fr; } .landing-hero { padding-bottom: 16px; } .landing-page h1 { max-width: 20ch; } .hero-visual { padding: 20px; } .practice-intro { padding: 24px; } .task-guidance { padding: 14px 16px; } footer.learning-page { padding: 24px 16px; } }
 @media (max-width: 440px) { .hero-actions { flex-direction: column; align-items: stretch; } .activity-cards article { display: block; } .activity-cards h3 { margin: 16px 0 8px; } }
 
-/* Interactive homepage demo: transient presentation, never a learning record. */
 .landing-page { max-width: 1360px; }
 .landing-hero { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); align-items: start; gap: 32px; }
 .hero-copy { padding-top: 28px; }
-.programming-demo { border: 1px solid #b5cec3; border-radius: 22px; background: #f6faf8; padding: 24px; box-shadow: 0 12px 32px #1c493b0c; scroll-margin-top: 24px; }
-.programming-demo:focus { outline: 3px solid #336bd1; outline-offset: 4px; }
-.programming-demo h2 { font-size: 1.5rem; margin: 4px 0 20px; }
-.programming-demo h3 { font-size: 1rem; margin: 8px 0; }
-.programming-demo .eyebrow { font-size: .75rem; }
-.demo-stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 24px; }
-.demo-stepper button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 3px; font-size: .75rem; font-weight: bold; background: transparent; border-color: transparent; border-radius: 10px; }
-.demo-stepper button > span:first-child { border: 1px solid #9bb6aa; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; }
-.demo-stepper button[aria-selected="true"] { border: 2px solid #225b4e; background: #e2eee7; }
-.demo-stepper button[aria-selected="true"] > span:first-child { background: #225b4e; color: white; }
-.demo-action { font-weight: 650; color: #213f38; margin: 0 0 16px; }
-.demo-prompt { font-size: 1.15rem; line-height: 1.9; background: white; border-radius: 12px; padding: 16px; }
-.demo-prompt button { font: inherit; color: #225b4e; border: 0; border-bottom: 2px solid #b0ccbe; border-radius: 2px; padding: 0 3px; background: #edf5f0; }
-.demo-prompt button[aria-pressed="true"] { border-bottom-color: #225b4e; background: #d8e9dc; }
-.demo-mapping { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 16px; align-items: center; margin: 20px 0; }
-.demo-role { display: inline-block; padding: 4px 9px; border-radius: 5px; background: #e2eee7; color: #225b4e; font-size: .8rem; text-transform: uppercase; font-weight: bold; }
-.demo-code-stack { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.demo-code-stack li { position: relative; border: 1px solid #bdcdc6; border-radius: 8px; padding: 12px; background: white; }
-.demo-code-stack code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.demo-code-stack li[data-depth="1"] { margin-left: 20px; border-left: 4px solid #9cbcaf; }
-.demo-code-stack li[data-linked="true"], .demo-code-stack li[data-current="true"] { border: 2px solid #225b4e; background: #e2eee7; }
-.demo-line-number { display: inline-block; margin-right: 8px; color: #536b62; font-size: .8rem; }
-.demo-code-link { border: 0; padding: 0; background: transparent; text-align: left; max-width: 100%; }
-.demo-depth { display: block; font-size: .75rem; color: #536b62; margin-top: 8px; }
-.demo-card-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.demo-card-controls button { font-size: .8rem; padding: 6px 8px; }
-.demo-location { display: block; font-size: .8rem; font-weight: bold; margin-top: 6px; }
-.demo-execution-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.demo-state { background: #eaf1f8; border: 1px solid #bccddd; border-radius: 12px; padding: 16px; }
-.demo-state table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.demo-state th, .demo-state td { text-align: left; border-bottom: 1px solid #c5d2dd; padding: 8px 4px; overflow-wrap: anywhere; font-size: .9rem; }
-.programming-demo pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1rem; margin: 8px 0; background: #fff; padding: 10px; border-radius: 6px; }
-.demo-error { border-left: 3px solid #a94f39; padding-left: 10px; }
-.demo-reset { margin-top: 20px; }
-.demo-chain { list-style: none; padding: 0; display: grid; gap: 10px; }
-.demo-chain li { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; padding: 12px; background: white; border: 1px solid #bdcdc6; border-radius: 8px; }
-.demo-chain li strong { color: #225b4e; }
-.demo-chain pre { margin: 0; padding: 0; }
 @media (max-width: 1100px) { .landing-hero { grid-template-columns: 1fr; } .hero-copy { padding-top: 0; max-width: 720px; } .programming-demo { max-width: 100%; } }
-@media (max-width: 700px) { .programming-demo { padding: 18px; } .demo-mapping, .demo-execution-grid { grid-template-columns: 1fr; } .demo-chain li { grid-template-columns: 1fr; gap: 4px; } }
-@media (prefers-reduced-motion: reduce) { .programming-demo *, .programming-demo *::before, .programming-demo *::after { animation: none !important; transition: none !important; scroll-behavior: auto; } }
 
 /* Focused pedagogical presentation; account mechanics and task policies are unchanged. */
-.mini-example { margin-top: 20px; padding: 16px; background: #f2f6f4; border: 1px solid #d4e0da; border-radius: 12px; grid-column: 1 / -1; }
-.example-label { display: block; color: #4b635b; font-size: .8rem; font-weight: 650; margin-bottom: 10px; }
-.mini-example pre, .mini-example code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.mini-example pre { padding: 12px; background: #fff; border-radius: 6px; }
-.example-options, .example-cards { list-style: none; padding: 0; display: grid; gap: 8px; }
-.example-options li, .example-cards li { border: 1px solid #b9cdc3; background: #fff; padding: 8px 10px; border-radius: 6px; }
-.example-cards li { display: flex; gap: 10px; align-items: start; }
-.example-cards .example-indent { margin-left: 18px; }
-.example-observe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; align-items: center; }
-.demo-understanding { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr); gap: 16px; margin: 20px 0; align-items: start; }
-.demo-understanding > section { min-width: 0; }
-.understand-code { background: #fff; border: 1px solid #c8d9cf; border-radius: 10px; padding: 16px 16px 16px 38px; }
-.understand-code li { padding: 10px 4px; }
-.understand-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.understand-code [data-current="true"] { background: #e2eee7; border-left: 3px solid #225b4e; }
 .execution-story { margin-top: 20px; }
 .execution-story ol { padding: 0; list-style: none; counter-reset: execution; display: grid; gap: 10px; }
 .execution-story li { counter-increment: execution; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; border: 1px solid #cbdad4; background: #f8fbfa; border-radius: 10px; padding: 12px; margin: 0; }
@@ -311,7 +255,6 @@ footer.learning-page button { margin: 4px; max-width: 100%; }
 .story-final dl { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
 .story-final dl div { padding: 8px 12px; background: #fff; border-radius: 6px; overflow-wrap: anywhere; max-width: 100%; }
 .story-final dt { font-size: .85rem; }.story-final dd { margin: 4px 0 0; font-weight: bold; }
-.demo-understanding .execution-story { margin-top: 0; }.demo-understanding .execution-story li { grid-template-columns: 1fr; gap: 8px; }
 footer.homepage-data-card { border: 1px solid #cbdad4; border-radius: 18px; background: #fff; margin: 32px auto; width: calc(100% - 40px); padding: 28px; }
 .homepage-data-card h2 { margin: 0; }.homepage-data-card p { max-width: 64ch; }
 .homepage-saving { border-top: 1px solid #dbe4df; border-bottom: 1px solid #dbe4df; padding: 16px 0; margin: 20px 0; }

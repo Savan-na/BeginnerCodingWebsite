@@ -24,7 +24,10 @@ export function PracticePathView({ path }: { path: PracticePath }) {
 
   useEffect(() => {
     let current = true;
-    const all = basicsOf(path), remembered = readPracticeNav().basicId;
+    // The homepage topic map links to a topic's first problem with ?problem= (decision 0011 §3).
+    const all = basicsOf(path), asked = new URLSearchParams(window.location.search).get("problem");
+    if (asked && all.some((p) => p.id === asked)) rememberPracticeNav({ basicId: asked });
+    const remembered = readPracticeNav().basicId;
     const start = (stored: PracticeRecord) => remembered && all.some((p) => p.id === remembered) ? remembered : firstUnfinished(path, stored).id;
     openPracticeStore().then(async (store) => { try { return await store.read(); } finally { store.close(); } })
       .then((stored) => { if (!current) return; setRecord(stored); setStorage("saved"); setCurrentId((id) => id ?? start(stored)); })

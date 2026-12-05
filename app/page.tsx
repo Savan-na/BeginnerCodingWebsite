@@ -1,36 +1,39 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ChooseExample, ArrangeExample, ObserveExample } from "../features/homepage/feature-examples";
-import { ActivityIcon } from "../features/interactions/task-guidance";
-import { InteractiveProgrammingExplainer } from "../features/homepage/interactive-programming-explainer";
-import { homepageExample } from "../features/homepage/example";
+import { ContinueStrip } from "../features/homepage/continue-strip";
+import { StageCarousel } from "../features/homepage/stage-carousel";
+import { FeatureDemos } from "../features/homepage/feature-demos";
+import { Roadmap } from "../features/homepage/roadmap";
 
+/**
+ * Homepage (decision 0011 §3, revised in PROMPTS 42–48): Quick Start with a picture of the practice
+ * page, the three training stages as a carousel, what each stage offers as short demos, then the road
+ * through every topic. No scores.
+ */
 export default function Page() {
-  return <main className="landing-page">
-    <header className="landing-hero">
-      <div className="hero-copy">
-        <p className="eyebrow">Beginner Python · Learn at your pace</p>
-        <h1>Learn Python by thinking in steps</h1>
-        <p className="hero-description">Short practice activities that help beginners understand what to do, what order to follow, and how code runs.</p>
-        <div className="controls hero-actions">
-          <Link className="button primary" href="/practice">Start Quick Practice</Link>
-          <Link className="button secondary" href="/practice-path">Practise one rule at a time</Link>
-          <a className="quiet-link" href="#how-it-works">See how it works</a>
-        </div>
-        <p className="note">No account needed. Help is available whenever you need it.</p>
-      </div>
-      <InteractiveProgrammingExplainer example={homepageExample()}/>
+  return <main className="practice-page home-page">
+    <header className="workspace-bar home-bar">
+      <Link className="home-brand" href="/">Beginner Python</Link>
+      <ContinueStrip />
+      <Link className="home-path-link" href="/practice-path">Practice path</Link>
     </header>
-    <section className="landing-section" aria-labelledby="activities-title">
-      <p className="eyebrow">What you will do</p><h2 id="activities-title">Practise in a few different ways</h2>
-      <div className="activity-cards">
-        <article><div className="feature-visual" data-asset-slot="choose"><ActivityIcon kind="select"/></div><h3>Choose the next step</h3><p>Choose an answer and check your thinking.</p><ChooseExample/></article>
-        <article><div className="feature-visual" data-asset-slot="arrange"><ActivityIcon kind="arrange"/></div><h3>Arrange the code</h3><p>Move code lines into order and place the loop body.</p><ArrangeExample/></article>
-        <article><div className="feature-visual" data-asset-slot="observe"><ActivityIcon kind="observe"/></div><h3>Run and observe</h3><p>Run real Python and watch how values change.</p><ObserveExample/></article>
-      </div>
-    </section>
-    <section className="before-start landing-section" aria-labelledby="before-title">
-      <div><p className="eyebrow">Before you start</p><h2 id="before-title">A little practice, at your pace</h2></div>
-      <ul><li>13 short tasks</li><li>Mixed task types</li><li>One full coding task</li><li>Help is available</li><li>No countdown timer</li></ul>
-    </section>
+    <div className="home-inner">
+      {/* The whole box opens Quick Practice: the Start link is stretched over it. */}
+      <section className="quick-box" aria-labelledby="home-title">
+        <div className="quick-text">
+          <p className="quick-kicker">Quick Start</p>
+          <h1 id="home-title">Learn Python by thinking in steps</h1>
+          <p className="quick-sub">13 short tasks, one idea at a time. About ten minutes.</p>
+          <Link className="button primary quick-go" href="/session?new=1" data-testid="quick-start">Start Quick Practice</Link>
+        </div>
+        <div className="quick-shot"><Image src="/home/quick.jpg" alt="" width={1000} height={830} sizes="(max-width: 760px) 90vw, 560px" priority /></div>
+      </section>
+      <StageCarousel />
+      <FeatureDemos />
+      <section className="road-section" aria-labelledby="road-title">
+        <h2 id="road-title">Every topic, in order</h2>
+        <Roadmap />
+      </section>
+    </div>
   </main>;
 }
