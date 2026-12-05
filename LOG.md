@@ -587,3 +587,7 @@ The owner started the portfolio-demo deployment (PROMPTS 53). Asked to choose (P
   - the Vercel toolbar is off for pre-production and production;
   - merge `release/v0.1-readiness` into `main`, so the public production domain serves the new homepage.
   `main` is fast-forwarded with no merge commit and pushed. Decision 0005 has a dated update.
+- **Production check** of `21a9fb6` on `https://beginner-coding-website.vercel.app`:
+  - the new homepage went live about 70 s after the push;
+  - the deployed smoke passed in all five browsers;
+  - the main pages logged no console errors and contacted no outside origin.

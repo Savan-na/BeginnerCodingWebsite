@@ -44,6 +44,17 @@ The product owner has chosen a [guest-only Vercel portfolio demo](decisions/0005
 - **Production (6 December 2026).**
   - The owner turned off the Vercel toolbar for pre-production and production deployments.
   - The owner approved merging `release/v0.1-readiness` into `main` (PROMPTS 60). The public production domain now serves the new version as the guest-only portfolio demo.
+  - On commit `21a9fb6` the deployed smoke passed on `https://beginner-coding-website.vercel.app` in all five browsers:
+
+    | Browser | Editor ready | First Run |
+    |---|---|---|
+    | Chromium | 2.7 s | 3.4 s |
+    | Chrome | 0.7 s | 1.9 s |
+    | Edge | 0.8 s | 1.8 s |
+    | Firefox | 0.9 s | 1.9 s |
+    | WebKit | 1.2 s | 2.0 s |
+
+  - The homepage, Quick Practice, the practice path and `/data` logged no console errors and contacted no outside origin. The toolbar CSP errors are gone.
 
 ## Current local evidence
 
