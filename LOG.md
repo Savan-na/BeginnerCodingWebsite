@@ -576,4 +576,14 @@ The owner started the portfolio-demo deployment (PROMPTS 53). Asked to choose (P
   - The live preview still has to be checked.
 - **Smoke configuration.** `playwright.smoke.config.ts` can read `SMOKE_BASE_URL` and `VERCEL_AUTOMATION_BYPASS_SECRET` from the git-ignored `.env.smoke.local`. It sends the secret only as Vercel's bypass header (with the bypass cookie, so worker and Wasm requests pass too) and turns traces off. `docs/demo-deployment.md` is updated to match.
 - **Local smoke** on the production build (Chromium) passed: editor ready in 0.5 s, first Run in 1.9 s, Stop and replay working.
-- **Waiting for:** the owner's Vercel import, the preview URL and the bypass key.
+- **Vercel.** The owner imported the repository (Hobby plan, no environment variables), which first deployed the older `main` to production. Pushing `d13f7b1` created the protected preview of `release/v0.1-readiness`. The owner added a Protection Bypass for Automation secret to `.env.smoke.local`; it was never shown in chat or logs.
+- **Deployed smoke passed in all five browsers:** Chromium, Chrome, Edge, Firefox and WebKit.
+- **Guest path, export, deletion and the visible data statements were checked on the preview.** They match the guest-only setup.
+- Times and open points are recorded in `docs/release-readiness.md`:
+  - Vercel's preview toolbar script is blocked by our CSP, which logs console errors;
+  - the export names local upload-queue records `cloudRecords` and reported 2 local conflicts;
+  - the public production domain still serves the old `main`.
+- **Owner decisions (PROMPTS 59–60):**
+  - the Vercel toolbar is off for pre-production and production;
+  - merge `release/v0.1-readiness` into `main`, so the public production domain serves the new homepage.
+  `main` is fast-forwarded with no merge commit and pushed. Decision 0005 has a dated update.
