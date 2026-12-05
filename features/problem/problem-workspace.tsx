@@ -154,7 +154,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
         </section>
         <section aria-labelledby="anatomy-heading" className="anatomy-section">
           <h3 id="anatomy-heading" className="section-label">Problem Anatomy</h3>
-          <dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
+          <dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field} data-field={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
         </section>
         <section aria-labelledby="rules-heading" className="rules-section">
           <h3 id="rules-heading" className="section-label">Python rules</h3>

@@ -405,3 +405,24 @@ body:has(main.workspace-page, main.practice-page) .site-footer button { backgrou
 .workspace-page .rules-section .rule-topic { margin: 0 2px 0 0; }
 .workspace-page .rules-section .rule-card { padding: 8px 10px; background: var(--surface); }
 .workspace-page .rules-section .rule-grid { grid-template-columns: 1fr; }
+
+
+/* Problem column hierarchy (owner review, PROMPTS 14): three levels of colour.
+   1. Section headings use the Problem accent (warm gold).
+   2. Anatomy rows use the same role colours as the Logic boxes: input teal, process blue, output purple.
+   3. Body text is soft grey; the prompt is the brightest text, in the same font as everything else. */
+.workspace-page .problem-body .section-label { color: var(--accent-problem); }
+.workspace-page .mapped-prompt { font-size: .95rem; line-height: 1.65; color: var(--ink); }
+.workspace-page .mapped-prompt button { padding: 0 1px; color: inherit; text-decoration: underline dotted 1.5px #e2c08d99; text-underline-offset: 3px; }
+.workspace-page .mapped-prompt button:hover { background: #e2c08d1f; text-decoration-color: var(--accent-problem); }
+.workspace-page .mapped-prompt button[aria-pressed="true"] { background: #e2c08d2e; color: var(--ink); text-decoration: underline solid 1.5px var(--accent-problem); }
+.workspace-page .anatomy-section .anatomy > div { border-left: 2px solid var(--line-strong); padding: 0 0 0 10px; margin-bottom: 8px; }
+.workspace-page .anatomy-section .anatomy dd { color: var(--ink-2); }
+.workspace-page .anatomy-section .anatomy [data-field="input"] { border-left-color: var(--role-input); }
+.workspace-page .anatomy-section .anatomy [data-field="input"] dt { color: var(--role-input); }
+.workspace-page .anatomy-section .anatomy [data-field="process"] { border-left-color: var(--role-process); }
+.workspace-page .anatomy-section .anatomy [data-field="process"] dt { color: var(--role-process); }
+.workspace-page .anatomy-section .anatomy [data-field="output"] { border-left-color: var(--role-output); }
+.workspace-page .anatomy-section .anatomy [data-field="output"] dt { color: var(--role-output); }
+.workspace-page .anatomy-section .anatomy [data-field="constraints"] dt { color: var(--ink-3); }
+.workspace-page .rules-section .rule-topic { color: var(--ink-3); }

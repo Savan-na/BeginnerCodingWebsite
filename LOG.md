@@ -95,6 +95,29 @@ Owner review: PROMPTS 10 (items 1–3) and 12.
 - unit tests 1490/1490;
 - related browser tests 57 + 5 new practice-path tests, all passing.
 
-## 2026-12-05 · Problem column colour hierarchy (PROMPTS 14, item 4)
+Committed as `7f27be7` (planning docs) and `667f547` (features, LOG and PROMPTS).
 
-See the next entry, added when this work is done.
+## 2026-12-05 · Problem column colour hierarchy (PROMPTS 14, item 4) — confirmed (PROMPTS 16)
+
+- **Section headings** (Problem Anatomy, Python rules) use the Problem accent, warm gold.
+- **Anatomy rows** use the same role colours as the Logic boxes, so problem and plan read as one system:
+  - Input: teal;
+  - Process: blue;
+  - Output: purple;
+  - Constraints: grey.
+  Each row has a matching thin bar on its left.
+- **Body text** is soft grey, so the prompt is the brightest text.
+- **Prompt:**
+  - Same font size and colour as the rest of the column.
+  - Mapped phrases keep the text colour, with a faint gold dotted underline.
+  - Hover shows a light tint; selected shows a stronger tint and a solid underline.
+  - Previously the phrases were large orange text and did not match.
+- **Files:** `app/workspace.css`, and `data-field` on the anatomy rows in `features/problem/problem-workspace.tsx`.
+- **Checks:** type check and lint clean. Learner UX, authored problem and accessibility browser tests pass (33/33).
+
+## 2026-12-05 · Basics improvement plan (PROMPTS 15–16) — approved, in progress
+
+Build order 3 → 1 → 2:
+1. **Combined opens its workspace directly.** A "← Practice path" link and a problem switcher appear in the workspace bar.
+2. **Basics layout.** The problem and the full Python rules take the left ¼; code and results take the right ¾. The divider is adjustable.
+3. **More detailed rule cards.** Each card adds "How Python reads it", one more example, and the real Python error messages for common mistakes.
