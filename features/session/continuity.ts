@@ -6,7 +6,7 @@ import { openLearningEvidenceStore } from "../../lib/persistence/learning-eviden
 import { recommendExperience, evidenceEligibility } from "../../lib/evidence/recommend-experience";
 import { planQuickPractice, DEFAULT_QUICK, type QuickOptions } from "../../lib/session/quick-options";
 import { firstEligibility } from "../../lib/session/planner";
-import { cloudSessionChanged } from "../../lib/persistence/cloud/browser-session";
+import { cloudSessionChanged, cloudSessionLinked } from "../../lib/persistence/cloud/browser-session";
 import {registerLearnerMemory} from "../../lib/persistence/learner-memory";
 
 const visitSessions=new Map<string,SessionRecord>();
@@ -22,6 +22,8 @@ export class SessionContinuity {
   private timer:ReturnType<typeof setTimeout>|null=null;
   private queue:Promise<void>=Promise.resolve();
   private disposed=false;
+  /** A meaningful change waits for its local save, so the cloud queue sees each revision once (never two different versions of one revision). */
+  private cloudDue=false;
   constructor(private readonly publish:(record:SessionRecord|null,status:string)=>void,private readonly open:()=>Promise<SessionStore>=openSessionStore){}
   async load(start=false,id?:string,fresh=false,from?:string,quick:QuickOptions=DEFAULT_QUICK){
     await this.flush();this.store?.close();this.store=null;this.paused=false;this.dirty=false;
@@ -54,8 +56,11 @@ export class SessionContinuity {
   current(){return this.record;}
   change(update:(r:SessionRecord)=>SessionRecord,immediate=true){
     if(!this.record||this.disposed)return;
-    const next=update(this.record);if(next===this.record)return;validateSession(next);this.record=next;this.dirty=true;visitSessions.set(next.id,next);visitActive=next.id;
-    if(immediate)cloudSessionChanged(next);
+    let next=update(this.record);if(next===this.record)return;
+    // Visit-only sessions are never saved, so each meaningful change takes its own revision here.
+    if(immediate&&(this.paused||this.persistedRevision===null))next={...next,revision:next.revision+1};
+    validateSession(next);this.record=next;this.dirty=true;visitSessions.set(next.id,next);visitActive=next.id;
+    if(immediate){if(this.paused||this.persistedRevision===null)cloudSessionChanged(next);else{cloudSessionLinked(next);this.cloudDue=true;}}
     this.publish(next,this.paused?"Session is in this visit only; local saving is paused.":"Saving session on this device…");
     if(this.timer)clearTimeout(this.timer);
     if(immediate)void this.flush();else this.timer=setTimeout(()=>{this.timer=null;void this.flush();},350);
@@ -64,9 +69,9 @@ export class SessionContinuity {
     if(this.timer){clearTimeout(this.timer);this.timer=null;}
     this.queue=this.queue.then(async()=>{
       if(!this.dirty||!this.record||!this.store||this.paused||this.persistedRevision===null)return;
-      const captured=this.record,revision=this.persistedRevision+1,next={...captured,revision};
+      const captured=this.record,revision=this.persistedRevision+1,next={...captured,revision},due=this.cloudDue;this.cloudDue=false;
       try{const result=await this.store.save(next,this.persistedRevision);if(result==="conflict"){this.paused=true;visitOnly.add(this.record.id);if(!this.disposed)this.publish(this.record,"Another tab changed or deleted this session. Reload before continuing saved work.");return;}
-        this.persistedRevision=revision;this.dirty=this.record!==captured;this.record={...this.record,revision};visitSessions.set(this.record.id,this.record);if(!this.disposed)this.publish(this.record,this.record.tasks===captured.tasks&&this.record.index===captured.index?"Saved on this device.":"Saving session on this device…");
+        this.persistedRevision=revision;if(due)cloudSessionChanged(next);this.dirty=this.record!==captured;this.record={...this.record,revision};visitSessions.set(this.record.id,this.record);if(!this.disposed)this.publish(this.record,this.record.tasks===captured.tasks&&this.record.index===captured.index?"Saved on this device.":"Saving session on this device…");
       }catch{this.paused=true;visitOnly.add(this.record.id);if(!this.disposed)this.publish(this.record,"Session is in this visit only. Local saving failed; your current work remains available.");}
     });return this.queue;
   }

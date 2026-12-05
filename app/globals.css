@@ -29,6 +29,9 @@ p { line-height: 1.6; }
 .panel-heading { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .panel-heading span, .component-status, .note { font-size: .85rem; color: #4b626b; }
 .component-status { margin-bottom: 8px; }
+/* Keyboard hint for the code editor: only while it has focus (no keyboard trap). */
+.editor-keys { display: none; }
+.python-editor:focus-within .editor-keys { display: block; position: absolute; left: 12px; bottom: 4px; z-index: 2; margin: 0; padding: 1px 6px; border-radius: 4px; font-size: .72rem; color: #e8eef0; background: rgba(20, 28, 32, .82); pointer-events: none; }
 .editor-host { height: 320px; border: 1px solid #d4deda; }
 .source-orientation { background: #e8f0ed55; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }

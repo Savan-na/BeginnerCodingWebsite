@@ -55,6 +55,22 @@ The product owner has chosen a [guest-only Vercel portfolio demo](decisions/0005
     | WebKit | 1.2 s | 2.0 s |
 
   - The homepage, Quick Practice, the practice path and `/data` logged no console errors and contacted no outside origin. The toolbar CSP errors are gone.
+- **Open points resolved (6 December 2026, PROMPTS 61):**
+  - **The export's 2 "version conflicts" were real false conflicts, now fixed.**
+    - The cause: Quick Practice queued a session for a future cloud upload *before* its local save raised the revision. So two different versions of a session shared one revision, and the queue blocked the record.
+    - Sessions are now queued only after the local save, with the saved revision. A visit-only session gives each meaningful change its own revision. A blocked queue item keeps one copy of each later version.
+    - Covered by `tests/unit/session-cloud-capture.test.ts`. A dev-server repeat of the preview check now exports with 0 conflicts.
+  - **`cloudRecords` keeps its name.** It is the versioned export format's collection of cloud-format records, and it already includes records still queued on this device (`docs/architecture/m3-2-sync-and-controls.md`). Renaming it would need a new export version. `scope.cloud` says whether a cloud was included.
+  - **Automated keyboard pass on production** over the homepage, practice path, Advanced, Quick Practice, a workspace and `/data`:
+    - every page has one `h1`, `lang="en"`, named landmarks, no unnamed controls and no images without `alt`;
+    - every Tab stop showed a focus ring.
+  - **Three keyboard fixes:**
+    - The code editor kept Tab for indentation with no visible way out. Esc then Tab or Shift+Tab now leaves it, and a hint shows while the editor has focus; the editor's accessible name says the same.
+    - The homepage carousel's scroller was an unnamed Tab stop.
+    - Quick Practice now has its own page title.
+    - **A typing bug the pass uncovered on the practice pages (Basics, Combined, Advanced).** These pages gave the editor the live code as its starting text, so every keystroke rebuilt the editor. Focus dropped after each letter, and a learner typing quickly lost the next keystrokes. The editor now gets its starting text only when the code is replaced or a file tab changes.
+    - Covered by `tests/e2e/keyboard-access.spec.ts`.
+  - **Still open:** a human screen-reader pass (NVDA on Windows or VoiceOver on macOS). It cannot be automated, so the owner's checklist is in the LOG.
 
 ## Current local evidence
 

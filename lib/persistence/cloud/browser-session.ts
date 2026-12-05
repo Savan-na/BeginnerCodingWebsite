@@ -36,7 +36,7 @@ function captureRecords(rows:readonly CloudWrite[]){for(const raw of rows){const
 const localRemote:SyncRemote={generation:async()=>{throw Error("Not configured");},write:async()=>{throw Error("Not configured");},readAll:async()=>{throw Error("Not configured");},deleteAll:async()=>{throw Error("Not configured");}};
 const syncProject=()=>configured()?.url??"local";
 async function syncExclusive<T>(work:()=>Promise<T>){return navigator.locks?navigator.locks.request("learning-sync-and-delete",work):work();}
-let opening:Promise<void>|null=null,session:SessionRecord|null=null;
+let opening:Promise<void>|null=null,session:SessionRecord|null=null,linked:SessionRecord|null=null;
 const attempts=new Map<string,{record:LocalAttemptRecord;problem:ProblemDefinition}>();
 const findings=new Map<string,{assessment:ProblemAssessment|null;classification:AttemptClassification|null}>();
 let pending:Promise<void>=Promise.resolve();
@@ -85,9 +85,11 @@ export function startCloud(){
   })().catch(async()=>{view={...view,identity:{kind:"unavailable",user:null},status:"local-only"};coordinator=null;if(syncStore){try{const fallback=new DurableSync(syncStore,localRemote,async()=>({kind:"unavailable",user:null}),async()=>false,status=>{view={...view,status};publish();},syncExclusive);await fallback.init();coordinator=fallback;}catch{/* Unsupported sync metadata is kept; learning and memory export remain available. */}}publish();});
   return opening;
 }
-const sessionFor=(attemptId:string)=>session?.tasks.some(t=>t.attemptId===attemptId)?session.id:null;
+const sessionFor=(attemptId:string)=>{const s=linked??session;return s?.tasks.some(t=>t.attemptId===attemptId)?s.id:null;};
+/** The session's newest state in this visit, used only to link attempts to it; it is queued for upload once saved (cloudSessionChanged). */
+export function cloudSessionLinked(record:SessionRecord){if(deleting)return;linked=structuredClone(record);}
 function observe(work:()=>Promise<void>|void){if(deleting)return;pending=pending.then(async()=>{await startCloud();if(deleting)return;await work();void coordinator?.flush();}).catch(()=>{view={...view,status:"failed-retryable"};publish();});}
-export function cloudSessionChanged(record:SessionRecord){if(deleting)return;session=structuredClone(record);observe(()=>{
+export function cloudSessionChanged(record:SessionRecord){if(deleting)return;session=structuredClone(record);if(!linked||linked.id!==record.id||linked.revision<=record.revision)linked=structuredClone(record);observe(()=>{
   captureRecords(sessionWrites(record));for(const {record:r,problem} of attempts.values())if(sessionFor(r.attemptId)){const f=findings.get(r.attemptId);captureRecords(attemptWrites(r,problem,sessionFor(r.attemptId),f?.assessment,f?.classification));}
 });}
 export function cloudAttemptOpened(record:LocalAttemptRecord,problem:ProblemDefinition){if(deleting)return;attempts.set(record.attemptId,{record:structuredClone(record),problem});observe(()=>{void captureRecords(attemptWrites(record,problem,sessionFor(record.attemptId)));});}
@@ -118,7 +120,7 @@ export async function deleteLearningData(){
   const remembered=identity?.current();let owner=remembered?.kind==="ready"?remembered.user.id:null;
   if(!owner&&configured()){const ownership=await openCloudOwnership(syncProject());try{const previous=await ownership.read();if(previous&&previous!=="creation-pending")owner=previous;}finally{ownership.close();}}
   await syncExclusive(async()=>{const existing=(await syncStore!.read().catch(()=>null))?.deletion;if(!existing||existing.deviceCleared)await syncStore!.deleteLocal(owner,crypto.randomUUID(),new Date().toISOString());await clearDeviceLearning();await syncStore!.change(s=>{if(s.deletion){s.deletion.deviceCleared=true;if(!s.deletion.owner)s.deletion.state="synced";}return s;});});
-  session=null;attempts.clear();findings.clear();volatileRecords.clear();volatileBytes=0;clearLearnerMemory();
+  session=null;linked=null;attempts.clear();findings.clear();volatileRecords.clear();volatileBytes=0;clearLearnerMemory();
   const channel=typeof BroadcastChannel!=="undefined"?new BroadcastChannel("learning-data-deleted"):null;channel?.postMessage({type:"deleted",origin:deletionTabId});channel?.close();
   coordinator?.resume();await coordinator?.flush(true);
   const deletion=(await syncStore.read()).deletion;

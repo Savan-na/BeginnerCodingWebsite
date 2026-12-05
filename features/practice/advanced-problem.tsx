@@ -62,6 +62,8 @@ export function AdvancedProblemView({ problem, status, onComplete, nextTitle, on
   const [resultsOpen, setResultsOpen] = useState(true);
   const [resultsTab, setResultsTab] = useState("output");
   const [editor, setEditor] = useState(0);
+  // Starting text for the editor, taken when the code is replaced or the file tab changes (not on every keystroke).
+  const [shown, setShown] = useState<Files>(starters);
   const [beforeReset, setBeforeReset] = useState<Files | null>(null);
   useEffect(() => { completion.current = onComplete; }, [onComplete]);
 
@@ -163,7 +165,7 @@ export function AdvancedProblemView({ problem, status, onComplete, nextTitle, on
   const stop = () => { client.current?.stop(); generation.current++; testClient.current?.client.stop(); setTests(null); };
   const showAnswer = () => { setAnswerShown(true); setAnswerViewed(true); };
   // Reset and Restore replace every file; Restore is offered only while the files are still the untouched starters.
-  const replace = (next: Files) => { setFiles(next); setEditor((n) => n + 1); };
+  const replace = (next: Files) => { setFiles(next); setShown(next); setEditor((n) => n + 1); };
   const reset = () => { setBeforeReset(files); replace(starters); };
   const restore = beforeReset !== null && sameFiles(files, starters) ? () => { replace(beforeReset); setBeforeReset(null); } : undefined;
   const table = fresh?.table ?? null;
@@ -207,11 +209,11 @@ export function AdvancedProblemView({ problem, status, onComplete, nextTitle, on
       <div className="region-bar code-bar">
         <h2 className="region-label">Code{problem.files.length === 1 && <span className="region-sub">main.py</span>}</h2>
         {problem.files.length > 1 && <div className="file-tabs" role="tablist" aria-label="Files">
-          {problem.files.map((f) => <button key={f.name} role="tab" aria-selected={tab === f.name} onClick={() => setTab(f.name)}>{f.name}{files[f.name] !== f.starter && <span className="sr-only"> (edited)</span>}</button>)}
+          {problem.files.map((f) => <button key={f.name} role="tab" aria-selected={tab === f.name} onClick={() => { setShown(files); setTab(f.name); }}>{f.name}{files[f.name] !== f.starter && <span className="sr-only"> (edited)</span>}</button>)}
         </div>}
         <span className="spacer" /><CodeMenu onReset={reset} onRestore={restore} disabled={active || testsRunning} />
       </div>
-      <div className="practice-editor"><PythonEditor key={`${problem.id}:${tab}:${editor}`} initialSource={files[tab]} onChange={(source) => setFiles((all) => ({ ...all, [tab]: source }))} learner /></div>
+      <div className="practice-editor"><PythonEditor key={`${problem.id}:${tab}:${editor}`} initialSource={shown[tab]} onChange={(source) => setFiles((all) => ({ ...all, [tab]: source }))} learner /></div>
       <div className="practice-toolbar">
         <button className="primary" onClick={run} disabled={active || testsRunning} data-focus-to="results">Run</button>
         <button className="stop" disabled={!active && !testsRunning} onClick={stop}>Stop</button>

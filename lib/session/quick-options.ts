@@ -1,5 +1,7 @@
 import { planSession, firstEligibility } from "./planner";
 import type { Eligibility } from "../contracts/session";
+import { validateM12Bundle } from "../../content/m12-bundle";
+import { broaderTopicMicros } from "../../content/interactions/broader-topics";
 
 /**
  * Quick Practice options (decision 0011 §1): how many tasks and which topics. Pure: no browser,
@@ -21,6 +23,18 @@ const SCOPE_TOPICS: Record<QuickScope, string[]> = {
   loops: ["python_foundations", "loops"],
 };
 
+/**
+ * Decision 0011 stage 4: the broader Foundations topics (text, functions, dictionaries, try/except,
+ * classes, modules) share the python_foundations topic, so Variables and Loops leave out their tasks
+ * and their Combined problems by name. While and nested loops belong to Loops. Mixed has everything.
+ */
+const broaderPatterns = new Set(broaderTopicMicros.filter((m) => m.topicId === "python_foundations").map((m) => m.patternId));
+export const BROADER_FOUNDATION_IDS: readonly string[] = [
+  ...broaderTopicMicros.filter((m) => broaderPatterns.has(m.patternId)).map((m) => m.id),
+  ...validateM12Bundle().problems.filter((p) => broaderPatterns.has(p.patternId)).map((p) => p.id),
+].sort();
+const SCOPE_EXCLUDED: Record<QuickScope, readonly string[]> = { mixed: [], variables: BROADER_FOUNDATION_IDS, loops: BROADER_FOUNDATION_IDS };
+
 /** Options from a URL; anything unknown falls back to the default. */
 export function parseQuickOptions(params: URLSearchParams): QuickOptions {
   const length = Number(params.get("length")), scope = params.get("scope");
@@ -37,7 +51,7 @@ export function quickStartHref(options: QuickOptions = DEFAULT_QUICK): string {
 
 /** Session eligibility for these options, keeping what the learner's own evidence has oriented. */
 export function quickEligibility(options: QuickOptions, fromEvidence: Eligibility = firstEligibility): Eligibility {
-  return { topicIds: [...SCOPE_TOPICS[options.scope]], orientedSkillIds: [...fromEvidence.orientedSkillIds], transferSourceIds: [...fromEvidence.transferSourceIds], excludedIds: [] };
+  return { topicIds: [...SCOPE_TOPICS[options.scope]], orientedSkillIds: [...fromEvidence.orientedSkillIds], transferSourceIds: [...fromEvidence.transferSourceIds], excludedIds: [...SCOPE_EXCLUDED[options.scope]] };
 }
 
 /**

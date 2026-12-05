@@ -7,6 +7,7 @@ import { collectionWorkspaces } from "../../content/families/workspaces";
 import { loopMicros } from "../../content/interactions/loops";
 import { validateCurriculum } from "../../content/schema/curriculum";
 import { validateCollectionProfiles } from "../../content/schema/collection-profile";
+import { broaderTopicMicros } from "../../content/interactions/broader-topics";
 import { validateMicro } from "../../content/schema/micro";
 import { boundaryRule } from "../../content/loops/boundary-rule";
 import { validateBoundaryRule } from "../../content/schema/boundary-rule";
@@ -19,7 +20,7 @@ describe("M1.2 frozen content and validation", () => {
     const b = validateM12Bundle(), old = validateM1Bundle();
     expect(b.registry.skills).toHaveLength(25); expect(b.registry.compatibility).toEqual(old.registry.compatibility);
     expect(b.registry.patterns).toHaveLength(14); expect(b.registry.contexts).toHaveLength(16);
-    expect(b.problems).toHaveLength(17); expect(b.micros).toHaveLength(20); expect(b.registry.transfers).toHaveLength(3);
+    expect(b.problems).toHaveLength(17); expect(b.micros).toHaveLength(40); expect(b.micros.slice(20)).toEqual(broaderTopicMicros); expect(b.registry.transfers).toHaveLength(3);
     expect(b.problems.slice(0,3)).toEqual(old.problems); expect(b.micros.slice(0,12)).toEqual(old.micros);
     expect(b.registry.skills.filter((s) => s.topicId === "loops").map((s) => s.id).sort()).toEqual([
       "recognise_repetition", "identify_loop_start_stop_update", "trace_iterations", "construct_loop",

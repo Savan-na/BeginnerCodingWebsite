@@ -5,6 +5,7 @@ import { startSession,draftTask,submitTask,finishTask,navigateTask,linkWorkspace
 import { SessionContinuity } from "../../features/session/continuity";
 import type { SessionStore } from "../../lib/persistence/session-store";
 import type { SessionRecord,SessionPlan,Eligibility } from "../../lib/contracts/session";
+import { BROADER_FOUNDATION_IDS } from "../../lib/session/quick-options";
 
 const b=validateM12Bundle(),now="2026-10-07T00:00:00.000Z",id="10000000-0000-4000-8000-000000000001";
 const warm:Eligibility={...firstEligibility,topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id)};
@@ -17,7 +18,7 @@ describe("seeded planner and first exposure",()=>{
   for(let seed=0;seed<40;seed++)it(`seed ${seed} respects all constraints and reproduces`,()=>{const p=plan(String(seed),15,warm);expect(validateSessionPlan(p)).toEqual(p);for(const form of new Set(p.tasks.map(t=>t.form)))expect(p.tasks.filter(t=>t.form===form).length).toBeLessThanOrEqual(3);expect(plan(String(seed),15,warm)).toEqual(p);});
   it("different seeds can vary eligible tasks without changing constraints",()=>{expect(plan("one",15,warm).tasks).not.toEqual(plan("two",15,warm).tasks);});
   it.each([9,16,1.5])("rejects invalid length %i",n=>expect(planSession("s",n).kind).toBe("invalid-content"));
-  it("narrow pool reports shortage instead of cloning",()=>{expect(planSession("s",10,{...firstEligibility,topicIds:["python_foundations"]}).kind).toBe("content-shortage");expect(planSession("s",15,firstEligibility).kind).toBe("content-shortage");});
+  it("narrow pool reports shortage instead of cloning",()=>{const narrow={...firstEligibility,excludedIds:[...BROADER_FOUNDATION_IDS]};expect(planSession("s",10,{...narrow,topicIds:["python_foundations"]}).kind).toBe("content-shortage");expect(planSession("s",15,narrow).kind).toBe("content-shortage");});
   it.each([{topicIds:["missing"]},{orientedSkillIds:["missing"]},{transferSourceIds:["missing"]}])("rejects unknown eligibility %j",change=>expect(planSession("s",13,{...firstEligibility,...change}).kind).toBe("invalid-content"));
   it("rejects invalid registry references",()=>{const broken=structuredClone(b);broken.micros[0].primarySkillId="missing";expect(planSession("s",13,firstEligibility,broken).kind).toBe("invalid-content");});
   it("rejects stale versions, duplicates, false forms, multiple/no workspace, missing prerequisites",()=>{const p=plan();for(const corrupt of [ {...p,bundleVersion:"old"},{...p,tasks:p.tasks.slice(0,9)},{...p,tasks:p.tasks.map((t,i)=>i===0?p.tasks[1]:t)},{...p,tasks:p.tasks.map((t,i)=>i===3?{...t,form:"Code Arrange"}:t)},{...p,tasks:[...p.tasks].reverse()},{...p,tasks:p.tasks.map((t,i)=>i===10?{...p.tasks[9],contentId:"travel_distance"}:t)}])expect(()=>validateSessionPlan(corrupt)).toThrow();});

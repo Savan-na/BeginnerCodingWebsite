@@ -44,6 +44,8 @@ export function SingleConceptProblemView({ problem, rule, completed, onComplete,
   const [resultsOpen, setResultsOpen] = useState(true);
   const [resultsTab, setResultsTab] = useState("output");
   const [editor, setEditor] = useState(0);
+  // The editor's starting text changes only when the code is replaced; passing the live source rebuilt the editor on every keystroke.
+  const [start, setStart] = useState(problem.starter);
   const [beforeReset, setBeforeReset] = useState<string | null>(null);
   useEffect(() => { completion.current = onComplete; }, [onComplete]);
 
@@ -81,7 +83,7 @@ export function SingleConceptProblemView({ problem, rule, completed, onComplete,
   const run = () => { if (!active) { setChecked(null); setResultsOpen(true); setBeforeReset(null); client.current?.run(source); } };
   const printed = result ? result.stdout + (result.error ? `${result.stdout && !result.stdout.endsWith("\n") ? "\n" : ""}${result.error.type}: ${result.error.message}${result.error.line ? ` (line ${result.error.line})` : ""}` : "") : "";
   // Reset and Restore replace the editor's code; Restore is offered only while the code is still the untouched starter.
-  const replace = (next: string) => { setSource(next); setEditor((n) => n + 1); };
+  const replace = (next: string) => { setSource(next); setStart(next); setEditor((n) => n + 1); };
   const reset = () => { setBeforeReset(source); replace(problem.starter); };
   const restore = beforeReset !== null && source === problem.starter ? () => { replace(beforeReset); setBeforeReset(null); } : undefined;
   const mark = verdict ? (verdict.complete ? " ✓" : " ✗") : "";
@@ -107,7 +109,7 @@ export function SingleConceptProblemView({ problem, rule, completed, onComplete,
       </PlanRegion>
       <div className="focus-region practice-code-region" data-focus-region="code" data-focus-cue="Click to start writing code">
       <div className="region-bar code-bar"><h2 className="region-label">Code <span className="region-sub">main.py</span></h2><span className="spacer" /><CodeMenu onReset={reset} onRestore={restore} disabled={active} /></div>
-      <div className="practice-editor"><PythonEditor key={`${problem.id}:${editor}`} initialSource={source} onChange={setSource} learner /></div>
+      <div className="practice-editor"><PythonEditor key={`${problem.id}:${editor}`} initialSource={start} onChange={setSource} learner /></div>
       <div className="practice-toolbar">
         <button ref={runControl} className="primary" onClick={run} disabled={active} data-focus-to="results">Run</button>
         <button className="stop" disabled={!active} onClick={() => { client.current?.stop(); requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>

@@ -115,4 +115,12 @@ None of the following is a score. There are no points, stars, streaks, percentag
 3. The homepage.
 4. Later, a separate stage: about twenty new short tasks for the eight new topics, so Quick Practice reaches them too.
 
+**Update, 6 December 2026 (stage 4 done).** The owner asked for stage 4. It adds 20 short tasks, 2 or 3 for each of the eight decision 0008 topics, in `content/interactions/broader-topics.ts`, which brings the pool to 40. Details are in `docs/v0.1-content-inventory.md`.
+- Every topic has one Quick Select, Sequence or Keyword Mapping task. After it, the topic's Combined problem can be the practice's one workspace.
+- **Mixed** can now bring any of them.
+- **Loops** adds while loops and nested loops.
+- **Variables** leaves out the six new Foundations topics: text, functions, dictionaries, try/except, classes and modules.
+- The very first practice on a device is unchanged.
+- No task is timed. There are still no scores or percentages.
+
 Each stage runs the type check, lint, content validation, unit tests and browser tests.

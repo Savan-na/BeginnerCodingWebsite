@@ -591,3 +591,73 @@ The owner started the portfolio-demo deployment (PROMPTS 53). Asked to choose (P
   - the new homepage went live about 70 s after the push;
   - the deployed smoke passed in all five browsers;
   - the main pages logged no console errors and contacted no outside origin.
+
+## 2026-12-06 · Decision 0011 stage 4: short tasks for the eight broader topics (PROMPTS 61)
+
+The owner asked, in order:
+1. stage 4;
+2. the small open points;
+3. putting the URL into the portfolio;
+4. the official V0.1.
+
+This entry covers step 1.
+
+**New content: 20 short tasks**, 2 or 3 per topic, in `content/interactions/broader-topics.ts`. The pool grows from 20 to 40.
+- Every fixture's output was checked in real Python before its answer was written.
+- Text answers are always one of the offered choices.
+- Every topic has one Quick Select, Sequence or Keyword Mapping task. The planner needs it before a topic's Combined problem can be the practice's workspace.
+- Display copy is added in `lib/presentation/micro-copy.ts`.
+
+**Scopes** (`lib/session/quick-options.ts`). Six of the topics share `python_foundations`: text, functions, dictionaries, try/except, classes and modules. Their 15 tasks and 6 Combined problems are excluded by ID from the Variables and Loops scopes. While and nested loops belong to Loops. Mixed has everything.
+
+**Check over 200 seeds:**
+- Mixed reaches all 20 new tasks and all 8 new Combined problems.
+- After a first practice, a 13-task Mixed practice includes at least one new task in 173 of 200 seeds.
+- Variables is unchanged.
+- The very first practice is unchanged.
+
+**Docs.** The inventory section was generated from the content. Also updated: a dated update in decision 0011 §4 and one sentence in specification §5.1.
+
+**Tests:**
+- new unit test `tests/unit/broader-topic-micros.test.ts`;
+- new E2E `tests/e2e/broader-topic-micros.spec.ts`, which runs every task by keyboard and compares real Pyodide output with the answers;
+- updated micro counts;
+- the narrow-pool shortage test now excludes the broader IDs.
+
+**Line endings.** Python on Windows had written CRLF into LF files. They were put back before review.
+
+**Results:** typecheck, lint, `validate:content` and all 1719 unit tests pass, the build passes, and the 21 new E2E tests pass (Chromium).
+
+## 2026-12-06 · Small open points from the deployment check (step 2 of PROMPTS 61)
+
+**False "version conflicts" in the export: fixed.**
+- The cause: `features/session/continuity.ts` queued every meaningful session change for a future cloud upload *before* the local save raised the revision. Two different versions of one session therefore shared revision 1, and the queue blocked the record. Every later version was then appended to the conflict list, sometimes twice.
+- Reproduced on the dev server: start Quick Practice, answer one task, reload, export. That gave 3 conflicts.
+- Fix:
+  - A saved session is queued only after its local save, with the saved revision.
+  - Linking attempts to the session still uses its newest state at once (`cloudSessionLinked`), so attempts never lose their session ID.
+  - A visit-only session gives each meaningful change its own revision.
+  - A blocked queue item keeps one copy of each later version.
+- The same reproduction now exports with 0 conflicts.
+- Test: `tests/unit/session-cloud-capture.test.ts` (3 tests). Two of them fail on the old code.
+
+**`cloudRecords` keeps its name.** The export format is versioned. The architecture note already says this collection includes records still queued on this device, and `scope.cloud` says whether a cloud was included.
+
+**Keyboard pass, automated against production.**
+- Homepage, practice path, Advanced, Quick Practice, a workspace and `/data` all have one `h1`, named landmarks, no unnamed controls and no images without `alt`, and every Tab stop showed a focus ring.
+- Fixes:
+  1. **Code editor.** Monaco keeps Tab for indentation, and the only way out (Ctrl+M) was invisible. Esc then Tab or Shift+Tab now leaves the editor; the next other key makes Tab indent again. A hint shows only while the editor has focus, and the editor's accessible name includes it.
+  2. **Homepage carousel.** Its scroller was an unnamed Tab stop and now has `tabIndex=-1`. The stage buttons and arrows move it.
+  3. **Quick Practice** now has its own page title.
+  4. **Typing on the practice pages (a real bug on the live site).** Basics, Combined and Advanced passed the live code to the editor as its starting text, so every keystroke rebuilt Monaco and focus fell to the page. On production, typing "x", a short pause, then "y" left only "x". The editor now receives its starting text only when the code is replaced or the file tab changes (`single-concept-problem.tsx`, `advanced-problem.tsx`). The code-workspace page passes a fixed value and was not affected.
+- **Homepage carousel race (seen as a flaky test: 1 in 8 runs).** While a button-driven smooth scroll was still under way, its passing positions set the shown stage back, so "Open Combined" could briefly open Basics. Scroll positions are now ignored until a button or key scroll reaches its stage. The test passed 20 of 20 repeats.
+- The production build makes one session per Start. Two sessions 17 ms apart appeared only on the dev server, from React's development double effects.
+- Test: `tests/e2e/keyboard-access.spec.ts`.
+
+**Screen-reader pass (owner, about 15 minutes, not automatable).** Use NVDA (free) with Chrome or Edge on Windows:
+- Homepage: the headings list (NVDA+F7) shows one h1 and the stage and feature headings; the Start Quick Practice link is announced.
+- Quick Practice: answer one task by keyboard only; Check answer and the feedback ("Correct" / "Not quite" and why) are read out.
+- Workspace: the editor is announced as "Python source" with the Tab hint; type code; Esc, Tab to Run, Enter; the output is announced.
+- `/data`: Export and Delete are reachable and the confirmations are read.
+
+**Results for steps 1 and 2 together:** typecheck, lint, `validate:content`, the client secret audit, all 1722 unit tests, the production build and the full browser suite (383 tests, Chromium) pass. Nothing is committed yet; the owner is asked first.

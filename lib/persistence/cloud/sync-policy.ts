@@ -29,7 +29,7 @@ export function enqueue(input:SyncState,epoch:string,rows:readonly CloudWrite[])
   for(const row of rows){const safe=cloudWriteSchema.parse(row),key=writeKey(safe),old=next.items[key];
     if(old){const decision=reconcile(safe,old.write);if(decision==="identical"||decision==="remote-newer")continue;
       if(decision==="version-conflict"){old.state="blocked";old.reason="version-conflict";if(!old.conflicts.some(v=>canonical(v)===canonical(safe)))old.conflicts.push(safe);continue;}
-      if(old.state==="blocked") {old.conflicts.push(safe);continue;}
+      if(old.state==="blocked") {if(!old.conflicts.some(v=>canonical(v)===canonical(safe)))old.conflicts.push(safe);continue;}
     }
     next.items[key]={write:safe,owner:old?.owner??null,remoteGeneration:old?.remoteGeneration??null,state:"pending",attempts:0,nextAt:0,reason:"none",conflicts:[]};
   }return syncStateSchema.parse(next);

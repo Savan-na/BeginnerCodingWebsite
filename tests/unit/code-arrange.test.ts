@@ -20,7 +20,7 @@ function execute(source:string,mode="trace",limits={outputBytes:65536,traceEvent
 }
 afterEach(()=>vi.useRealTimers());
 describe("Code Arrange frozen presentations and pure arrangement",()=>{
-  it("validates only the three approved existing identities without adding curriculum",()=>{expect(validateCodeArrangeActivities().map(d=>d.contentId)).toEqual(["micro_py_statement_order","temperature_iteration","student_marks_total"]);expect(validateM12Bundle().micros).toHaveLength(20);});
+  it("validates only the three approved existing identities without adding curriculum",()=>{expect(validateCodeArrangeActivities().map(d=>d.contentId)).toEqual(["micro_py_statement_order","temperature_iteration","student_marks_total"]);expect(validateM12Bundle().micros).toHaveLength(40);});
   for(let i=0;i<3;i++) {
     it(`${i}: authored scramble, stable generation and independent dimensions`,()=>{const d=activities[i],cards=correct(i),before=JSON.stringify(d);expect(generateSource(d,cards)).toEqual(generateSource(d,cards));expect(evaluateArrangement(d,cards)).toMatchObject({order:{pass:true},indentation:{pass:true},syntaxRecall:"not-assessed-syntax-supplied"});expect(evaluateArrangement(d,d.initial).order.pass).toBe(false);expect(generateSource(d,cards).lines.map(l=>l.cardId)).toEqual(cards.map(c=>c.id));expect(JSON.stringify(d)).toBe(before);});
     it(`${i}: movement/depth bounds never drop or duplicate a line`,()=>{const d=activities[i],c=correct(i);for(const a of ["up","down","indent","outdent"] as const){for(const card of c){const n=changeArrangement(d,c,card.id,a);expect(n.map(c=>c.id).sort()).toEqual(c.map(c=>c.id).sort());expect(n.every(c=>c.depth>=0&&c.depth<=d.maxDepth)).toBe(true);expect(c).toEqual(correct(i));}}});

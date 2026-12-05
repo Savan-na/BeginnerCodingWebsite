@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type UIEvent } from "react";
 
 /**
  * "Staged training" (decision 0011 §3, PROMPTS 46–48): pictures of the real Basics, Combined and
@@ -17,15 +17,24 @@ const SLIDES = [
 export function StageCarousel() {
   const [active, setActive] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  // While a button or key scrolls the track, its passing positions must not change the stage shown,
+  // or the main button could briefly open the wrong stage.
+  const target = useRef<{ index: number; until: number | null } | null>(null);
   const go = (i: number) => {
     const next = (i + SLIDES.length) % SLIDES.length;
     const el = track.current;
+    target.current = el && Math.abs(el.scrollLeft - next * el.clientWidth) >= 2 ? { index: next, until: null } : null;
     if (el) el.scrollTo({ left: next * el.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setActive(next);
   };
-  const onScroll = () => {
+  const onScroll = (e: UIEvent<HTMLDivElement>) => {
     const el = track.current;
-    if (el && el.clientWidth) setActive(Math.round(el.scrollLeft / el.clientWidth));
+    if (!el || !el.clientWidth) return;
+    const at = Math.round(el.scrollLeft / el.clientWidth), moving = target.current;
+    if (moving) moving.until ??= e.timeStamp + 1500;
+    if (moving && e.timeStamp < moving.until!) { if (at === moving.index && Math.abs(el.scrollLeft - at * el.clientWidth) < 2) target.current = null; return; }
+    target.current = null;
+    setActive(at);
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight") { e.preventDefault(); go(active + 1); }
@@ -45,7 +54,8 @@ export function StageCarousel() {
     <div className="stages-side">
       <div className="stages-view">
         <button type="button" className="stages-arrow" data-side="prev" aria-label="Previous stage" onClick={() => go(active - 1)}>‹</button>
-        <div className="stages-track" ref={track} onScroll={onScroll}>
+        {/* Not a Tab stop: the stage buttons and arrows move it (browsers would otherwise focus the scroller itself). */}
+        <div className="stages-track" ref={track} onScroll={onScroll} tabIndex={-1}>
           {SLIDES.map((s, i) => <Link key={s.id} href={s.href} className="stages-slide" aria-roledescription="slide" aria-label={`${s.name}: ${s.who} Open ${s.name}`} data-on={i === active || undefined} tabIndex={-1}>
             <span className="stages-shot"><Image src={s.src} alt="" width={1440} height={900} sizes="(max-width: 960px) 100vw, 680px" priority={i === 0} /></span>
           </Link>)}

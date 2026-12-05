@@ -235,7 +235,7 @@ The workspace may occupy more time than a micro-interaction. Ten minutes is an i
 - **Start Quick Practice** begins a new practice every time, opening its first task in one click.
 - An unfinished practice is kept and offered as **Continue your last practice**.
 - **New practice** in the practice page's top bar asks for confirmation first.
-- **Adjust**, inside Quick Practice under **New practice ▾**, offers 10, 13 or 15 tasks and a Mixed, Variables or Loops scope. Options the authored pool cannot fill are shown disabled, with the reason.
+- **Adjust**, inside Quick Practice under **New practice ▾**, offers 10, 13 or 15 tasks and a Mixed, Variables or Loops scope. Options the authored pool cannot fill are shown disabled, with the reason. Mixed includes the short tasks for the broader decision 0008 topics; Loops includes only while and nested loops among them, and Variables includes none (decision 0011 stage 4).
 - **Presentation:**
   - a new practice opens by dealing its task cards;
   - progress is a trail of stepping stones, one per task, with quiet orientation ("Task 5 of 13");
