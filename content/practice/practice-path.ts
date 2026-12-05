@@ -314,5 +314,29 @@ export const practicePath = {
       { id: "combined_cafe_sales_total", title: "Total café daily sales", href: "/problem/cafe-sales-total", concepts: ["Loops", "Variables", "Arithmetic"] },
       { id: "combined_collection_boundary", title: "Repair the collection boundary", href: "/problem/collection-boundary-repair", concepts: ["Loops", "Lists", "range( )"] },
     ] },
+    { topic: "While loops", problems: [
+      { id: "combined_weekly_savings_goal", title: "Weeks to reach a savings goal", href: "/problem/weekly-savings-goal", concepts: ["while", "Variables", "Arithmetic"] },
+    ] },
+    { topic: "Nested loops", problems: [
+      { id: "combined_tshirt_options", title: "List every T-shirt option", href: "/problem/tshirt-options", concepts: ["Nested loops", "Lists", "Output"] },
+    ] },
+    { topic: "Text", problems: [
+      { id: "combined_name_badge", title: "Make a name badge", href: "/problem/name-badge", concepts: ["String methods", "Slicing", "f-strings"] },
+    ] },
+    { topic: "Functions", problems: [
+      { id: "combined_room_areas", title: "A function for room areas", href: "/problem/room-areas", concepts: ["Functions", "return", "Arithmetic"] },
+    ] },
+    { topic: "Dictionaries and tuples", problems: [
+      { id: "combined_library_loans", title: "Update library loans", href: "/problem/library-loans", concepts: ["Dictionaries", "Tuples", "Loops"] },
+    ] },
+    { topic: "Errors", problems: [
+      { id: "combined_double_entries", title: "Double the numbers safely", href: "/problem/double-entries", concepts: ["try / except", "Loops", "Lists"] },
+    ] },
+    { topic: "Classes", problems: [
+      { id: "combined_bank_account", title: "A bank account class", href: "/problem/bank-account", concepts: ["Classes", "Methods", "Output"] },
+    ] },
+    { topic: "Modules", problems: [
+      { id: "combined_garden_fence", title: "Fence a square garden", href: "/problem/garden-fence", concepts: ["import", "math", "Arithmetic"] },
+    ] },
   ],
 } satisfies PracticePathInput;

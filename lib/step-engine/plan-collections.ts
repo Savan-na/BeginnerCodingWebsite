@@ -1,4 +1,6 @@
-import { collectionWorkspace } from "../../content/families/workspaces";
+import { collectionWorkspace, isTemplateWorkspace, isWhileWorkspace } from "../../content/families/workspaces";
+import { planWhileEdit } from "./plan-while";
+import { planTemplateEdit } from "./plan-template";
 import { validateCollectionProfiles } from "../../content/schema/collection-profile";
 import type { CandidateOperation, EditPlan, PlanningInput, StructuralParser } from "../contracts/edit-plan";
 import type { SyntaxNode } from "../contracts/semantic";
@@ -9,7 +11,10 @@ import { diagnoseBoundary } from "./boundary-diagnosis";
 const same=(a:unknown,b:unknown) => JSON.stringify(a)===JSON.stringify(b);
 /** Pure one-operation plans. All candidates are reparsed on an in-memory string only. */
 export async function planCollectionEdit(input:PlanningInput,parse:StructuralParser):Promise<EditPlan> {
-  const {source,problem,recognition,proposal,selection,latestRuntime}=input,w=collectionWorkspace(problem)!;
+  const found=collectionWorkspace(input.problem)!;
+  if(isWhileWorkspace(found)) return planWhileEdit(input,parse,found);
+  if(isTemplateWorkspace(found)) return planTemplateEdit(input,parse,found);
+  const {source,problem,recognition,proposal,selection,latestRuntime}=input,w=found;
   const selected=selectNextAction(source,problem,recognition,latestRuntime);
   const base={schemaVersion:1 as const,plannerPolicyVersion:"safe-edit-planner-v1" as const,authoringPolicyVersion:w.planning.policyVersion,recognitionPolicyVersion:w.assessment.recognitionPolicyVersion,selectorPolicyVersion:"read-only-next-action-v1" as const,source,problemId:problem.id,contentVersion:problem.version,latestRunId:selected.latestRunId,selection:selection ? {...selection} : null,proposal:selected};
   const fallback=(reason:string,category:"logic"|"structure"|"variables"="logic"):EditPlan => {const h=problem.hints.find((h) => h.category===category);return {...base,kind:"hint-fallback",reason,hintId:h?.id ?? null,category:h?.category ?? null};};

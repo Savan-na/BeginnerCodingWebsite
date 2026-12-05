@@ -326,3 +326,37 @@ The owner found the export button and area messy after exporting. They asked for
 - **Checks:** type check, lint and unit tests are clean (17 report tests). A new browser test covers a mistake, its fix, the report and the raw export.
 - **Full checks before commit (both entries):** type check, lint and content validation are clean. Unit tests: 1592 passed. The full browser suite on a fresh production build: 335 passed (19.5 min). The one earlier failure, the Stop button now always shown but disabled until a run, was a test expectation and is fixed.
 
+## 2026-12-05 · Combined problems for every new topic (decision 0008 stage 5, PROMPTS 38) — confirmed (PROMPTS 39), committed
+
+The owner asked for one Combined problem per new topic, starting with `while`, run automatically up to the homepage step (PROMPTS 38).
+
+- **`while`: Weeks to reach a savings goal** (`/problem/weekly-savings-goal`).
+  - Its own recogniser (`lib/step-engine/recognise-while.ts`) and planner (`lib/step-engine/plan-while.ts`).
+  - Accepted: learner names, `<`/`<=` and their mirrors, `+=` or the long form, comments and CRLF.
+  - Printing `4`, a `for` loop, printing the total, or printing inside the loop are judged "not yet".
+- **A shared template engine for the other seven topics.**
+  - Each step is one authored statement.
+  - The learner's statements are matched token by token, with their own names, and must sit in the right block of their parent step.
+  - Next Step writes one statement with the learner's names. Every candidate is reparsed and must advance exactly its step.
+  - Unfamiliar valid code stays "uncertain", never "wrong".
+  - Files: `content/families/template-workspaces.ts`, `content/families/topic-problems.ts`, `lib/step-engine/recognise-template.ts`, `lib/step-engine/plan-template.ts`.
+- **The seven problems:**
+  - List every T-shirt option (nested loops);
+  - Make a name badge (strip, upper, f-string, slice);
+  - A function for room areas (def, parameters, return);
+  - Update library loans (dictionary keys, `items()` tuples);
+  - Double the numbers safely (try / except ValueError in a loop);
+  - A bank account class (`__init__`, `self`, a method);
+  - Fence a square garden (`import math`).
+- **Each problem has:** a page, its own Combined picker group, focused Python rules, a skill, a pattern and a context.
+- **Registry:** 25 skills, 14 patterns, 16 contexts, 17 workspaces.
+  - The session contract's bound on oriented skill ids rose from 17 to 64, because the registry outgrew it.
+  - The non-loop topics use the registry topic `python_foundations`, because sessions allow at most three topics. Nothing learner-visible changes.
+- **Found while checking.** Next Step's analysis is a separate generated bundle (`public/vendor/analysis/learner.js`). `npm run assets` or `npm run build` must regenerate it before Next Step knows a new problem.
+- **Housekeeping.** Some edits had written doubled carriage returns. All changed files are back to their committed line endings.
+- **Tests:**
+  - `tests/unit/while-loops.test.ts` (18) and `tests/unit/topic-problems.test.ts` (93) cover recognition, alternative valid code, direct-print bypasses, step-by-step Next Step, CRLF and uncertainty.
+  - The browser spec `tests/e2e/topic-workspaces.spec.ts` runs mappings, Hints, real Runs, the bypass and Next Step on all eight pages, plus the picker.
+  - Type check, lint, content validation and 1702 unit tests are clean.
+  - Production build is clean. The full browser suite on that build: 360 passed (18.1 min), 25 of them new.
+- **Committed** after the owner's confirmation (PROMPTS 39).

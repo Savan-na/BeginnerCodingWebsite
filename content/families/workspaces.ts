@@ -1,7 +1,10 @@
 import type { ProblemDefinition } from "../schema/problem";
 import type { LearnerPresentation } from "../schema/learner-presentation";
+import { whileWorkspaces } from "./while-workspaces";
+import { templateWorkspaces, type TemplateWorkspace } from "./template-workspaces";
 
 export type CollectionFamily = "iteration" | "accumulator" | "boundary" | "average";
+export type { WhileFamily } from "./while-workspaces";
 const definitions = [
   { id: "temperature_iteration", kind: "iteration", title: "Process temperature readings", context: "temperature_readings", values: [18,21,19], collection: "readings", item: "reading", result: "total", primary: "collection_iteration", secondary: ["recognise_repetition","identify_loop_start_stop_update","trace_iterations","construct_loop","print_result"], prompt: "The temperature readings are 18, 21 and 19. Process every reading and print each reading on its own line in the given order.", phrases: ["temperature readings", "every reading", "print each reading"], stdout: "18\n21\n19\n" },
   { id: "student_marks_total", kind: "accumulator", title: "Total student marks", context: "student_marks", values: [12,15,18], collection: "marks", item: "mark", result: "total", primary: "construct_loop", secondary: ["collection_iteration","accumulator_update","trace_variable_state","print_result"], prompt: "The student marks are 12, 15 and 18. Process every mark, add it to a running total, and print the final total after the loop.", phrases: ["student marks", "every mark", "running total", "print the final total"], stdout: "45\n" },
@@ -41,6 +44,13 @@ export const collectionWorkspaces = definitions.map((d) => {
   const assessment = {schemaVersion:1 as const,policyVersion:kind==="average" ? "builtin-average-assessment-v1" as const : "loop-assessment-v1" as const,recognitionPolicyVersion:kind==="average" ? "builtin-average-structural-v1" as const : "loop-structural-v1" as const,problemId:d.id,contentVersion:1,functionalTestId:id("test_stdout"),outputComparison:"exact" as const,objectiveId,requiredStepIds:steps.map((s) => s.id),kind};
   return {problem,presentation,planning,assessment};
 });
-export const collectionWorkspace = (problem: Pick<ProblemDefinition,"id"|"version">) => collectionWorkspaces.find((w) => w.problem.id===problem.id && w.problem.version===problem.version);
-export type CollectionPlanningProfile = typeof collectionWorkspaces[number]["planning"];
-export type CollectionAssessmentProfile = typeof collectionWorkspaces[number]["assessment"];
+export type LoopWorkspace = typeof collectionWorkspaces[number];
+export type WhileWorkspace = typeof whileWorkspaces[number];
+export const isWhileWorkspace = (w: LoopWorkspace | WhileWorkspace | TemplateWorkspace): w is WhileWorkspace => w.planning.kind === "savings";
+export const isTemplateWorkspace = (w: LoopWorkspace | WhileWorkspace | TemplateWorkspace): w is TemplateWorkspace => w.planning.kind === "template";
+export type { TemplateWorkspace };
+/** Loop problems over a collection and while-loop problems (content/families/while-workspaces.ts) are found through this one lookup. */
+const loopFamilyWorkspaces: readonly (LoopWorkspace | WhileWorkspace | TemplateWorkspace)[] = [...collectionWorkspaces, ...whileWorkspaces, ...templateWorkspaces];
+export const collectionWorkspace = (problem: Pick<ProblemDefinition,"id"|"version">) => loopFamilyWorkspaces.find((w) => w.problem.id===problem.id && w.problem.version===problem.version);
+export type CollectionPlanningProfile = LoopWorkspace["planning"] | WhileWorkspace["planning"] | TemplateWorkspace["planning"];
+export type CollectionAssessmentProfile = LoopWorkspace["assessment"] | WhileWorkspace["assessment"] | TemplateWorkspace["assessment"];

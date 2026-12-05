@@ -156,7 +156,7 @@ No time pressure on the main problem. Practice Timer is an optional, low-stakes 
 - Topic 1: Variables and arithmetic.
 - Topic 2: Loops, including recognition, tracing, construction, accumulation, boundaries, debugging, and transfer.
 - Topic 3 (approved, decision 0007): Selection with `if`, `else` and the comparisons `> < >= <= == !=`, taught after loops. Its scope covers choosing a branch, returning to the main sequence and conditional updates inside a loop.
-- Broader topics (approved, decision 0008): `while`, nested loops, string methods, slicing and f-strings; functions; dictionaries, tuples and sets; `try`/`except`, classes, and modules across several files. Each has a Python rule and a Basics problem; Combined workspace problems are authored one at a time; Advanced problems combine them.
+- Broader topics (approved, decision 0008): `while`, nested loops, string methods, slicing and f-strings; functions; dictionaries, tuples and sets; `try`/`except`, classes, and modules across several files. Each has a Python rule and a Basics problem, and one Combined workspace problem: while, nested loops, text, functions, dictionaries and tuples, try/except, classes and modules (decision 0008, stage 5). Sets are practised in Basics and Advanced, and modules across several files in Advanced. Advanced problems combine them.
 - A small authored set sufficient to generate repeatable 10–15 interaction sessions and at least one complete workspace journey per topic.
 - At least two distinct real-world contexts for each transfer pattern.
 

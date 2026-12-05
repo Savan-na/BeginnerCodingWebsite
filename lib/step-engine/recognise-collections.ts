@@ -1,5 +1,7 @@
 import type { ProblemDefinition } from "../../content/schema/problem";
-import { collectionWorkspace } from "../../content/families/workspaces";
+import { collectionWorkspace, isTemplateWorkspace, isWhileWorkspace } from "../../content/families/workspaces";
+import { analyseTemplate } from "./recognise-template";
+import { analyseWhile } from "./recognise-while";
 import type { ActionRecognition, SemanticEvidence, SemanticRecognition, SyntaxNode, SyntaxSnapshot } from "../contracts/semantic";
 
 export const named = (n: SyntaxNode) => n.children.filter((c) => c.named && c.type!=="comment");
@@ -12,6 +14,8 @@ export interface CollectionAnalysis { recognition:SemanticRecognition; names:Rec
 export function analyseCollections(snapshot:SyntaxSnapshot,problem:ProblemDefinition): CollectionAnalysis {
   const w=collectionWorkspace(problem);
   if(!w) throw new Error("No collection recognition profile");
+  if(isWhileWorkspace(w)) return analyseWhile(snapshot,problem,w);
+  if(isTemplateWorkspace(w)) return {recognition:analyseTemplate(snapshot,problem,w).recognition,names:{},nodes:{},values:[...w.planning.values]};
   const {source,root}=snapshot, kind=w.planning.kind;
   const names:Record<string,string>={},nodes:Record<string,SyntaxNode>={},found:Record<string,SemanticEvidence>={},bindings=new Map<string,Binding>();
   const issues:SemanticRecognition["issues"]=[];

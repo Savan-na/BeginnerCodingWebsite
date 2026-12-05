@@ -183,6 +183,146 @@ const loopSkills: CurriculumDefinition["skills"] = [
     ]
   }
 ];
+// Decision 0008: while loops, the first Combined problem of the broader topics.
+loopSkills.push({
+  "id": "construct_while_loop",
+  "title": "Repeat while a condition holds, and change what it tests so the loop ends after an unknown number of repetitions.",
+  "topicId": "loops",
+  "prerequisiteIds": [
+    "identify_loop_start_stop_update",
+    "accumulator_update"
+  ],
+  "patternIds": [
+    "conditional_repetition"
+  ],
+  "dimensions": [
+    "concept",
+    "implementation",
+    "execution"
+  ]
+});
+// Decision 0008 stage 5: Combined template problems for the broader topics.
+const broaderSkills: CurriculumDefinition["skills"] = [
+  {
+    "id": "construct_nested_loop",
+    "title": "Place one loop inside another, so the inner loop runs fully for every repetition of the outer loop.",
+    "topicId": "loops",
+    "prerequisiteIds": [
+      "construct_loop",
+      "collection_iteration"
+    ],
+    "patternIds": [
+      "nested_repetition"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "use_string_methods",
+    "title": "Call string methods, keep their new results, slice text and build text with f-strings.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "create_assignment",
+      "print_result"
+    ],
+    "patternIds": [
+      "text_transformation"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "define_call_function",
+    "title": "Define a function with parameters that returns a result, and call it with different values.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "store_calculated_result",
+      "print_result"
+    ],
+    "patternIds": [
+      "reusable_calculation"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "use_dictionary",
+    "title": "Store values under keys, change and add them through keys, and loop over (key, value) tuples.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "update_value",
+      "collection_iteration"
+    ],
+    "patternIds": [
+      "keyed_records"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "handle_exception",
+    "title": "Guard a step that can fail with try and except, so the program reports the problem and carries on.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "collection_iteration",
+      "python_predict_execution"
+    ],
+    "patternIds": [
+      "guarded_conversion"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "define_class",
+    "title": "Define a class whose methods keep and change values on self, then create and use an object.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "define_call_function",
+      "update_value"
+    ],
+    "patternIds": [
+      "object_state"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  },
+  {
+    "id": "import_module",
+    "title": "Import a standard module and use its tools through the module's name.",
+    "topicId": "python_foundations",
+    "prerequisiteIds": [
+      "store_calculated_result",
+      "print_result"
+    ],
+    "patternIds": [
+      "library_tools"
+    ],
+    "dimensions": [
+      "concept",
+      "implementation",
+      "execution"
+    ]
+  }
+];
 export const m12Curriculum = {
   ...foundation, version: 2, scope: "m1.2-content",
   topics: [...foundation.topics, ...[
@@ -191,7 +331,7 @@ export const m12Curriculum = {
     "title": "Loops"
   }
 ]],
-  skills: [...foundation.skills.map((s) => ({...s,patternIds:patternsBySkill[s.id]})), ...loopSkills],
+  skills: [...foundation.skills.map((s) => ({...s,patternIds:patternsBySkill[s.id]})), ...loopSkills, ...broaderSkills],
   patterns: [...foundation.patterns, ...[
   {
     "id": "repeated_collection_processing",
@@ -204,6 +344,38 @@ export const m12Curriculum = {
   {
     "id": "loop_boundary_debugging",
     "description": "Inspect a proven indexed range and repair an extra collection position."
+  },
+  {
+    "id": "conditional_repetition",
+    "description": "Repeat while a condition holds; the body changes what the condition tests, so repetition ends after a count not known in advance."
+  },
+  {
+    "id": "nested_repetition",
+    "description": "Repeat an inner loop fully for every repetition of an outer loop."
+  },
+  {
+    "id": "text_transformation",
+    "description": "Store the new strings that methods return, then slice and format them."
+  },
+  {
+    "id": "reusable_calculation",
+    "description": "Define a calculation once as a function and call it with different arguments."
+  },
+  {
+    "id": "keyed_records",
+    "description": "Keep values under keys, change them through keys and iterate over key-value pairs."
+  },
+  {
+    "id": "guarded_conversion",
+    "description": "Try a conversion that can fail and handle the specific error so processing continues."
+  },
+  {
+    "id": "object_state",
+    "description": "Keep values on an object and change them through its methods."
+  },
+  {
+    "id": "library_tools",
+    "description": "Import a standard module and use its tools through the module name."
   },
   {
     "id": "builtin_average_store_output",
@@ -222,6 +394,38 @@ export const m12Curriculum = {
   {
     "id": "library_book_pages",
     "title": "Page counts and collection indices"
+  },
+  {
+    "id": "weekly_savings",
+    "title": "Weekly savings towards a goal"
+  },
+  {
+    "id": "tshirt_shop",
+    "title": "T-shirt sizes and colours"
+  },
+  {
+    "id": "event_badges",
+    "title": "Name badges from sign-up forms"
+  },
+  {
+    "id": "room_planning",
+    "title": "Room measurements"
+  },
+  {
+    "id": "library_loans",
+    "title": "Books on loan per reader"
+  },
+  {
+    "id": "form_entries",
+    "title": "Numbers typed into a form"
+  },
+  {
+    "id": "savings_account",
+    "title": "A bank account's deposits"
+  },
+  {
+    "id": "garden_plot",
+    "title": "Fencing a square garden"
   },
   {
     "id": "cafe_daily_sales",

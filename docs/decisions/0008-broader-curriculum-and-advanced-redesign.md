@@ -101,3 +101,59 @@ All of these are presentation only. They change no completion, evidence or scaff
 5. Combined workspace problems for the new topics, one at a time, each with Step Engine recognition and tests.
 
 Every stage runs type checking, lint, content validation, unit tests and the relevant browser tests. Each stage is committed only after owner confirmation.
+
+## Stage 5 progress: Combined problems for the new topics
+
+The owner asked for one Combined problem per new topic, starting with `while` because it follows on from the existing loops. Each new topic's problem is shown to the owner before the next is built (2026-12-05).
+
+### `while`: Weeks to reach a savings goal (`weekly_savings_goal`, `/problem/weekly-savings-goal`)
+
+- **Task.** Mia saves 15 dollars a week from 0. While her total is below 50, add a week's savings and count the week. After the loop, print the count (`4`).
+- **Six steps:** total starts at 0 · counter starts at 0 · the while header testing the total · add to the total · count the week · print the count after the loop.
+- **Registry:** skill `construct_while_loop` (topic Loops; prerequisites `identify_loop_start_stop_update` and `accumulator_update`), pattern `conditional_repetition`, context `weekly_savings`. It sits under a new **While loops** group in the Combined picker. Its Python rules are store a value, while loop, compare, change a value, indentation and print.
+- **Recognition** (`lib/step-engine/recognise-while.ts`) is a frozen, supported subset. It accepts:
+  - the learner's own names, in either order;
+  - `<`, `<=` and the mirrored `>`, `>=`;
+  - `+=` or the long form, in either operand order;
+  - comments, blank lines and CRLF.
+- **How other code is judged:**
+  - printing `4` directly, a `for` loop, printing the total, or printing inside the loop are a clear "not yet";
+  - other valid Python stays "uncertain", never "wrong".
+- **Next Step** (`lib/step-engine/plan-while.ts`) adds one action at a time and reuses the learner's names and body indentation. An unfinished `while saved < 50` header is offered as a repair that needs acceptance. Every candidate is reparsed and must advance exactly the chosen step.
+- **Engineering note.** The session contract's bound on oriented skill ids rose from 17 to 64 (`lib/contracts/session.ts`). The registry now has 18 skills, and later topics add more. Nothing learner-visible changes.
+
+### The other topics: one shared template engine
+
+Writing a separate recogniser and planner for every topic, as for `while`, would not scale. So the other seven problems share one engine.
+
+**How the engine works.** Each step is one statement of an ordinary Python program, written once with canonical names (`content/families/template-workspaces.ts`).
+
+- **Recognition** (`lib/step-engine/recognise-template.ts`):
+  - Each of the learner's statements is cut down to its own text, without nested blocks, and split into Python tokens. Spacing, quote style and comments do not matter.
+  - A statement completes a step when its tokens equal one of the step's authored forms, with every nameable name replaced consistently by the learner's own.
+  - It must also sit where the step belongs: at the top level, or in the right block of the statement that completed the parent step.
+  - A bounded search picks the reading that explains the most statements.
+  - `pass` and prints of fixed values are ignored. Anything else it cannot place makes the check "uncertain", never "wrong".
+- **Next Step** (`lib/step-engine/plan-template.ts`):
+  - It writes one authored statement with the learner's names, after the last earlier step in the right block, or in place of a lone `pass`.
+  - A compound statement comes with `pass` bodies.
+  - Every candidate is reparsed and must advance exactly its own step.
+
+**The seven problems** (`content/families/topic-problems.ts`). Each has its own skill, pattern and context, a page, a group in the Combined picker, and focused Python rules.
+
+| Topic | Problem | Page | What it practises |
+|---|---|---|---|
+| Nested loops | List every T-shirt option | `/problem/tshirt-options` | an inner loop inside an outer loop |
+| String methods, slicing, f-strings | Make a name badge | `/problem/name-badge` | `strip`, `upper`, an f-string and `[:3]` |
+| Functions | A function for room areas | `/problem/room-areas` | parameters, `return`, two calls |
+| Dictionaries and tuples | Update library loans | `/problem/library-loans` | changing and adding through keys; unpacking `items()` tuples |
+| `try`/`except` | Double the numbers safely | `/problem/double-entries` | `int()` guarded by `except ValueError` inside a loop |
+| Classes | A bank account class | `/problem/bank-account` | `__init__`, attributes on `self`, a method called twice |
+| Modules | Fence a square garden | `/problem/garden-fence` | `import math`, `math.sqrt`, `math.ceil` |
+
+**Limits.**
+
+- Sets are practised in Basics and Advanced, not in a Combined problem.
+- Modules across several files stay in Advanced. The Combined workspace has one file.
+- The non-loop topics sit under the registry topic `python_foundations`, because session eligibility allows at most three topics. The Combined picker groups them by their own names.
+- All template problems reuse the loop policy versions, as `while` does, so saved attempts and exports need no new version.
