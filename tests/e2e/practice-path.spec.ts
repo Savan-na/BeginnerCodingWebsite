@@ -19,7 +19,7 @@ test("a new visitor reaches the first single-concept problem in two actions", as
   await page.goto("/");
   await page.getByRole("link", { name: "Practise one rule at a time" }).click();
   await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_run_order");
-  await expect(page.getByRole("button", { name: /Basics/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: /Basics/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("problem-picker")).toHaveCount(0);
 });
 
@@ -62,7 +62,7 @@ test("the picker works by keyboard and closes after a choice", async ({ page }) 
   await expect(toggle).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: /Otherwise …/ }).focus();
+  await page.getByTestId("problem-picker").getByRole("button", { name: /Otherwise …/ }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("problem-picker")).toHaveCount(0);
   await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_else");
@@ -76,21 +76,61 @@ test("the picker works by keyboard and closes after a choice", async ({ page }) 
   await expect(page.getByTestId("practice-verdict")).toHaveAttribute("data-complete", "true");
 });
 
-test("the rule card opens beside the problem, and Combined opens a workspace", async ({ page }) => {
+test("the problem's rule is open beside the problem, with every other rule one click away", async ({ page }) => {
   await page.goto("/practice-path"); await ready(page);
-  await page.getByRole("button", { name: /See the rule/ }).click();
   await expect(page.getByTestId("python-rule")).toHaveAttribute("data-rule-id", "run_order");
+  await page.getByRole("button", { name: "Store a value", exact: true }).click();
+  await expect(page.getByTestId("python-rule")).toHaveAttribute("data-rule-id", "store_value");
+});
 
-  await page.getByRole("button", { name: /Combined/ }).click();
-  await expect(page.getByTestId("combined-problem")).toBeVisible();
+test("Combined opens a workspace directly, and the learner can switch and return", async ({ page }) => {
+  await page.goto("/practice-path"); await ready(page);
   await page.getByRole("button", { name: "Choose problem ▾" }).click();
-  await page.getByRole("button", { name: /Total student marks/ }).click();
-  await page.getByRole("link", { name: "Open problem →" }).click();
-  await expect(page).toHaveURL(/\/problem\/student-marks-total$/);
+  await page.getByTestId("problem-picker").getByRole("button", { name: /Write text/ }).click();
+  await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_text");
+
+  await page.getByTestId("mode-combined").click();
+  await expect(page).toHaveURL(/\/problem\/add-two-numbers\?from=path$/);
+  const bar = page.getByTestId("practice-path-bar");
+  await expect(bar.getByRole("link", { name: /Combined/ })).toHaveAttribute("aria-current", "page");
+  await bar.getByRole("button", { name: "Choose problem ▾" }).click();
+  await page.getByRole("link", { name: /Total student marks/ }).click();
+  await expect(page).toHaveURL(/\/problem\/student-marks-total\?from=path$/);
+
+  await page.getByTestId("practice-path-bar").getByRole("link", { name: "Practice path", exact: true }).click();
+  await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_text");
+  // Combined now reopens the combined problem opened last.
+  await page.getByTestId("mode-combined").click();
+  await expect(page).toHaveURL(/\/problem\/student-marks-total\?from=path$/);
+  await page.goBack();
+  await expect(page.getByTestId("single-concept-problem")).toBeVisible();
+});
+
+test("a workspace opened directly shows no practice path bar", async ({ page }) => {
+  await page.goto("/problem/add-two-numbers");
+  await expect(page.getByTestId("editor-status")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(page.getByTestId("practice-path-bar")).toHaveCount(0);
 });
 
 test("no gamified status: no percentages, stars, streaks or rankings", async ({ page }) => {
   await page.goto("/practice-path"); await ready(page);
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/%|\bstreaks?\b|\bXP\b|\brank(ing)?\b|leaderboard|★/i);
+});
+
+test("shared controls sit in the same place on the practice path and in a workspace opened from it", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const boxes = async () => Promise.all([".nav-home", ".nav-path", "[data-testid=mode-combined]", ".site-nav .picker > button"].map(async (selector) => {
+    const box = (await page.locator(selector).boundingBox())!;
+    return [Math.round(box.x), Math.round(box.y)];
+  }));
+  await page.goto("/practice-path"); await ready(page);
+  const onPath = await boxes();
+  await page.getByTestId("mode-combined").click();
+  await expect(page).toHaveURL(/from=path$/);
+  await expect(page.getByTestId("practice-path-bar")).toBeVisible();
+  expect(await boxes()).toEqual(onPath);
+  // Home is the first control on every learner page, including a workspace opened directly.
+  await page.goto("/problem/add-two-numbers");
+  await expect(page.locator(".workspace-bar > :first-child .nav-home")).toBeVisible();
 });

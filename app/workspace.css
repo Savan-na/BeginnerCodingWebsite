@@ -85,7 +85,7 @@ main.workspace-page, main.practice-page {
 
 /* ===== Layout (R5): Problem column | Plan / Code / Panel stacked 1 : 2 : 1 ===== */
 .workspace-page .learning-workspace, .workspace-page .learning-workspace * { box-sizing: border-box; }
-.workspace-page .learning-workspace { flex: none; display: grid; grid-template-columns: var(--problem-w, 340px) 5px minmax(420px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; align-items: stretch; height: calc(100vh - 44px - 26px); min-height: 560px; background: var(--bg); }
+.workspace-page .learning-workspace { flex: none; display: grid; grid-template-columns: var(--problem-w, calc((100% - 5px) / 3)) 5px minmax(420px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; align-items: stretch; height: calc(100vh - 44px - 26px); min-height: 560px; background: var(--bg); }
 .workspace-page .workspace-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; min-height: 0; --row-plan: var(--plan-h, 1fr); --row-panel: var(--panel-h, 1fr); grid-template-rows: minmax(0, var(--row-plan)) 5px minmax(160px, 2fr) 5px minmax(0, var(--row-panel)); }
 /* R2: before the first Run, Step Through or Hint (or once closed) the code region takes the panel's quarter. */
 .workspace-page .workspace-main:has(> .context-pane[hidden]) { grid-template-rows: minmax(0, var(--row-plan)) 5px minmax(160px, 3fr); }
@@ -106,13 +106,13 @@ main.workspace-page, main.practice-page {
 .workspace-page .bar-button[aria-pressed="true"], .workspace-page .bar-button[aria-expanded="true"] { background: transparent; color: var(--info-ink); }
 
 /* Dividers (R3) */
-.workspace-page .panel-splitter { position: relative; display: flex; justify-content: center; align-items: center; touch-action: none; background: var(--bg); z-index: 2; }
-.workspace-page .splitter-x { cursor: col-resize; }
-.workspace-page .splitter-y { cursor: row-resize; flex-direction: column; }
-.workspace-page .panel-splitter span { background: transparent; transition: background .15s; }
-.workspace-page .splitter-x span { width: 2px; height: 100%; }
-.workspace-page .splitter-y span { height: 2px; width: 100%; }
-.workspace-page .panel-splitter:hover span, .workspace-page .panel-splitter:focus-visible span, .workspace-page .panel-splitter[data-dragging] span { background: var(--focus); }
+:is(.workspace-page, .practice-page) .panel-splitter { position: relative; display: flex; justify-content: center; align-items: center; touch-action: none; background: var(--bg); z-index: 2; }
+:is(.workspace-page, .practice-page) .splitter-x { cursor: col-resize; }
+:is(.workspace-page, .practice-page) .splitter-y { cursor: row-resize; flex-direction: column; }
+:is(.workspace-page, .practice-page) .panel-splitter span { background: transparent; transition: background .15s; }
+:is(.workspace-page, .practice-page) .splitter-x span { width: 2px; height: 100%; }
+:is(.workspace-page, .practice-page) .splitter-y span { height: 2px; width: 100%; }
+:is(.workspace-page, .practice-page) .panel-splitter:hover span, :is(.workspace-page, .practice-page) .panel-splitter:focus-visible span, :is(.workspace-page, .practice-page) .panel-splitter[data-dragging] span { background: var(--focus); }
 .workspace-page .learning-workspace:has([data-dragging]) { user-select: none; }
 .workspace-page .learning-workspace:has(.splitter-x[data-dragging]) { cursor: col-resize; }
 .workspace-page .learning-workspace:has(.splitter-y[data-dragging]) { cursor: row-resize; }
@@ -426,3 +426,15 @@ body:has(main.workspace-page, main.practice-page) .site-footer button { backgrou
 .workspace-page .anatomy-section .anatomy [data-field="output"] dt { color: var(--role-output); }
 .workspace-page .anatomy-section .anatomy [data-field="constraints"] dt { color: var(--ink-3); }
 .workspace-page .rules-section .rule-topic { color: var(--ink-3); }
+
+/* Detailed rule cards (owner plan, PROMPTS 15): how Python reads it, one more example, real messages. */
+:is(.workspace-page, .practice-page) .rule-card > div + div { margin-top: 8px; }
+:is(.workspace-page, .practice-page) .rule-reads ol { list-style: decimal; margin: 0; padding-left: 1.4em; font-size: .84rem; color: var(--ink-2); display: grid; gap: 1px; }
+:is(.workspace-page, .practice-page) .rule-note { margin: 0 0 4px; font-size: .84rem; color: var(--ink-2); }
+:is(.workspace-page, .practice-page) .rule-another pre { margin: 0; padding: 5px 8px; font-size: .84rem; }
+:is(.workspace-page, .practice-page) .rule-another .rule-grid { gap: 6px; }
+:is(.workspace-page, .practice-page) .rule-not li { gap: 1px; margin-bottom: 4px; }
+:is(.workspace-page, .practice-page) .rule-says { font-size: .76rem; color: var(--ink-3); }
+:is(.workspace-page, .practice-page) .rule-says samp { font-family: var(--mono); color: var(--err); }
+:is(.workspace-page, .practice-page) .rule-says[data-error="false"] samp { font-family: inherit; color: var(--warn); }
+:is(.workspace-page, .practice-page) .rule-says-label { font-weight: 600; }

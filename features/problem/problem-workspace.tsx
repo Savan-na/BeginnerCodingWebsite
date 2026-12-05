@@ -23,6 +23,7 @@ import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { planProgress } from "../../lib/presentation/plan-progress";
 import { PanelSplitter } from "./panel-splitter";
 import { PythonRules } from "../hints/python-rules";
+import { WorkspaceNav } from "../practice/practice-nav";
 
 export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinition; topic: string }) {
   const findingsReader=useRef<WorkspaceFindingsReader|null>(null);
@@ -54,6 +55,7 @@ export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinitio
   const title = <div className="workspace-title"><p className="eyebrow">{topic}</p><h1>{problem.title}</h1></div>;
   return <div className="workspace-shell">
     <header className="workspace-bar">
+      <WorkspaceNav />
       {title}
       {boot && <WorkspaceHandoff problemId={problem.id} attemptId={boot.record.attemptId} continuity={boot.session} readFindings={readFindings} onContinue={setSessionContinue} />}
       <LocalSaveFeedback value={status} />

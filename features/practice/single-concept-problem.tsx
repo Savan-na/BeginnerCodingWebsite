@@ -7,7 +7,8 @@ import { parsePythonStructure } from "../../lib/parser/python-parser";
 import { checkConcept } from "../../lib/practice/concept-check";
 import { judgeSingleConcept, type PracticeVerdict } from "../../lib/practice/practice-policy";
 import { PythonEditor } from "../code-editor/python-editor";
-import { RuleCard } from "../hints/python-rules";
+import { PythonRules } from "../hints/python-rules";
+import { PanelSplitter } from "../problem/panel-splitter";
 import { PythonWorkerClient, initialRuntimeState } from "../runtime/worker-client";
 
 interface Props {
@@ -28,7 +29,6 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
   const [source, setSource] = useState(problem.starter);
   const [runtime, setRuntime] = useState<RuntimeState>(initialRuntimeState);
   const [checked, setChecked] = useState<{ source: string; verdict: PracticeVerdict } | null>(null);
-  const [ruleOpen, setRuleOpen] = useState(false);
   const client = useRef<PythonWorkerClient | null>(null);
   const runControl = useRef<HTMLButtonElement>(null);
   const completion = useRef(onComplete);
@@ -63,14 +63,17 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
   const printed = result ? result.stdout + (result.error ? `${result.stdout && !result.stdout.endsWith("\n") ? "\n" : ""}${result.error.type}: ${result.error.message}${result.error.line ? ` (line ${result.error.line})` : ""}` : "") : "";
 
   return <section className="practice-problem" aria-labelledby="practice-problem-title" data-testid="single-concept-problem" data-problem-id={problem.id}>
-    <div className="practice-brief">
+    <aside className="practice-brief" aria-label="Problem and Python rules">
       <p className="eyebrow">{topic}</p>
       <h2 id="practice-problem-title">{problem.title}{completed && <span className="practice-done" data-testid="practice-completed"> ✓ Completed</span>}</h2>
       <p className="practice-prompt">{problem.prompt}</p>
       <div className="practice-expected"><p className="rule-label">Expected output</p><pre data-testid="practice-expected">{problem.expectedStdout.replace(/\n$/, "")}</pre></div>
-      <button className="practice-rule-toggle" aria-expanded={ruleOpen} onClick={() => setRuleOpen(!ruleOpen)}>{ruleOpen ? "Hide the rule" : `See the rule: ${rule.title}`}</button>
-      {ruleOpen && <RuleCard rule={rule} />}
-    </div>
+      <section className="rules-section practice-rules" aria-labelledby="practice-rules-heading">
+        <h3 id="practice-rules-heading" className="section-label">Python rules</h3>
+        <PythonRules currentId={rule.id} />
+      </section>
+    </aside>
+    <PanelSplitter kind="brief" label="Resize the problem column" />
     <div className="practice-code">
       <div className="practice-editor"><PythonEditor key={problem.id} initialSource={problem.starter} onChange={setSource} learner /></div>
       <div className="practice-toolbar">
@@ -80,17 +83,20 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
       </div>
       <div className="practice-results">
         <div className="practice-output"><p className="rule-label">Your output</p><pre data-testid="practice-output">{result ? printed || "(nothing printed)" : ""}</pre></div>
-        {stale && <p className="note" data-testid="practice-stale">You changed the code after this Run. Run again to check it.</p>}
-        {verdict && <div className="practice-verdict" role="status" data-testid="practice-verdict" data-complete={verdict.complete}>
-          <p className="practice-summary">{verdict.summary}</p>
-          <ul>
-            <li data-testid="practice-functional" data-status={verdict.functional}>{verdict.functional === "pass" ? "✓ Output matches" : "✗ Output does not match yet"}</li>
-            <li data-testid="practice-concept" data-status={verdict.concept.status}>{verdict.concept.status === "pass" ? "✓ Uses the rule"
-              : verdict.concept.status === "unavailable" ? "– Rule check waits until the program runs without an error"
-              : <>✗ {verdict.concept.missing.join(" ")}</>}</li>
-          </ul>
-          {verdict.complete && nextTitle && <button className="primary" onClick={onNext}>Next: {nextTitle} →</button>}
-        </div>}
+        <div className="practice-check">
+          <p className="rule-label">Result</p>
+          {stale && <p className="note" data-testid="practice-stale">You changed the code after this Run. Run again to check it.</p>}
+          {verdict ? <div className="practice-verdict" role="status" data-testid="practice-verdict" data-complete={verdict.complete}>
+            <p className="practice-summary">{verdict.summary}</p>
+            <ul>
+              <li data-testid="practice-functional" data-status={verdict.functional}>{verdict.functional === "pass" ? "✓ Output matches" : "✗ Output does not match yet"}</li>
+              <li data-testid="practice-concept" data-status={verdict.concept.status}>{verdict.concept.status === "pass" ? "✓ Uses the rule"
+                : verdict.concept.status === "unavailable" ? "– Rule check waits until the program runs without an error"
+                : <>✗ {verdict.concept.missing.join(" ")}</>}</li>
+            </ul>
+            {verdict.complete && nextTitle && <button className="primary" onClick={onNext}>Next: {nextTitle} →</button>}
+          </div> : !stale && <p className="note">Run checks two things: the output, and whether the rule was used.</p>}
+        </div>
       </div>
     </div>
   </section>;

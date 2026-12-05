@@ -7,8 +7,9 @@ const config: Record<PanelKind, { target: string; variable: string; axis: "x" | 
   problem: { target: ".problem-pane", variable: "--problem-w", axis: "x", sign: 1, container: ".learning-workspace" },
   plan: { target: ".plan-region", variable: "--plan-h", axis: "y", sign: 1, container: ".workspace-main" },
   panel: { target: ".context-pane", variable: "--panel-h", axis: "y", sign: -1, container: ".workspace-main" },
+  brief: { target: ".practice-brief", variable: "--brief-w", axis: "x", sign: 1, container: ".practice-problem" },
 };
-const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"] };
+const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"], brief: [] };
 
 function measure(kind: PanelKind, from: HTMLElement) {
   const { target, axis, container } = config[kind];

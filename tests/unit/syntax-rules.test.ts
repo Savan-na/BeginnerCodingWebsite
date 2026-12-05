@@ -23,11 +23,21 @@ describe("Python rules reference (decision 0006 R6)", () => {
 
   it("shows only syntactically valid Python as the correct form", () => {
     for (const rule of rules) expect(hasError(rule.python), rule.id).toBe(false);
+    for (const rule of rules) expect(hasError(rule.another.python), `${rule.id} another`).toBe(false);
+  });
+
+  it("explains how Python reads each rule and names the real message for every look-alike", () => {
+    for (const rule of rules) {
+      expect(rule.reads.length, rule.id).toBeGreaterThanOrEqual(2);
+      for (const item of rule.notPython) expect(item.says, `${rule.id}: ${item.code}`).toMatch(/^(SyntaxError|IndentationError|NameError|IndexError): |^No error/);
+      // A look-alike that Python cannot parse must be reported as a syntax or indentation error.
+      for (const item of rule.notPython) if (hasError(item.code)) expect(item.says, item.code).toMatch(/^(SyntaxError|IndentationError)/);
+    }
   });
 
   it("uses its own neutral context and never reproduces a workspace task", () => {
     expect(problems.length).toBeGreaterThan(5);
-    const examples = rules.map((r) => r.python).join("\n").toLowerCase();
+    const examples = rules.flatMap((r) => [r.python, r.another.python]).join("\n").toLowerCase();
     // Task data words (collections such as marks or readings) never appear in an example.
     for (const word of ["mark", "reading", "temperature", "price", "sale", "distance", "total"]) expect(examples, word).not.toContain(word);
     for (const problem of problems) {

@@ -5,14 +5,16 @@
  * - problem: width of the left Problem column
  * - plan: height of the "words to code" plan strip above the editor
  * - panel: height of the bottom Results / Step Through / Help panel
+ * - brief: width of the practice path's left column (problem and Python rules)
  * Unset sizes use the CSS defaults (left column fixed default, right column split 1 : 2 : 1).
  */
-export type PanelKind = "problem" | "plan" | "panel";
+export type PanelKind = "problem" | "plan" | "panel" | "brief";
 
 export const panelLimits: Record<PanelKind, { min: number; max: number }> = {
   problem: { min: 240, max: 640 },
   plan: { min: 72, max: 560 },
   panel: { min: 110, max: 720 },
+  brief: { min: 240, max: 720 },
 };
 /** The editor stays usable: resizing never squeezes it below these sizes. */
 export const minimumEditor = { width: 420, height: 160 };
@@ -23,7 +25,7 @@ export type PanelSizes = Partial<Record<PanelKind, number>>;
 /** Clamp a requested size to its limits and to the room left for the editor (`available`). */
 export function clampPanelSize(kind: PanelKind, requested: number, available = Infinity): number {
   const { min, max } = panelLimits[kind];
-  const editor = kind === "problem" ? minimumEditor.width : minimumEditor.height;
+  const editor = kind === "problem" || kind === "brief" ? minimumEditor.width : minimumEditor.height;
   const room = Math.max(min, available - editor);
   const value = Number.isFinite(requested) ? requested : min;
   return Math.round(Math.min(max, room, Math.max(min, value)));

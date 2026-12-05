@@ -115,9 +115,49 @@ Committed as `7f27be7` (planning docs) and `667f547` (features, LOG and PROMPTS)
 - **Files:** `app/workspace.css`, and `data-field` on the anatomy rows in `features/problem/problem-workspace.tsx`.
 - **Checks:** type check and lint clean. Learner UX, authored problem and accessibility browser tests pass (33/33).
 
-## 2026-12-05 · Basics improvement plan (PROMPTS 15–16) — approved, in progress
+## 2026-12-05 · Basics improvement plan (PROMPTS 15–16) — confirmed (PROMPTS 21), committed with the next entry
 
 Build order 3 → 1 → 2:
 1. **Combined opens its workspace directly.** A "← Practice path" link and a problem switcher appear in the workspace bar.
 2. **Basics layout.** The problem and the full Python rules take the left ¼; code and results take the right ¾. The divider is adjustable.
 3. **More detailed rule cards.** Each card adds "How Python reads it", one more example, and the real Python error messages for common mistakes.
+
+**What was built:**
+
+1. **Combined opens its workspace directly.**
+   - On the practice path, Basics | Combined are now two links.
+   - Combined opens the combined problem the learner opened last, or the first one.
+   - A workspace opened with `?from=path` shows a bar with:
+     - "← Practice path", which returns to the Basics problem the learner was on;
+     - the same Basics | Combined switch;
+     - "Choose problem ▾", to switch between combined problems.
+   - The browser's back button also works.
+   - A workspace opened directly shows no bar.
+   - The last Basics and Combined problem are remembered on this browser as a navigation preference, like panel sizes, not learning data.
+   - Files: `features/practice/practice-nav.tsx` and `practice-content.ts`; the bar is added to `features/problem/problem-workspace.tsx`.
+2. **Basics layout.**
+   - Left ¼: the problem, the expected output, then the full Python rules. The problem's own rule is marked and starts open.
+   - Right ¾: the editor (about 55%), then Run/Stop, then "Your output" beside "Result".
+   - The divider is draggable and keyboard-adjustable (new splitter kind `brief`). The page itself does not scroll.
+   - The separate "See the rule" button is gone.
+3. **More detailed rule cards (all 19 rules; shared by the practice path and the workspace).**
+   - **How Python reads it:** 2–3 numbered steps.
+   - **One more example:** a different situation with a one-line note and its output. It also introduces `//`, `%`, `**`, `range(start, stop)`, `[-1]`, `.append()`, `+` for joining text, and a branch inside a loop.
+   - **Python says:** the exact message Python 3.14 shows for each of the 24 look-alikes, matching the site's runtime (Pyodide 3.14.2). `score == 0` is described honestly: no error, nothing stored.
+   - All examples and messages were checked by running them with Python 3.14.
+
+**Checks:**
+- type check and lint clean;
+- content validation passes;
+- unit tests 1491/1491, including new rule-content tests;
+- full browser suite: 316 passed, 2 failed in the first run. Both failures were tests matching the new rule chips by name; they now look inside the picker, and all 7 practice-path tests pass.
+
+## 2026-12-05 · One title bar and a one-third left column (PROMPTS 17) — confirmed (PROMPTS 21), committed
+
+- **Shared title bar.** A new `SiteNav` in `features/practice/practice-nav.tsx` renders, in one fixed order: Home (house icon, button style) · Practice path · Basics | Combined · Choose problem ▾.
+  - The practice path and every workspace opened from it use it, so each control sits at the same pixel position. A new browser test checks this.
+  - A workspace opened directly shows Home first, then a thin divider and the problem title.
+  - All controls are 28px high. The old "← Home" and "← Practice path" text links are gone.
+- **Left column.** Defaults to one third of the width on both the workspace (`--problem-w`) and the practice path (`--brief-w`). A dragged size is still remembered.
+- **Recorded as decision 0006 R9.**
+- **Checks:** type check, lint, content validation and unit tests clean; full browser suite 319/319 passed.

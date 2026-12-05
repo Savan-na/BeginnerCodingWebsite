@@ -19,8 +19,15 @@ export const syntaxRuleSchema = z.strictObject({
   python: text,
   /** What `python` prints, exactly, when it prints anything. Verified against real Python. */
   output: z.string().optional(),
-  /** Forms beginners bring from other languages or guess, with why Python rejects or misreads them. */
-  notPython: z.array(z.strictObject({ code: text, why: text })).default([]),
+  /** "How Python reads it": what Python does with the correct form, in 2–4 short steps. */
+  reads: z.array(text).min(2).max(4),
+  /** One more example in a different situation, with a one-line note. Verified against real Python. */
+  another: z.strictObject({ note: text, python: text, output: z.string().optional() }),
+  /**
+   * Forms beginners bring from other languages or guess, with why Python rejects or misreads them,
+   * and `says`: the exact message Python 3.14 shows (the site's runtime), or what happens instead.
+   */
+  notPython: z.array(z.strictObject({ code: text, why: text, says: text })).default([]),
 });
 export const syntaxRulesSchema = z.strictObject({
   schemaVersion: z.literal(1),

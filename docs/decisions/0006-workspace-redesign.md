@@ -66,6 +66,12 @@ After reviewing the first implementation, the product owner reported that learne
   - Python rules move from a panel tab into the problem column, below the anatomy. Only the rule names show at first, as wrapping chips. Choosing one opens its card; choosing it again closes it, so the column stays short.
   - The bottom panel keeps three tabs: Output, Step Through and Hints.
 
+- **R9. One title bar and a one-third problem column (owner review, PROMPTS 17).**
+  - Every learner workspace and the practice path start their title bar with the same controls, in the same order, size and position: **Home** · **Practice path** · **Basics | Combined** · **Choose problem ▾**.
+  - A workspace opened directly (not from the practice path) shows Home only, followed by the problem title.
+  - Home is a small button with a house icon.
+  - The left column (problem, anatomy, rules) defaults to one third of the width, on the workspace and the practice path alike. A size the learner drags is still remembered and wins.
+
 **Pending owner confirmation (R6):** opening Python rules is treated like reading Python documentation. It is not recorded as a task hint, does not count as code-revealing help, and does not change the attempt classification. Hints keep their existing evidence unchanged.
 
 An earlier round that merged the plan into the left column and used light region tints was replaced by the above at the owner's request.
