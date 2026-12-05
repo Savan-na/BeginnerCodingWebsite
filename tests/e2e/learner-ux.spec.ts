@@ -124,11 +124,12 @@ test("manual edits after a step do not scroll the page back to old assistance", 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("button", { name: "Undo Next Step", exact: true })).toHaveCount(0);
 });
-test("Stop is shown only during real active execution and restart succeeds", async ({ page }) => {
-  const stop = page.getByRole("button", { name: "Stop", exact: true }); await expect(stop).toHaveCount(0);
+// Decision 0010: Stop is always shown, and enabled only during real active execution.
+test("Stop is enabled only during real active execution and restart succeeds", async ({ page }) => {
+  const stop = page.getByRole("button", { name: "Stop", exact: true }); await expect(stop).toBeDisabled();
   await fixture(page, "while True:\n    pass\n"); await page.getByRole("button", { name: "Run", exact: true }).click(); await expect(stop).toBeEnabled(); await expect(page.getByTestId("runtime-state")).toHaveText("running", { timeout: 70_000 });
   await page.getByRole("textbox", { name: "Python source" }).focus(); await page.getByRole("textbox", { name: "Python source" }).press("ControlOrMeta+End"); await page.keyboard.insertText("# responsive"); expect(await source(page)).toContain("# responsive");
-  await stop.click(); await expect(stop).toHaveCount(0); expect((await audit(page)).terminated).toBe(1); await run(page); await expect(page.getByTestId("stdout")).toHaveText("15\n"); expect((await audit(page)).workers).toBe(2);
+  await stop.click(); await expect(stop).toBeDisabled(); expect((await audit(page)).terminated).toBe(1); await run(page); await expect(page.getByTestId("stdout")).toHaveText("15\n"); expect((await audit(page)).workers).toBe(2);
 });
 test("learner controls describe replay without live debugger/breakpoint affordances", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Debug", exact: true })).toHaveCount(0); await expect(page.getByRole("button", { name: "Step Through", exact: true })).toBeVisible();

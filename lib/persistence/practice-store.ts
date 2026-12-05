@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LOCAL_DATABASE, LOCAL_STORE } from "../contracts/local-attempt";
 import { abortAtDeadline } from "./idb-deadline";
+import { REVIEW_KEY, readReviewRecord, type ReviewRecord } from "../report/review-record";
 
 /**
  * Practice path completion (decision 0007, Section 5.5). It records only which single-concept
@@ -72,6 +73,13 @@ export async function openPracticeStore(factory: IDBFactory = globalThis.indexed
     complete: (problemId: string, version: number, answerViewed = false) => transact<PracticeRecord>("readwrite", (store, done) => {
       const request = store.get(PRACTICE_KEY);
       request.onsuccess = () => { const next = withCompletion(readPracticeRecord(request.result), problemId, version, answerViewed); store.put(next, PRACTICE_KEY); done(next); };
+    }),
+    /** The review record for the learning report (decision 0009); damaged values read as empty. */
+    readReview: () => transact<ReviewRecord>("readonly", (store, done) => { const request = store.get(REVIEW_KEY); request.onsuccess = () => done(readReviewRecord(request.result)); }),
+    /** Read-modify-write in one transaction, like completion. */
+    changeReview: (change: (record: ReviewRecord) => ReviewRecord) => transact<ReviewRecord>("readwrite", (store, done) => {
+      const request = store.get(REVIEW_KEY);
+      request.onsuccess = () => { const next = change(readReviewRecord(request.result)); store.put(next, REVIEW_KEY); done(next); };
     }),
     close: () => db.close(),
   };

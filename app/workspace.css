@@ -35,7 +35,7 @@ main.workspace-page, main.practice-page {
 .workspace-page header.workspace-bar { margin: 0; }
 .workspace-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; flex: 1; }
 .workspace-title .eyebrow { margin: 0; font-size: .7rem; white-space: nowrap; color: var(--ink-3); letter-spacing: .08em; }
-.workspace-page .workspace-title h1 { font-size: .95rem; margin: 0; line-height: 1.3; color: var(--ink); font-weight: 600; }
+:is(.workspace-page, .practice-page) .workspace-title h1 { font-size: .95rem; margin: 0; line-height: 1.3; color: var(--ink); font-weight: 600; }
 .workspace-bar .local-save { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px 8px; border: 0; background: none; font-size: .78rem; color: var(--ink-3); position: relative; }
 .workspace-bar .local-save p { margin: 0; }
 .workspace-bar .local-save::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
@@ -90,6 +90,9 @@ main.workspace-page, main.practice-page {
 /* R2: before the first Run, Step Through or Hint (or once closed) the code region takes the panel's quarter. */
 .workspace-page .workspace-main:has(> .context-pane[hidden]) { grid-template-rows: minmax(0, var(--row-plan)) 5px minmax(160px, 3fr); }
 .workspace-page .workspace-main:has(> .context-pane[hidden]) > .splitter-panel, .workspace-page .context-pane[hidden] { display: none; }
+/* Decision 0010: a collapsed results area keeps only its bar. */
+.workspace-page .workspace-main:has(> .context-pane[data-open="false"]:not([hidden])) { grid-template-rows: minmax(0, var(--row-plan)) 5px minmax(160px, 3fr) auto; }
+.workspace-page .workspace-main:has(> .context-pane[data-open="false"]) > .splitter-panel { display: none; }
 .workspace-page .workspace-main:has(> .plan-region[data-open="false"]) { --row-plan: auto; }
 .workspace-page .workspace-main:has(> .plan-region[data-open="false"]) > .splitter-plan { pointer-events: none; }
 .workspace-page .learning-workspace > *, .workspace-page .workspace-main > * { min-height: 0; min-width: 0; }
@@ -98,12 +101,12 @@ main.workspace-page, main.practice-page {
 .workspace-page .panel { border: 0; border-radius: 0; padding: 0; margin: 0; }
 
 /* Region bars: one short label and a coloured accent line, like editor tabs */
-.workspace-page .region-bar { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line); flex: none; }
-.workspace-page .region-label { margin: 0; font: 600 .72rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: baseline; gap: 8px; }
-.workspace-page .region-sub { font: .74rem var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-3); font-weight: 400; }
-.workspace-page .bar-button { padding: 3px 9px; font-size: .76rem; font-weight: 600; background: transparent; border-color: transparent; color: var(--ink-2); }
-.workspace-page .bar-button:hover:not(:disabled) { background: var(--surface-3); }
-.workspace-page .bar-button[aria-pressed="true"], .workspace-page .bar-button[aria-expanded="true"] { background: transparent; color: var(--info-ink); }
+:is(.workspace-page, .practice-page) .region-bar { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px 0 14px; background: var(--bg); border-bottom: 1px solid var(--line); flex: none; }
+:is(.workspace-page, .practice-page) .region-label { margin: 0; font: 600 .72rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: baseline; gap: 8px; }
+:is(.workspace-page, .practice-page) .region-sub { font: .74rem var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-3); font-weight: 400; }
+:is(.workspace-page, .practice-page) .bar-button { padding: 3px 9px; font-size: .76rem; font-weight: 600; background: transparent; border-color: transparent; color: var(--ink-2); }
+:is(.workspace-page, .practice-page) .bar-button:hover:not(:disabled) { background: var(--surface-3); }
+:is(.workspace-page, .practice-page) .bar-button[aria-pressed="true"], :is(.workspace-page, .practice-page) .bar-button[aria-expanded="true"] { background: transparent; color: var(--info-ink); }
 
 /* Dividers (R3) */
 :is(.workspace-page, .practice-page) .panel-splitter { position: relative; display: flex; justify-content: center; align-items: center; touch-action: none; background: var(--bg); z-index: 2; }
@@ -212,8 +215,8 @@ main.workspace-page, main.practice-page {
 /* More menu (Reset / Start again / Your data) */
 .workspace-page .local-data-controls { border: 0; padding: 0; margin: 0; background: none; }
 .workspace-page .local-data-controls [role="status"]:empty { display: none; }
-.workspace-page .more-menu { position: relative; }
-.workspace-page .more-menu > button { padding: 2px 10px; font-weight: 700; letter-spacing: .1em; background: transparent; border-color: transparent; color: var(--ink-2); }
+:is(.workspace-page, .practice-page) .more-menu { position: relative; }
+:is(.workspace-page, .practice-page) .more-menu > button { padding: 2px 10px; font-weight: 700; letter-spacing: .1em; background: transparent; border-color: transparent; color: var(--ink-2); }
 .workspace-page .more-menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 270px; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 30px #000a; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
 .workspace-page .more-menu-list button, .workspace-page .more-menu-list a { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 4px; font-weight: 600; color: var(--ink); text-decoration: none; font-size: .84rem; }
 .workspace-page .more-menu-list button:hover:not(:disabled), .workspace-page .more-menu-list a:hover { background: #04395e; }
@@ -224,12 +227,11 @@ main.workspace-page, main.practice-page {
 .workspace-page .context-pane { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); box-shadow: inset 0 2px 0 var(--accent-panel); animation: pane-in .16s ease-out; }
 @keyframes pane-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .workspace-page .context-pane { animation: none; } }
-.workspace-page .pane-tabs { padding: 0 6px 0 8px; gap: 2px; }
-.workspace-page .pane-tabs [role="tab"] { border: 0; border-radius: 0; background: none; padding: 9px 10px 7px; font: 600 .72rem system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid transparent; }
-.workspace-page .pane-tabs [role="tab"]:hover { color: var(--ink); background: none; }
-.workspace-page .pane-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-panel); }
-.workspace-page .pane-tabs .runtime-state { font-size: .72rem; color: var(--ink-3); }
-.workspace-page .pane-close { border: 0; background: none; font-size: 1.15rem; line-height: 1; padding: 2px 7px; color: var(--ink-2); }
+:is(.workspace-page, .practice-page) .pane-tabs { padding: 0 6px 0 8px; gap: 2px; }
+:is(.workspace-page, .practice-page) .pane-tabs [role="tab"] { border: 0; border-radius: 0; background: none; padding: 9px 10px 7px; font: 600 .72rem system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid transparent; }
+:is(.workspace-page, .practice-page) .pane-tabs [role="tab"]:hover { color: var(--ink); background: none; }
+:is(.workspace-page, .practice-page) .pane-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent-panel); }
+:is(.workspace-page, .practice-page) .pane-tabs .runtime-state { font-size: .72rem; color: var(--ink-3); }
 .workspace-page .pane-body { flex: 1; overflow: auto; padding: 10px 16px 14px; container-type: inline-size; }
 .workspace-page .pane-body > [role="tabpanel"][hidden] { display: none; }
 .workspace-page .pane-empty { color: var(--ink-3); padding: 8px 0; }
@@ -373,11 +375,21 @@ main.workspace-page, main.practice-page {
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--brand); font-weight: 600; }
 .site-footer .footer-data { display: flex; align-items: center; gap: 8px; }
+/* Decision 0009: one "Report & data ▾" button opens a small panel above the footer; its status stays inside the panel. */
+.site-footer .footer-data { position: relative; }
+.site-footer .report-data-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 50; width: 300px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: #fff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 6px; box-shadow: 0 10px 30px #0003; text-align: left; }
+body:has(main.workspace-page, main.practice-page) .site-footer .report-data-panel { background: #252526; color: #e2e2e2; border-color: #3c3c3c; box-shadow: 0 10px 30px #000a; }
+#report-data-panel button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; padding: 7px 10px; border-radius: 4px; font-weight: 600; font-size: .84rem; }
+#report-data-panel button:hover:not(:disabled) { background: #eef3f8; }
+body:has(main.workspace-page, main.practice-page) #report-data-panel button:hover:not(:disabled) { background: #04395e; }
+#report-data-panel small { display: block; font-weight: 400; opacity: .75; font-size: .74rem; }
+#report-data-panel [role="status"] { margin: 0; padding: 2px 10px 6px; white-space: normal; font-size: .76rem; }
+#report-data-panel [role="status"]:empty { display: none; }
 .site-footer .footer-data button { padding: 4px 10px; font-size: .8rem; }
 .site-footer .footer-data [role="status"]:empty { display: none; }
 .site-footer .footer-data [role="status"] { margin: 0; font-size: .78rem; }
 /* On workspace pages the footer becomes a one-line status bar, so the page itself never scrolls. */
-body:has(main.workspace-page, main.practice-page) .site-footer { height: 26px; padding: 0 14px; gap: 14px; justify-content: flex-end; font-size: .74rem; background: #181818; border-top: 1px solid #2b2b2b; color: #9d9d9d; flex-wrap: nowrap; overflow: hidden; }
+body:has(main.workspace-page, main.practice-page) .site-footer { height: 26px; padding: 0 14px; gap: 14px; justify-content: flex-end; font-size: .74rem; background: #181818; border-top: 1px solid #2b2b2b; color: #9d9d9d; flex-wrap: nowrap; overflow: visible; }
 body:has(main.workspace-page, main.practice-page) .site-footer button { padding: 0 8px; font-size: .72rem; line-height: 18px; }
 body:has(main.workspace-page, main.practice-page) .site-footer .footer-data [role="status"] { font-size: .72rem; white-space: nowrap; }
 @media (min-width: 1001px) { body:has(main.workspace-page) { overflow: hidden; } }

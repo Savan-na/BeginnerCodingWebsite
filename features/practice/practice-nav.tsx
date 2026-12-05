@@ -116,3 +116,16 @@ export function WorkspaceNav() {
   useEffect(() => { if (fromPath && entry) rememberPracticeNav({ combinedId: entry.id }); }, [fromPath, entry]);
   return <SiteNav path={fromPath ? { current: "combined", combinedHrefValue: combinedHref(href), picker: <><CombinedLinks path={path} currentHref={href} /><AdvancedLinks /></>, title: "link" } : undefined} />;
 }
+
+/**
+ * "Next problem →" on a Combined workspace opened from the practice path (decision 0010): the next
+ * Combined problem in path order, or null outside the path or on the last one.
+ */
+export function useNextCombined(): { href: string; title: string } | null {
+  const href = usePathname();
+  const fromPath = useSyncExternalStore(noSubscribe, arrivedFromPath, () => false);
+  if (!fromPath) return null;
+  const all = combinedOf(validatedPracticePath), at = all.findIndex((c) => c.href === href);
+  const next = at === -1 ? undefined : all[at + 1];
+  return next ? { href: combinedHref(next.href), title: next.title } : null;
+}

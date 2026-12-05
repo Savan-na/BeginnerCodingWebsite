@@ -62,8 +62,11 @@ test("a correct answer passes the main data and every test case, and completion 
   await waitForTests(page);
   await expect(page.getByTestId("practice-edges")).toHaveAttribute("data-status", "pass");
   await expect(page.getByTestId("practice-verdict")).toHaveAttribute("data-complete", "true");
+  await page.getByTestId("results-tab-passes").click();
   await expect(page.getByTestId("five-trace")).toBeVisible();
+  await expect(page.getByTestId("results-tab-tests")).toContainText("✓");
   await expect(page.getByTestId("practice-completed")).toHaveAttribute("data-answer-viewed", "false");
+  await expect(page.getByTestId("next-problem")).toBeVisible();
   await page.reload(); await ready(page);
   await expect(page.getByTestId("practice-completed")).toContainText("Completed");
 });
@@ -110,12 +113,12 @@ test("test cases refuse an edited given-data line and leave the main Run unaffec
   await expect(page.getByTestId("practice-functional")).toHaveAttribute("data-status", "pass");
 });
 
-test("the pseudocode sits above the code, locked until the sentences are in order, then unlocks and comes forward", async ({ page }) => {
+test("the plan sits above the code, locked until the sentences are in order, then unlocks and comes forward", async ({ page }) => {
   await open(page, "advanced_word_count");
   const view = page.getByTestId("advanced-problem");
   await expect(view).toHaveAttribute("data-guide-lit", "problem");
   await expect(view).toHaveAttribute("data-guide-next", "thinking");
-  const panel = page.locator(".advanced-pseudocode-panel");
+  const panel = page.getByTestId("plan-region");
   await expect(panel).toHaveAttribute("data-locked", "true");
   await expect(page.getByTestId("pseudocode-waiting")).toBeVisible();
   await expect(page.getByTestId("advanced-pseudocode")).toHaveCount(0);
@@ -126,7 +129,7 @@ test("the pseudocode sits above the code, locked until the sentences are in orde
   await page.getByRole("button", { name: "Show the correct order" }).click();
   await expect(panel).toHaveAttribute("data-locked", "false");
   await expect(page.getByTestId("advanced-pseudocode")).toContainText("function count_words(text):");
-  await expect(view).toHaveAttribute("data-guide-lit", "problem pseudocode");
+  await expect(view).toHaveAttribute("data-guide-lit", "problem plan");
   await expect(view).toHaveAttribute("data-guide-next", "code");
   expect((await panel.boundingBox())!.height).toBeLessThanOrEqual(column / 4 + 1);
 });
@@ -141,10 +144,27 @@ test("the results under Run collapse and expand", async ({ page }) => {
   await expect(page.getByTestId("practice-verdict")).toBeVisible();
 });
 
-test("the pseudocode area is at the top of the code side", async ({ page }) => {
+test("the plan is at the top of the code side, with the shared bar buttons", async ({ page }) => {
   await open(page, "advanced_word_count");
-  const panel = (await page.locator(".practice-code .advanced-pseudocode-panel").boundingBox())!;
+  const panel = (await page.locator(".practice-code [data-testid=plan-region]").boundingBox())!;
   const editor = (await page.locator(".practice-editor").boundingBox())!;
   expect(panel.y + panel.height).toBeLessThanOrEqual(editor.y + 1);
-  await expect(page.locator(".practice-brief .advanced-pseudocode-panel")).toHaveCount(0);
+  await expect(page.locator(".practice-brief [data-testid=plan-region]")).toHaveCount(0);
+  await expect(page.locator(".workspace-bar h1")).toHaveText(problem("advanced_word_count").title);
+  await expect(page.getByTestId("all-bright")).toBeVisible();
+  await page.getByRole("button", { name: "Hide plan" }).click();
+  await expect(page.getByTestId("pseudocode-waiting")).toBeHidden();
+  await page.getByRole("button", { name: "Show plan" }).click();
+  await expect(page.getByTestId("pseudocode-waiting")).toBeVisible();
+});
+
+test("results are tabs: Output, Test cases and Each pass", async ({ page }) => {
+  await open(page, "advanced_word_count");
+  await run(page);
+  await expect(page.getByRole("tab", { name: /Output/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("results-tab-tests").click();
+  await expect(page.getByTestId("five-edges")).toBeVisible();
+  await expect(page.getByTestId("practice-verdict")).toBeHidden();
+  await page.getByTestId("results-tab-passes").click();
+  await expect(page.getByTestId("passes-empty")).toBeVisible();
 });

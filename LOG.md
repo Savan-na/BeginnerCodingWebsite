@@ -269,3 +269,60 @@ The owner liked the Advanced pseudocode and asked for four changes. Recorded as 
     - It is an environment problem, not this site's code.
     - Eight old headless-browser processes could not be stopped.
   - The browser tests run again as soon as the environment recovers.
+
+## 2026-12-05 · One layout for Basics, Combined and Advanced (decision 0010, PROMPTS 31–34) — confirmed (PROMPTS 37–38), committed with the next entry
+
+The owner found the three kinds of problem page too different (PROMPTS 31, 33). They approved the proposal and its three choices (PROMPTS 34): the title in the top bar, results as tabs, and the shared name "Think it through". Recorded as decision 0010, and the specification is updated in §7.7 and §8.1. It is presentation only: no learning, evidence or completion rule changes.
+
+- **Top bar.** The problem title and ✓ status are in the top bar on all three pages. On Basics, "Practice path" is now a link.
+- **Left column**, the same bar and order everywhere: Problem, then Think it through (Combined: Problem Anatomy; Advanced: how a person would solve it), then Python rules.
+- **Plan** at the top right on all three, with the same bar: [Focus on a step, Combined only] · All bright · Hide plan.
+  - Basics pseudocode moved here from the left column.
+  - The Advanced pseudocode area is now this Plan, still locked until the sentences are in order.
+  - All bright is now on every page.
+- **Code bar** "Code · main.py, or file tabs · ⋯".
+  - Basics and Advanced gain the ⋯ menu with Reset code and Restore code from before reset, worded as on Combined.
+  - Each action asks first. Restore is offered only while the code is the untouched starter, so it never overwrites later edits.
+- **Run bar.** Stop is always shown and greyed out when nothing runs, Combined included.
+- **Results tabs** on all three:
+  - Basics: Output · Check;
+  - Combined: Output · Step Through · Hints;
+  - Advanced: Output · Test cases · Each pass.
+  - Tabs show ✓/✗ marks once checked. **Collapse ▾** replaces Combined's ×, and the bar stays to expand again.
+- **Next problem →** sits in the results bar after completing, on all three pages. On Combined it appears when both checks pass and the workspace was opened from the practice path.
+- **Guided focus order**: Basics rules → plan → code; Advanced think it through → rules → plan → code; Combined unchanged.
+- **Shared parts** in `features/problem/workspace-parts.tsx`.
+- **Fixed during testing:**
+  - The new Code bar made the code area taller than its old minimum, so on Advanced the results area could cover Run. The minimum is now 240 px.
+  - The plan now gives way first when the results are made taller.
+- **Not done:** Combined has no separate completion record to show as ✓ in its top bar; it keeps its saved-attempt status.
+- **Checks:** type check, lint and unit tests are clean. The Practice path and Advanced browser specs pass, 23/23, including new tests for the shared layout. The full suite result is in the next entry.
+
+## 2026-12-05 · Tidier export controls and a learning report (decision 0009, PROMPTS 26) — confirmed (PROMPTS 37–38), committed
+
+The owner found the export button and area messy after exporting. They asked for a concise, visual learning report for review (PROMPTS 26), and approved the plan (PROMPTS 32). Recorded as decision 0009, and the specification is updated in §16.3.
+
+- **Footer.** One **Report & data ▾** button opens a small panel with:
+  - Download learning report;
+  - Download raw data (JSON).
+  - Status messages stay inside the panel, so the one-line footer no longer grows. Escape and a click outside close it.
+- **Review record** `practice:review:v1`, in the same local store:
+  - each run is recorded once its checks settle, on Basics, Combined and Advanced;
+  - per problem it keeps the last three distinct mistakes, with a repeat count and the code that ran, and the latest working solution;
+  - no timing; the untouched starter and undecided checks are not recorded;
+  - the learner export includes it as kind `practice-review`, and local deletion clears it. It is not evidence.
+- **The report**, a self-contained HTML file with no scripts that can be printed or saved as PDF:
+  1. one bar per cause of mistakes;
+  2. each mistake with Python's message, why it happened, and a line diff from the code that ran to the learner's working version, marking the line where Python stopped;
+  3. the rules to revisit, beside the wrong form that tripped the learner;
+  4. the pseudocode beside the learner's own working code.
+  - Counts only, and no reference answers.
+- **How causes are found.** A deterministic match of Python's exact message against the problem's own rules' "Not Python" forms, with no LLM (`lib/report/diagnose.ts`). When the cause is unclear, it claims nothing specific and shows the error type's general meaning.
+- **Fixed after screenshot review:**
+  - The footer panel had light text on a light background on the dark pages.
+  - The why line squeezed a multi-line wrong form into one line, and its sentence used the rule example's names (`lives`) beside the learner's code (`stars`).
+  - The why line now states the rule's idea. The wrong form and its own sentence are shown together under Rules to revisit.
+  - Removed lines now come before added lines in the diff.
+- **Checks:** type check, lint and unit tests are clean (17 report tests). A new browser test covers a mistake, its fix, the report and the raw export.
+- **Full checks before commit (both entries):** type check, lint and content validation are clean. Unit tests: 1592 passed. The full browser suite on a fresh production build: 335 passed (19.5 min). The one earlier failure, the Stop button now always shown but disabled until a run, was a test expectation and is fixed.
+

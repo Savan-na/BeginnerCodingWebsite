@@ -5,6 +5,7 @@ import { completedWithAnswer, emptyPracticeRecord, isCompleted, openPracticeStor
 import { validatedPracticePath } from "./practice-content";
 import { CombinedLinks, SiteNav, readPracticeNav, rememberPracticeNav, useCombinedTarget } from "./practice-nav";
 import { AdvancedProblemView } from "./advanced-problem";
+import { ProblemTitle } from "../problem/workspace-parts";
 
 type Storage = "loading" | "saved" | "unavailable";
 
@@ -39,6 +40,7 @@ export function AdvancedPathView({ problems }: { problems: AdvancedProblem[] }) 
   const open = (id: string) => { setCurrentId(id); rememberPracticeNav({ advancedId: id }); };
 
   const problem = problems.find((p) => p.id === currentId) ?? null;
+  const next = problem ? problems[problems.indexOf(problem) + 1] ?? null : null;
   const done = problems.filter((p) => isCompleted(record, p.id, p.version)).length;
   const groups = [...new Set(problems.map((p) => p.concepts[0]))];
   const statusOf = (p: AdvancedProblem) => completedWithAnswer(record, p.id, p.version) ? "completed-with-answer" as const : isCompleted(record, p.id, p.version) ? "completed" as const : "not-started" as const;
@@ -55,10 +57,14 @@ export function AdvancedPathView({ problems }: { problems: AdvancedProblem[] }) 
         </section>)}
         <CombinedLinks path={path} />
       </> }} />
+      {problem && <ProblemTitle id="advanced-title" eyebrow={`Advanced · ${problem.concepts.join(" + ")}`} title={problem.title}
+        status={statusOf(problem) !== "not-started" && <span className="practice-done" data-testid="practice-completed" data-answer-viewed={statusOf(problem) === "completed-with-answer"}>
+          {statusOf(problem) === "completed" ? "✓ Completed" : "✓ Completed after viewing the reference answer"}</span>} />}
       <p className="practice-save" data-state={storage} role="status">{storage === "unavailable" ? "Progress is not saved on this browser." : storage === "saved" ? `${done} of ${problems.length} advanced done · saved on this browser` : ""}</p>
     </header>
     {problem
-      ? <AdvancedProblemView key={problem.id} problem={problem} status={statusOf(problem)} onComplete={complete} />
+      ? <AdvancedProblemView key={problem.id} problem={problem} status={statusOf(problem)} onComplete={complete}
+          nextTitle={next?.title ?? null} onNext={() => next && open(next.id)} />
       : <p className="practice-loading" role="status">Finding your place…</p>}
   </div>;
 }

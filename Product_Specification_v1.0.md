@@ -370,8 +370,8 @@ M2.1 was the first M2 implementation priority: Code Arrange order/indentation, r
 ### 7.7 Advanced problem page (approved, decision 0008; replaces the five-step presentation of decision 0007 Amendment A)
 
 1. **Problem**, with examples.
-2. **How a person would solve it.** The authored solution in words, one sentence per card: values to keep, what to do, what to print. The learner orders the cards with buttons or the keyboard; dragging is optional. **Check order** explains the first problem it finds. **Show the correct order** restores the authored order in one action, without penalty.
-3. **Pseudocode** that follows those sentences, in a small area at the top of the code side, above the editor, no more than a quarter of its height. It stays blurred and locked until the sentences are in order or the learner chooses Show the correct order; it then unlocks and is highlighted (decision 0008 §5).
+2. **Think it through: how a person would solve it.** The authored solution in words, one sentence per card: values to keep, what to do, what to print. The learner orders the cards with buttons or the keyboard; dragging is optional. **Check order** explains the first problem it finds. **Show the correct order** restores the authored order in one action, without penalty.
+3. **Plan: pseudocode** that follows those sentences, in a small area at the top of the code side, above the editor, no more than a quarter of its height. It stays blurred and locked until the sentences are in order or the learner chooses Show the correct order; it then unlocks and is highlighted (decision 0008 §5).
 4. **Code.** The learner writes the code; problems with several files show one tab per file.
 5. **Run** executes every authored test case, including edge cases, in the real Python worker, under the same limits. Each test replaces only the given data. A pass-by-pass variable table from the real trace is shown when the program has a loop.
 6. **Reference answer.** After at least one Run, the learner may choose **Show reference answer**. Completion after viewing it is recorded and shown separately from completion without it.
@@ -384,9 +384,17 @@ Advanced completion needs every test case and the idea check to pass. It is not 
 
 ### 8.1 Desktop layout
 
-**Guided focus (decision 0008 §4–§5):** the Problem area is highlighted from the start and stays highlighted. Other areas are dimmed but usable. A cue invites the learner to the next area in the page's order, and choosing an area highlights it. The code area shows its cue on hover and stays highlighted once chosen. The results area appears and is highlighted after Run. In the Combined workspace, an "All bright" switch beside "Focus on a step" turns the dimming off and is remembered on this browser. It is presentation only, never a compulsory wizard.
+**Guided focus (decision 0008 §4–§5):** the Problem area is highlighted from the start and stays highlighted. Other areas are dimmed but usable. A cue invites the learner to the next area in the page's order, and choosing an area highlights it. The code area shows its cue on hover and stays highlighted once chosen. The results area appears and is highlighted after Run. An "All bright" switch in the Plan bar of every problem page (beside "Focus on a step" on Combined) turns the dimming off and is remembered on this browser. It is presentation only, never a compulsory wizard.
 
 **Results area:** on every problem page, the results under Run can be collapsed and expanded, and their border can be dragged or moved with the keyboard to change their height (decision 0008 §5).
+
+**One layout for every problem page (approved, [decision 0010](docs/decisions/0010-unified-problem-pages.md)).** Basics, Combined and Advanced use the same names, controls and positions:
+- the problem's title and ✓ status in the top bar;
+- on the left: Problem, Think it through (where the page has it), Python rules;
+- on the right: Plan (All bright · Hide plan), a Code bar with a ⋯ menu (Reset code, and Restore code from before reset, each confirmed first), the editor, Run · Stop (always shown, greyed out when nothing runs), then the Results tabs with Collapse ▾;
+- Next problem → in the results bar after completing.
+
+Hint and Next Step stay on Combined only, the reference answer on Advanced only, and Step Through on Combined only.
 
 Use three persistent conceptual regions:
 
@@ -918,6 +926,12 @@ Learning records support the student experience. Aggregate product analytics ans
 - Store only bounded execution output excerpts, not full unbounded console streams.
 - Retain raw code snapshots for 90 days and derived skill evidence for as long as the learner account exists; make these windows configurable and disclose them.
 - Provide a simple progress export and account/learning-data deletion path before public beta.
+- **Learning report (approved, [decision 0009](docs/decisions/0009-learning-report.md)).**
+  - The footer's one **Report & data ▾** button offers **Download learning report** beside the raw export.
+  - The report is a self-contained HTML file made on the device, with no scripts and nothing sent anywhere. It shows the learner's mistakes, how they fixed them, the rules to revisit and their own working solutions.
+  - It shows counts only, never scores or percentages, and never reference answers.
+  - It reads a local review record, `practice:review:v1`: the last three distinct mistakes per problem, each with the code that ran, and the latest working solution, with no timing.
+  - The learner export includes the review record, and local deletion removes it. It is not evidence.
 - Avoid third-party behavioural analytics in V0.1; use first-party event storage and aggregate queries.
 - Keep identifiable records and aggregate reports separate.
 - Never put a Supabase service-role or other secret in client code, worker code, or content.

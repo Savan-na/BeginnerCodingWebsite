@@ -10,7 +10,7 @@ const config: Record<PanelKind, { target: string; variable: string; axis: "x" | 
   brief: { target: ".practice-brief", variable: "--brief-w", axis: "x", sign: 1, container: ".practice-problem" },
   results: { target: ".results-dock", variable: "--results-h", axis: "y", sign: -1, container: ".practice-code" },
 };
-const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"], brief: [], results: [".practice-toolbar", ".file-tabs", ".advanced-answer", ".advanced-pseudocode-panel"] };
+const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"], brief: [], results: [".practice-toolbar", ".practice-code-region > .code-bar", ".advanced-answer"] };
 
 function measure(kind: PanelKind, from: HTMLElement) {
   const { target, axis, container } = config[kind];

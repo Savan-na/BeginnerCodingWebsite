@@ -44,9 +44,12 @@ import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-find
 import { bridgeWorkspaceFindings } from "../../lib/evidence/workspace-findings";
 import { cloudRunStarted, cloudRuntimeFindings } from "../../lib/persistence/cloud/browser-session";
 import { PanelSplitter } from "../problem/panel-splitter";
+import { CollapseButton, NextProblem } from "../problem/workspace-parts";
+import { recordRunOutcome } from "../practice/review-log";
+import { runOutcome } from "../../lib/report/run-outcome";
 import { capturedStdout } from "../../lib/debugger/stdout-progress";
 
-export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
+export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, nextProblem, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; nextProblem?: { href: string; title: string } | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [requestedMode, setRequestedMode] = useState<ExecutionMode | null>(null);
@@ -85,6 +88,9 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
   const [replay, setReplay] = useState<ReplayState>(initialReplayState);
   const [pane, setPane] = useState<"output" | "trace">("output");
   const [paneOpen, setPaneOpen] = useState(false);
+  // Decision 0010: once the results area has appeared, collapsing it keeps its bar, so it can be expanded again.
+  const [paneShown, setPaneShown] = useState(false);
+  if ((paneOpen || helpOpen) && !paneShown) setPaneShown(true);
   const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
   const hoverState = useRef<TraceHoverState | null>(null);
   const [traceRecognition, setTraceRecognition] = useState<{ runId: string; revision: number; result: SemanticRecognition } | null>(null);
@@ -215,6 +221,22 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     if(assessment.functional.runId!==runtime.result.runId||assessment.functional.status==="stale"||assessment.functional.status==="not-run")return;
     cloudRuntimeFindings(continuity.snapshot(),problem,runtime.result,assessment,classification,runDuration.current.id===runtime.result.runId?runDuration.current.duration:null);
   },[runtime.result,assessment,classification,continuity,problem]);
+  // The learning report's review record (decision 0009): once per Run, after both checks have settled.
+  // It is not evidence and never changes the assessment, classification or completion.
+  const reviewed = useRef<string | null>(null);
+  useEffect(()=>{
+    const result=runtime.result;
+    if(!problem||!result||!assessment||result.mode!=="run"||assessment.functional.runId!==result.runId||reviewed.current===result.runId)return;
+    const functional=assessment.functional.status, concept=assessment.concept.status;
+    if(!result.error&&(functional==="stale"||functional==="not-run"||(functional==="pass"&&concept==="unavailable")))return;
+    reviewed.current=result.runId;
+    recordRunOutcome({problemId:problem.id,version:problem.version,tier:"combined"},runOutcome({
+      files:[{name:"main.py",source:result.source}],untouched:result.source===problem.execution.starterSource,
+      error:result.error,expected:problem.functionalTests[0].expectedStdout,printed:result.stdout,
+      functional:functional==="pass"||functional==="fail"?functional:"other",
+      concept:concept==="pass"||concept==="fail"?concept:"other",conceptReason:assessment.concept.reason,
+    }));
+  },[runtime.result,assessment,problem]);
   const run = (mode: ExecutionMode) => {
     if (!client.current || ["loading", "running"].includes(liveRuntime.current.state.status)) return;
     const captured = handle?.editor.getModel()?.getValue() ?? source;
@@ -248,7 +270,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
   }} />;
   const executionControls = <div className="controls">
     <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")} data-focus-to="results">Run</button>
-    {(!problem || active) && <button className={problem ? "stop" : undefined} disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>}
+    <button className={problem ? "stop" : undefined} disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>
     <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Step Through" : "Capture trace"}</button>
   </div>;
   if (problem) {
@@ -256,11 +278,12 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     const choose = (next: "output" | "trace" | "help") => { if (next === "help") onHelpOpen?.(true); else { setPaneOpen(true); onHelpOpen?.(false); setPane(next); } };
     const tabs: Array<["output" | "trace" | "help", string]> = [["output", "Output"], ["trace", "Step Through"], ["help", "Hints"]];
     const bothPass = currentRun && assessment?.functional.status === "pass" && assessment.concept.status === "pass";
-    // Refinement R2: the results area appears with the learner's first Run, Step Through or Hint, then stays until closed.
+    // Refinement R2: the results area appears with the learner's first Run, Step Through or Hint.
+    // Decision 0010: it then stays, expanded or collapsed to its bar.
     const paneVisible = paneOpen || helpOpen;
     // Real stdout captured up to this replay step (absent rather than guessed when not captured).
     const printedSoFar = replay.status === "ready" && replay.trace && runtime.result?.runId === replay.trace.runId ? capturedStdout(runtime.result, replay.index) : null;
-    const closePane = () => { setPaneOpen(false); onHelpOpen?.(false); requestAnimationFrame(() => runControl.current?.focus()); };
+    const togglePane = () => { if (paneVisible) { setPaneOpen(false); onHelpOpen?.(false); } else setPaneOpen(true); };
     return <div className="workspace workspace-main" ref={inspectionHost} data-testid="learner-inspection" data-tab={tab}>
       {plan}
       <PanelSplitter kind="plan" label="Resize the plan" />
@@ -272,7 +295,6 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
           <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner />
           <div className="editor-toolbar">
             {executionControls}
-            {!paneVisible && (runtime.result || replay.status !== "idle") && <button className="bar-button" onClick={() => setPaneOpen(true)}>Show results</button>}
             <span className="spacer" />
             {hintControl}
             {attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
@@ -282,7 +304,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
         </div>
       </section>
       <PanelSplitter kind="panel" label="Resize the results panel" />
-      <section className="panel context-pane focus-region" aria-label="Results and help" hidden={!paneVisible} data-testid="context-pane" data-focus-region="results">
+      <section className="panel context-pane focus-region" aria-label="Results and help" hidden={!paneShown} data-open={paneVisible} data-testid="context-pane" data-focus-region="results">
         <div className="region-bar pane-tabs" role="tablist" aria-label="Results and help">
           {tabs.map(([id, label]) => <button key={id} role="tab" id={`pane-tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={(event) => {
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -291,9 +313,10 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
           }}>{label}</button>)}
           <span className="spacer" />
           <span className="runtime-state" data-testid="runtime-state">{runtime.status}</span>
-          <button className="pane-close" aria-label="Close results and help" title="Close · Run, Step Through or Hint opens it again" onClick={closePane}>×</button>
+          {bothPass && nextProblem && <NextProblem title={nextProblem.title} href={nextProblem.href} />}
+          <CollapseButton open={paneVisible} onToggle={togglePane} controls="pane-body" />
         </div>
-        <div className="pane-body">
+        <div className="pane-body" id="pane-body" hidden={!paneVisible}>
           <div role="tabpanel" id="pane-help" aria-labelledby="pane-tab-help" hidden={tab !== "help"}>{help}</div>
           <div role="tabpanel" id="pane-trace" aria-labelledby="pane-tab-trace" hidden={tab !== "trace"}>
             {replay.status === "idle" && <div className="pane-empty"><strong>Watch your program run, one line at a time.</strong><p>Press Step Through under the editor. Python runs your code once and records each step. Then you can move through it.</p></div>}

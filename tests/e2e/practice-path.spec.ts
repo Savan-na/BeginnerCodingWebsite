@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { practiceReferences } from "../fixtures/practice-references";
 
 // Practice path (decision 0007, Section 5.5, AC-31).
@@ -12,7 +13,10 @@ async function setSource(page: Page, source: string) {
 }
 async function run(page: Page) {
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.getByTestId("practice-verdict")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("practice-verdict")).toBeAttached({ timeout: 60_000 });
+  // Results are tabs (decision 0010): the verdict is under Check.
+  await page.getByTestId("results-tab-check").click();
+  await expect(page.getByTestId("practice-verdict")).toBeVisible();
 }
 
 test("a new visitor reaches the first single-concept problem in two actions", async ({ page }) => {
@@ -142,7 +146,7 @@ test("shared controls sit in the same place on the practice path and in a worksp
 });
 
 // Guided focus, pseudocode and the results area (decision 0008 §4–§5, PROMPTS 24–25).
-test("Basics: the problem stays highlighted, rules then code are cued, and code stays highlighted once chosen", async ({ page }) => {
+test("Basics: the problem stays highlighted, rules, plan then code are cued, and code stays highlighted once chosen", async ({ page }) => {
   await page.goto("/practice-path"); await ready(page);
   const view = page.getByTestId("single-concept-problem");
   await expect(view).toHaveAttribute("data-guide-lit", "problem");
@@ -150,6 +154,9 @@ test("Basics: the problem stays highlighted, rules then code are cued, and code 
   await expect(page.getByTestId("practice-pseudocode")).toHaveText("stars ← 8\nprint stars");
   await page.locator("[data-focus-region=rules] .section-label").click();
   await expect(view).toHaveAttribute("data-guide-lit", "problem rules");
+  await expect(view).toHaveAttribute("data-guide-next", "plan");
+  await page.locator("#plan-heading").click();
+  await expect(view).toHaveAttribute("data-guide-lit", "problem plan");
   await expect(view).toHaveAttribute("data-guide-next", "code");
   await page.locator(".monaco-editor .view-lines").click();
   await expect(view).toHaveAttribute("data-guide-lit", "problem code");
@@ -200,4 +207,86 @@ test("Combined: All bright turns the guided dimming off, is remembered, and Focu
   await expect(page.getByTestId("all-bright")).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Focus on a step" }).click();
   await expect(page.getByTestId("all-bright")).toHaveAttribute("aria-pressed", "false");
+});
+
+// One layout for every problem page (decision 0010, PROMPTS 31–34).
+test("Basics: title in the top bar, Plan, the Code bar's ⋯ menu, results tabs and Next problem", async ({ page }) => {
+  await page.goto("/practice-path"); await ready(page);
+  await expect(page.locator(".workspace-bar h1")).toHaveText("Put the lines in order");
+  await expect(page.getByTestId("plan-region")).toContainText("stars ← 8");
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
+  // Reset asks first, and Restore puts back the exact earlier code.
+  await setSource(page, "print('mine')\n");
+  await page.getByTestId("code-options").click();
+  await page.getByRole("button", { name: /^Reset code/ }).click();
+  await page.getByTestId("confirm-code-action").click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("print(stars)");
+  await page.getByTestId("code-options").click();
+  await page.getByRole("button", { name: /^Restore code from before reset/ }).click();
+  await page.getByTestId("confirm-code-action").click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("print('mine')");
+  // Output and Check are tabs; Next problem → appears once the problem is completed.
+  await expect(page.getByTestId("next-problem")).toHaveCount(0);
+  await setSource(page, practiceReferences.basic_run_order.references[0]);
+  await run(page);
+  await expect(page.getByTestId("results-tab-check")).toContainText("✓");
+  await page.getByTestId("results-tab-output").click();
+  await expect(page.getByTestId("practice-output")).toHaveText("8");
+  await expect(page.getByTestId("practice-verdict")).toBeHidden();
+  await page.getByTestId("next-problem").click();
+  await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_store_value");
+});
+
+test("Combined: Stop is always shown, and the results collapse to their bar instead of closing", async ({ page }) => {
+  await page.goto("/problem/add-two-numbers?from=path"); await ready(page);
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: /Think it through/ })).toBeVisible();
+  await expect(page.getByTestId("context-pane")).toBeHidden();
+  await setSource(page, "first = 5\nsecond = 10\ntotal = first + second\nprint(total)\n");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByTestId("stdout")).toHaveText("15\n", { timeout: 60_000 });
+  await page.getByTestId("results-toggle").click();
+  await expect(page.getByTestId("context-pane")).toBeVisible();
+  await expect(page.getByTestId("stdout")).toBeHidden();
+  await page.getByTestId("results-toggle").click();
+  await expect(page.getByTestId("stdout")).toBeVisible();
+  // Both checks pass: Next problem → opens the next Combined problem on the path.
+  await expect(page.getByTestId("next-problem")).toBeVisible();
+  await page.getByTestId("next-problem").click();
+  await expect(page).toHaveURL(/from=path$/);
+  await expect(page).not.toHaveURL(/add-two-numbers/);
+});
+
+// Learning report and export controls (decision 0009, PROMPTS 26).
+test("a mistake and its fix reach the learning report, and the raw export includes the review record", async ({ page }) => {
+  await page.goto("/practice-path"); await ready(page);
+  // The untouched starter is not recorded; the learner's own wrong version is.
+  await setSource(page, "print(stars)\nstars = 9\n");
+  await run(page);
+  await setSource(page, practiceReferences.basic_run_order.references[0]);
+  await run(page);
+  await expect(page.getByTestId("practice-verdict")).toHaveAttribute("data-complete", "true");
+
+  await page.getByTestId("report-data-toggle").click();
+  const reportDownload = page.waitForEvent("download");
+  await page.getByTestId("download-report").click();
+  const report = await reportDownload;
+  expect(report.suggestedFilename()).toBe("beginner-coding-learning-report.html");
+  const html = await readFile((await report.path())!, "utf8");
+  expect(html).toContain("Where my mistakes come from");
+  expect(html).toContain("NameError: name 'stars' is not defined");
+  expect(html).toContain("Python stopped here");
+  expect(html).not.toMatch(/<script|src=|href="http/i);
+  await expect(page.getByTestId("learner-data-notice")).toContainText("Learning report created");
+
+  const rawDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Download raw data \(JSON\)/ }).click();
+  const raw = JSON.parse(await readFile((await (await rawDownload).path())!, "utf8"));
+  const review = raw.local.find((r: { kind: string }) => r.kind === "practice-review");
+  expect(review.value.problems[0]).toMatchObject({ problemId: "basic_run_order", tier: "basic" });
+  expect(review.value.problems[0].mistakes[0]).toMatchObject({ kind: "error", errorType: "NameError" });
+  // Escape closes the panel and returns focus to its button.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("report-data-toggle")).toBeFocused();
+  await expect(page.getByTestId("download-report")).toHaveCount(0);
 });

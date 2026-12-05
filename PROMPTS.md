@@ -673,3 +673,29 @@ Your questions have been answered: "Basics 和 Combined 要新增哪些类别？
 Your questions have been answered: "Unification plan: should the problem title move to the top bar on all three pages (Combined already does this), with the left column starting directly at Problem?"="Top bar on all three (Recommended)", "Unification plan: the results area under Run. Should all three use tabs, or all show the content directly?"="Tabs on all three (Recommended)", "Unification plan: the left-column section between Problem and Python rules (Combined's Problem Anatomy, Advanced's put-the-sentences-in-order). Should it get a shared name?"="Shared name "Think it through" (Recommended)", "Unification plan: should the plan above be applied as described?"="Apply as planned (Recommended)". You can now continue with these answers in mind.
 ~~~~
 
+## 35. 2026-12-05 06:05 UTC · Instruction
+
+~~~~text
+截止之前的继续
+~~~~
+
+## 36. 2026-12-05 06:50 UTC · Instruction
+
+~~~~text
+请你发给我网站链接让我查看；告诉我一般我自己打开文件，我需要查看整个网页该做什么？
+~~~~
+
+## 37. 2026-12-05 06:51 UTC · Instruction
+
+~~~~text
+可以，测试通过后自动修复可能出现的错误然后提交。现在开始整个项目的下一步，请你告诉我距离完整目标需要做什么？是到了优化首页了吗？
+~~~~
+
+## 38. 2026-12-05 06:55 UTC · Instruction
+
+~~~~text
+可以，按照你的建议，自动依次执行“这一轮：测试通过，提交。
+下一轮：先做 Combined 的第一个新主题，建议从 while 开始，它和已有的循环衔接最自然。做完一题给你看，你满意后按同样的方式做其余主题。
+首页：等 Combined 全部做完再做。”请你自动执行，完成1，2；直到我们准备开始3的时候告诉我，测试环节让它自动运行，暂时不用管
+~~~~
+

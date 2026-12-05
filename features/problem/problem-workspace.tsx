@@ -25,7 +25,8 @@ import { PanelSplitter } from "./panel-splitter";
 import { useAllBright, useGuidedFocus } from "./guided-focus";
 import { PythonRules } from "../hints/python-rules";
 import { rulesFor } from "../../content/python/problem-rules";
-import { WorkspaceNav } from "../practice/practice-nav";
+import { WorkspaceNav, useNextCombined } from "../practice/practice-nav";
+import { PlanRegion } from "./workspace-parts";
 
 export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinition; topic: string }) {
   const findingsReader=useRef<WorkspaceFindingsReader|null>(null);
@@ -71,6 +72,7 @@ const showsStructure = (scaffold: string) => scaffold === "guided" || scaffold =
 
 function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore, onFindingsReader, sessionContinue }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void; onFindingsReader:(reader:WorkspaceFindingsReader|null)=>void; sessionContinue: SessionContinue | null }) {
   const presentation = validateLearnerPresentation(presentationFor(problem), problem);
+  const nextProblem = useNextCombined();
   const [selection, setSelection] = useState<string[]>([]);
   const [allBright, setAllBright] = useAllBright();
   const guide = useGuidedFocus(["anatomy", "rules", "plan", "code"], allBright);
@@ -129,15 +131,8 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     <p><span className="goal-kicker">{goal.kicker}</span> <span className="goal-text">{goal.text}</span></p>{goal.detail&&<p className="note">{goal.detail}</p>}
   </section>;
   // Top of the right side: problem language → programming logic → code intentions.
-  const plan = <section className="plan-region reasoning focus-region" aria-labelledby="plan-heading" data-open={planOpen} data-focus-region="plan" data-focus-cue="Next: click here to plan the steps">
-    <div className="region-bar">
-      <h2 id="plan-heading" className="region-label">Plan <span className="region-sub">words → logic → code</span></h2>
-      <span className="spacer" />
-      <button className="bar-button" aria-pressed={focusMode} onClick={()=>{setFocusMode(v=>!v);if(!focusMode)setAllBright(false);}}>{focusMode?"Show full workspace":"Focus on a step"}</button>
-      <button className="bar-button" aria-pressed={allBright} data-testid="all-bright" title="Show every area fully bright, without the step-by-step guide" onClick={()=>{setAllBright(!allBright);if(!allBright)setFocusMode(false);}}>All bright</button>
-      <button className="bar-button" aria-expanded={planOpen} aria-controls="plan-body" onClick={()=>setPlanOpen(v=>!v)}>{planOpen?"Hide plan":"Show plan"}</button>
-    </div>
-    <div className="plan-body" id="plan-body" hidden={!planOpen}>
+  const plan = <PlanRegion sub="words → logic → code" className="reasoning" open={planOpen} onOpen={setPlanOpen} allBright={allBright} onAllBright={(on)=>{setAllBright(on);if(on)setFocusMode(false);}}
+    before={<button className="bar-button" aria-pressed={focusMode} onClick={()=>{setFocusMode(v=>!v);if(!focusMode)setAllBright(false);}}>{focusMode?"Show full workspace":"Focus on a step"}</button>}>
       {goalCard}
       <div className="plan-lane"><span className="lane-label" aria-hidden="true">Logic</span>
         {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} node={node} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((item, index) => <li key={item.id}>
@@ -148,8 +143,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
         <ol className="plan-list pseudocode-list" aria-label="Pseudocode, one action per line">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId} data-indent={item.indent ?? 0}><button data-testid={item.pseudocodeId} data-click aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
       </details>
       {moreStructure&&<p role="status" className="structure-notice">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
-    </div>
-  </section>;
+  </PlanRegion>;
   return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId} data-scaffold={scaffold} data-focus={focusMode} {...guide.props}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
       <div className="region-bar"><h2 className="region-label">Problem</h2></div>
@@ -159,8 +153,8 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
           <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} data-click aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
           <div className="mapping-meaning" role="status" data-testid="mapping-meaning" hidden={!selected.length}>{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
         </section>
-        <section aria-labelledby="anatomy-heading" className="anatomy-section focus-region" data-focus-region="anatomy" data-focus-cue="Next: click here to see the Problem Anatomy">
-          <h3 id="anatomy-heading" className="section-label">Problem Anatomy</h3>
+        <section aria-labelledby="anatomy-heading" className="anatomy-section focus-region" data-focus-region="anatomy" data-focus-cue="Next: click here to think it through">
+          <h3 id="anatomy-heading" className="section-label">Think it through <span className="section-sub">Problem Anatomy</span></h3>
           <dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field} data-field={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
         </section>
         <section aria-labelledby="rules-heading" className="rules-section focus-region" data-focus-region="rules" data-focus-cue="Next: click here for the Python rules">
@@ -172,7 +166,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     </aside>
     <PanelSplitter kind="problem" label="Resize the problem column" />
     <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} onFindingsReader={onFindingsReader} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep}
-      helpOpen={hintsOpen} onHelpOpen={openHelp} sessionContinue={sessionContinue}
+      helpOpen={hintsOpen} onHelpOpen={openHelp} sessionContinue={sessionContinue} nextProblem={sessionContinue ? null : nextProblem}
       hintControl={<button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => openHelp(!hintsOpen)}>Hint</button>}
       onHint={(id) => {
         const authored = problem.hints.find((entry) => entry.id === id);

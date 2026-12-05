@@ -6,6 +6,7 @@ import { emptyPracticeRecord, isCompleted, openPracticeStore, withCompletion, ty
 import { pythonRules } from "../hints/python-rules";
 import { AdvancedLinks, CombinedLinks, SiteNav, readPracticeNav, rememberPracticeNav, useCombinedTarget } from "./practice-nav";
 import { SingleConceptProblemView } from "./single-concept-problem";
+import { ProblemTitle } from "../problem/workspace-parts";
 
 type Storage = "loading" | "saved" | "unavailable";
 
@@ -46,7 +47,7 @@ export function PracticePathView({ path }: { path: PracticePath }) {
 
   return <div className="practice-shell">
     <header className="workspace-bar practice-bar">
-      <SiteNav path={{ current: "basics", combinedHrefValue: combinedTarget, title: "heading", picker: <>
+      <SiteNav path={{ current: "basics", combinedHrefValue: combinedTarget, title: "link", picker: <>
         {path.basics.map((g) => <section key={g.topic} aria-label={g.topic}>
           <h2>{g.topic}</h2>
           <ul>{g.problems.map((p) => <li key={p.id}><button aria-current={p.id === currentId ? "true" : undefined} onClick={() => open(p.id)}>
@@ -56,10 +57,12 @@ export function PracticePathView({ path }: { path: PracticePath }) {
         <CombinedLinks path={path} />
         <AdvancedLinks />
       </> }} />
+      {problem && group && <ProblemTitle id="practice-problem-title" eyebrow={group.topic} title={problem.title}
+        status={isCompleted(record, problem.id, problem.version) && <span className="practice-done" data-testid="practice-completed">✓ Completed</span>} />}
       <p className="practice-save" data-state={storage} role="status">{storage === "unavailable" ? "Progress is not saved on this browser." : storage === "saved" ? `${done} of ${basics.length} basics done · saved on this browser` : ""}</p>
     </header>
     {problem && group && rule
-      ? <SingleConceptProblemView key={problem.id} problem={problem} topic={group.topic} rule={rule} completed={isCompleted(record, problem.id, problem.version)}
+      ? <SingleConceptProblemView key={problem.id} problem={problem} rule={rule} completed={isCompleted(record, problem.id, problem.version)}
           onComplete={complete} nextTitle={next?.title ?? null} onNext={() => next && open(next.id)} />
       : <p className="practice-loading" role="status">Finding your place…</p>}
   </div>;

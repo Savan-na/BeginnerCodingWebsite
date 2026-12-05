@@ -36,11 +36,11 @@ a.nav-path:hover { text-decoration: underline; }
 /* One single-concept problem (owner plan, PROMPTS 15, 17): problem and Python rules on the left,
    code and results on the right. The left column defaults to one third (PROMPTS 17); the divider is adjustable (--brief-w). */
 .practice-problem { display: grid; grid-template-columns: var(--brief-w, calc((100% - 5px) / 3)) 5px minmax(420px, 1fr); flex: 1; min-height: 0; }
-.practice-brief { padding: 12px 16px 16px; background: var(--surface-2); box-shadow: inset 0 2px 0 var(--accent-problem); overflow: auto; min-width: 0; container-type: inline-size; }
+.practice-brief { display: flex; flex-direction: column; background: var(--surface-2); box-shadow: inset 0 2px 0 var(--accent-problem); overflow: hidden; min-width: 0; container-type: inline-size; }
+.practice-brief > .region-bar { background: var(--surface-2); }
+.brief-body { flex: 1; min-height: 0; overflow: auto; padding: 10px 16px 16px; }
 .practice-problem:has([data-dragging]) { user-select: none; cursor: col-resize; }
-.practice-page .practice-brief h2 { font-size: 1.05rem; margin: 2px 0 6px; }
-.practice-page .practice-brief .eyebrow { margin: 0; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-problem); }
-.practice-done { font-size: .78rem; font-weight: 600; color: var(--ok); margin-left: 6px; }
+.practice-done { font-size: .78rem; font-weight: 600; color: var(--ok); white-space: nowrap; }
 .practice-page .practice-prompt { font-size: .95rem; line-height: 1.6; color: var(--ink); margin: 0 0 10px; }
 .practice-expected pre { margin: 0 0 4px; padding: 6px 10px; color: #b5cea8; }
 .practice-page .practice-brief .section-label { margin: 14px 0 6px; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-problem); }
@@ -60,7 +60,7 @@ a.nav-path:hover { text-decoration: underline; }
 .practice-page .practice-editor .component-status { position: absolute; right: 10px; bottom: 4px; z-index: 2; margin: 0; font-size: .72rem; color: var(--ink-3); pointer-events: none; }
 .practice-toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); flex-wrap: wrap; background: var(--surface); flex: none; }
 .practice-runtime { font-size: .8rem; color: var(--ink-3); }
-.practice-results { min-height: 0; overflow: auto; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; box-shadow: inset 0 2px 0 var(--accent-panel); align-content: start; }
+.practice-results { min-height: 0; overflow: auto; padding: 10px 14px; }
 .practice-output pre { margin: 0; min-height: 3.2em; padding: 6px 10px; white-space: pre-wrap; }
 .practice-check .note { margin: 0; }
 .practice-verdict { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 8px 12px; border-radius: 0 4px 4px 0; }
@@ -75,7 +75,7 @@ a.nav-path:hover { text-decoration: underline; }
   .practice-problem { grid-template-columns: 1fr; }
   .practice-problem > .panel-splitter { display: none; }
   .practice-editor { min-height: 260px; }
-  .practice-results { grid-template-columns: 1fr; }
+  .output-tab { grid-template-columns: 1fr; }
 }
 .workspace-page .workspace-bar:has(.practice-path-bar) { position: relative; z-index: 40; }
 
@@ -140,9 +140,9 @@ a.nav-path:hover { text-decoration: underline; }
 .five-legend { list-style: none; margin: 4px 0 0; padding: 0; font-size: .76rem; color: var(--ink-3); }
 .five-legend code { color: var(--ink-2); }
 /* With the three-position switch the bar is busier: keep the title on one line so the bar never grows. */
-.workspace-page .workspace-bar:has(.practice-path-bar) .workspace-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.workspace-page .workspace-bar:has(.practice-path-bar) .workspace-title .eyebrow { display: none; }
-.workspace-page .workspace-bar:has(.practice-path-bar) .site-nav { flex: none; }
+:is(.workspace-page, .practice-page) .workspace-bar:has(.practice-path-bar) .workspace-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:is(.workspace-page, .practice-page) .workspace-bar:has(.practice-path-bar) .workspace-title .eyebrow { display: none; }
+:is(.workspace-page, .practice-page) .workspace-bar:has(.practice-path-bar) .site-nav { flex: none; }
 .advanced-section { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
 .example-output { margin: 0; font: .8rem/1.3 var(--mono); }
 .arrange-check button + button { margin-left: 6px; }
@@ -150,8 +150,6 @@ a.nav-path:hover { text-decoration: underline; }
 .practice-page .file-tabs button { padding: 4px 12px; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--surface-3); color: var(--ink-3); font: .78rem var(--mono); cursor: pointer; }
 .practice-page .file-tabs button[aria-selected="true"] { background: #1f1f1f; color: var(--ink); }
 .practice-page .answer-button { margin-left: auto; }
-.advanced-results { grid-template-rows: auto auto; }
-.advanced-details { grid-column: 1 / -1; }
 .advanced-answer { flex: none; max-height: 40%; overflow: auto; padding: 8px 14px; border-top: 2px solid var(--accent-plan); background: var(--surface-2); }
 .advanced-answer-head { display: flex; align-items: center; justify-content: space-between; }
 .advanced-answer h3 { margin: 0; font-size: .9rem; }
@@ -173,35 +171,52 @@ a.nav-path:hover { text-decoration: underline; }
 [data-guided][data-guide-lit~="plan"] .focus-region[data-focus-region="plan"],
 [data-guided][data-guide-lit~="code"] .focus-region[data-focus-region="code"],
 [data-guided][data-guide-lit~="results"] .focus-region[data-focus-region="results"],
-[data-guided][data-guide-lit~="thinking"] .focus-region[data-focus-region="thinking"],
-[data-guided][data-guide-lit~="pseudocode"] .focus-region[data-focus-region="pseudocode"] { opacity: 1; }
+[data-guided][data-guide-lit~="thinking"] .focus-region[data-focus-region="thinking"] { opacity: 1; }
 [data-guided][data-guide-next="anatomy"] .focus-region[data-focus-region="anatomy"]::before,
 [data-guided][data-guide-next="rules"] .focus-region[data-focus-region="rules"]::before,
 [data-guided][data-guide-next="plan"] .focus-region[data-focus-region="plan"]::before,
-[data-guided][data-guide-next="thinking"] .focus-region[data-focus-region="thinking"]::before,
-[data-guided][data-guide-next="pseudocode"] .focus-region[data-focus-region="pseudocode"]::before { display: block; }
+[data-guided][data-guide-next="thinking"] .focus-region[data-focus-region="thinking"]::before { display: block; }
 [data-guided]:not([data-guide-lit~="code"]) .focus-region[data-focus-region="code"]:hover::before { display: block; top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); font-size: .85rem; padding: 6px 14px; }
 
 /* Results under Run (decision 0008 §5): collapsible to its bar, and resizable from its top border. */
 .results-dock { display: flex; flex-direction: column; flex: 0 1 var(--results-h, 38%); min-height: 0; box-shadow: inset 0 2px 0 var(--accent-panel); }
 .results-dock[data-open="false"] { flex: none; }
 .results-dock[hidden] { display: none; }
-.results-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 14px 0; flex: none; }
-.practice-page .results-bar .section-label { margin: 0; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-panel); }
 .results-dock > .practice-results { flex: 1 1 auto; min-height: 0; box-shadow: none; padding-top: 6px; }
 .practice-code > .splitter-results { flex: none; }
 .practice-code:has([data-dragging]) { user-select: none; cursor: row-resize; }
 
-/* Pseudocode: one action per line, indented like code (decision 0008 §5). */
-.practice-pseudocode, .practice-pseudocode { margin-bottom: 8px; }
-/* Advanced: a small pseudocode area at the top of the code side (PROMPTS 30), at most a quarter of its height. */
-.advanced-pseudocode-panel { flex: 0 1 auto; max-height: 25%; min-height: 72px; display: flex; flex-direction: column; padding: 0 12px 8px; background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
-.practice-page .advanced-pseudocode-panel .section-label { margin: 8px 0 6px; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-plan); }
-.advanced-pseudocode-panel > pre, .pseudocode-locked { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.pseudocode-locked { position: relative; }
+/* One layout for every problem page (decision 0010). Left: Problem, Think it through, Python rules.
+   Right: Plan (at most a quarter of the code side, PROMPTS 25 and 30), Code bar, editor, Run bar, Results tabs. */
+.practice-page .brief-body .section-label { margin: 14px 0 6px; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-problem); }
+.section-sub { margin-left: 6px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink-3); }
+.think-section { margin-top: 12px; padding-top: 2px; border-top: 1px solid var(--line-strong); }
+/* The plan gives way first when the learner makes the results taller; it keeps its bar and a line or two. */
+.practice-code > .plan-region { flex: 0 8 auto; max-height: 25%; min-height: 72px; display: flex; flex-direction: column; background: var(--surface); box-shadow: inset 0 2px 0 var(--accent-plan); border-bottom: 1px solid var(--line-strong); overflow: hidden; }
+.practice-code > .plan-region > .region-bar { background: var(--surface); }
+.practice-code > .plan-region[data-open="false"] { min-height: 34px; }
+.practice-code > .plan-region > .plan-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px 12px 8px; display: flex; flex-direction: column; }
+.practice-code > .plan-region pre { margin: 0; white-space: pre; }
+.practice-code > .plan-region > .plan-body[hidden], .practice-results[hidden], .practice-results > [role="tabpanel"][hidden] { display: none; }
+.pseudocode-locked { position: relative; flex: 1 1 auto; min-height: 56px; }
 .pseudocode-locked > pre { filter: blur(5px); user-select: none; height: 100%; }
-.pseudocode-lock-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 6px 12px; text-align: center; font-size: .8rem; color: var(--ink); background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.pseudocode-lock-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 6px 12px; text-align: center; font-size: .8rem; color: var(--ink); background: color-mix(in srgb, var(--surface) 55%, transparent); }
 .lock-note { text-transform: none; letter-spacing: 0; color: var(--ink-3); font-weight: 400; }
-.practice-code-region { display: flex; flex-direction: column; flex: 1 1 0; min-height: 200px; }
+/* Room for the Code bar, the smallest editor and the Run bar, so nothing below can cover Run. */
+.practice-code-region { display: flex; flex-direction: column; flex: 1 1 0; min-height: 240px; }
 .practice-code-region .practice-editor { flex: 1 1 auto; }
-.advanced-pseudocode-panel .advanced-pseudocode { white-space: pre; }
+.practice-code-region > .code-bar { background: #1e1e1e; }
+.code-bar .file-tabs { padding: 0; background: none; border: 0; align-self: stretch; align-items: flex-end; }
+.practice-page .more-menu .menu-confirm { padding: 6px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.practice-page .more-menu .menu-confirm p { margin: 0 0 4px; font-size: .8rem; color: var(--ink-2); flex-basis: 100%; }
+.practice-page .more-menu .menu-confirm button { width: auto; border: 1px solid var(--line-strong); }
+.practice-page .more-menu .menu-confirm button[data-confirm] { background: var(--brand); border-color: var(--brand); color: #fff; }
+/* Results tabs: the same bar as Combined, with Next problem → and Collapse ▾ at the right. */
+.results-tablist { display: flex; align-self: stretch; }
+.tab-mark { color: var(--err); }
+.tab-mark[data-complete="true"] { color: var(--ok); }
+:is(.practice-page, .workspace-page) .next-problem { padding: 3px 10px; font-size: .78rem; font-weight: 600; border-radius: 4px; background: var(--brand); border: 1px solid var(--brand); color: #fff; text-decoration: none; }
+:is(.practice-page, .workspace-page) .next-problem:hover { background: var(--brand-hover); }
+.output-tab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; }
+.practice-output pre + .rule-label { margin-top: 8px; }
+.practice-page .workspace-bar .workspace-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1 1 auto; }
