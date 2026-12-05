@@ -669,3 +669,20 @@ This entry covers step 1.
 - `docs/portfolio/README.md` has the portfolio text in English and Chinese, each as one line, a short version and a longer version. It says plainly that the code was written with Claude Code under the owner's direction.
 - Five screenshots of the live site (1440 × 900) are in `docs/portfolio/`. `scripts/capture-portfolio-shots.mjs` retakes them.
 - The owner adds the link to their own portfolio.
+
+## 2026-12-06 · Step 4 preparation: everything that needs no owner action (PROMPTS 65)
+
+The owner asked me to finish everything I can do alone, then send them their own steps.
+
+- **CI.** The GitHub workflow `.github/workflows/ci.yml` already ran typecheck, lint, content validation, unit tests, build, the secret audit, all browser tests and a three-browser smoke. Its recent failures on `main` and on the PR were the homepage carousel race fixed in `8094214`.
+- **AC-22 coverage.** "I need more structure" had no browser test. There are now two:
+  - `e2e/keyboard-access.spec.ts`: by keyboard, at the default level, code untouched;
+  - `e2e/learning-summary.spec.ts`: in a rematch; the attempt still counts as Independent afterwards.
+  The policy for every level is already covered in `unit/learning-evidence.test.ts`.
+- **New documents:**
+  - `docs/acceptance-evidence.md`: the AC-01 to AC-32 evidence table. Open items: AC-10 (owner review of the zone presentation), hosted AC-25 and AC-26, the human pass for AC-27, and AC-30.
+  - `docs/privacy-notice-draft.md`: Version A for the guest-only site and Version B for cloud saving, with placeholders for the operator details.
+  - `docs/supabase-setup-owner-guide.md`: project in Sydney, the four migrations in order, anonymous and email sign-in, URLs, keys into Vercel without ever sharing the secret key, then my hosted checks.
+  - `docs/novice-observation-kit.md`: who to ask, consent, a script, a record sheet and how to read the result.
+- **UQcloud zone (PROMPTS 64), answer recorded.** The EAIT guide allows zones for work or study purposes. A zone shuts down when the UQ account becomes inactive, for example at graduation, and is deleted 30 days later. It is a self-managed server. So the site stays on Vercel and cloud saving would use Supabase.
+- `npm audit`: 0 vulnerabilities.

@@ -56,3 +56,15 @@ for (const path of ["/practice-path", "/practice-path/advanced"]) test(`typing k
   await page.keyboard.type("cd", { delay: 150 });
   await expect.poll(() => source(page)).toBe(start + "abcd");
 });
+
+// AC-22 at the default (guided) level; learning-summary.spec.ts covers it above the guided level.
+test("I need more structure opens the full plan by keyboard and leaves the code alone", async ({ page }) => {
+  await page.goto("/problem/add-two-numbers");
+  await expect(page.getByText("Python editor ready", { exact: true })).toBeVisible({ timeout: 60_000 });
+  const before = await source(page);
+  await page.getByRole("button", { name: "Hint", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "I need more structure", exact: true }).press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "Your earlier evidence is kept" })).toBeVisible();
+  await expect(page.getByTestId("local-attempt")).toHaveAttribute("data-scaffold", "guided");
+  expect(await source(page)).toBe(before);
+});

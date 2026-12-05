@@ -80,6 +80,13 @@ The prior remote CI run failed when its cross-tab test opened a second page befo
 
 ## Release decisions still required
 
+**Prepared 6 December 2026 (PROMPTS 65):**
+- [acceptance evidence](acceptance-evidence.md): AC-01 to AC-32 with their tests and what is still pending;
+- [privacy notice draft](privacy-notice-draft.md), for review;
+- [Supabase owner guide](supabase-setup-owner-guide.md), if cloud saving is wanted;
+- [novice observation kit](novice-observation-kit.md), for AC-30.
+
+
 - Obtain hosted Supabase and deployment access for Stage 4. Never put private keys in Git or chat.
 - Provide the operator identity/contact and hosting regions to the privacy reviewer; use the [engineering packet](privacy-review-packet.md) to prepare a public notice.
 - Arrange a real novice observation and Australian privacy/legal review before public release.
