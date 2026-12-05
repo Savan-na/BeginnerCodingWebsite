@@ -661,3 +661,11 @@ This entry covers step 1.
 - `/data`: Export and Delete are reachable and the confirmations are read.
 
 **Results for steps 1 and 2 together:** typecheck, lint, `validate:content`, the client secret audit, all 1722 unit tests, the production build and the full browser suite (383 tests, Chromium) pass. Nothing is committed yet; the owner is asked first.
+
+**Published (PROMPTS 62).** The owner approved committing and pushing. `8094214` is on `release/v0.1-readiness` and on `main`, fast-forward with no merge commit. Production served it after about 90 s. The deployed smoke passed in Chromium, Chrome, Edge, Firefox and WebKit. On the live practice page, typing "x", a pause, then "y" now keeps both, and Esc then Tab moves to Run.
+
+## 2026-12-06 · Portfolio entry (step 3, PROMPTS 63)
+
+- `docs/portfolio/README.md` has the portfolio text in English and Chinese, each as one line, a short version and a longer version. It says plainly that the code was written with Claude Code under the owner's direction.
+- Five screenshots of the live site (1440 × 900) are in `docs/portfolio/`. `scripts/capture-portfolio-shots.mjs` retakes them.
+- The owner adds the link to their own portfolio.
