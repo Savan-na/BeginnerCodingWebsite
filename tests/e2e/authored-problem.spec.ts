@@ -24,9 +24,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("visible contract and first structure precede the empty editor", async ({ page }) => {
-  await expect(page.getByTestId("execution-contract")).toHaveText(addTwoNumbers.execution.description);
+  // R8: the anatomy states the execution contract (fixed data); the duplicate task details were removed.
+  await expect(page.locator("dd").filter({ hasText: addTwoNumbers.anatomy.input[0] })).toBeVisible();
+  await expect(page.getByTestId("execution-contract")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Programming logic" })).toBeVisible();
-  await page.getByText("Problem Anatomy · Input, Process, Output", { exact: true }).click();
   await expect(page.getByRole("heading", { name: "Problem Anatomy" })).toBeVisible();
   for (const field of ["Input", "Process", "Output", "Constraints"]) await expect(page.locator("dt", { hasText: field })).toBeVisible();
   expect(await readSource(page)).toBe("");
@@ -65,8 +66,8 @@ test("reverse mappings preserve all confident phrase links", async ({ page }) =>
   await expect(page.getByTestId("add_map_store")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("add_plan_output").focus(); await page.keyboard.press("Enter");
   await expect(page.getByTestId("add_map_output")).toHaveAttribute("aria-pressed", "true");
-  await page.getByText("Plan for your code", { exact: true }).click();
-  await page.getByTestId("intention-add_map_inputs").focus(); await page.keyboard.press("Enter");
+  // Decision 0006 R8: the separate code-intention list was removed; pseudocode still maps back to the phrase.
+  await page.getByTestId("add_plan_first").focus(); await page.keyboard.press("Enter");
   await expect(page.getByTestId("add_map_inputs")).toHaveAttribute("aria-pressed", "true");
 });
 

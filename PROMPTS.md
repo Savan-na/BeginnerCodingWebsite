@@ -1,0 +1,395 @@
+# PROMPTS
+
+The product owner's instructions and decision answers, verbatim and in order. Times are UTC (Brisbane is UTC+10).
+
+Earlier work before 4 December 2026 is recorded in git history and `docs/`. Add new instructions at the end.
+
+## 1. 2026-12-04 14:38 UTC · Instruction
+
+~~~~text
+我想要给昆士兰大学大学生做一个学习编程的网站。整个项目文件是我过去做的，你可以修改。我还准备了一些步骤"C:\Users\ruiji\Documents\Codex\2026-12-04\ban\work\github\Savan-na\Prompt_Program"。
+我现在有点混乱，不知道该如何做了。因为我也不是专业的软件工程的，所以我也不知道现实社会上做出一个可以长期使用我想要
+~~~~
+
+## 2. 2026-12-04 14:41 UTC · Instruction
+
+~~~~text
+我想要给昆士兰大学大学生做一个学习编程的网站。整个项目文件是我过去做的，你可以修改。我还准备了一些步骤"C:\Users\ruiji\Documents\Codex\2026-12-04\ban\work\github\Savan-na\Prompt_Program"。
+我现在有点混乱，不知道该如何做了。因为我也不是专业的软件工程的，所以我也不知道现实社会上做出一个可以长期使用、可维护、可升级的完整网站需要做什么，按照什么流程。想请你系统性帮我，现在整个网页设计和功能和交互方式都不好。
+~~~~
+
+## 3. 2026-12-04 14:47 UTC · Instruction
+
+~~~~text
+从工作台的重新设计方案开始.你自己独立执行，直到需要我确认的地方再暂停下来问我
+~~~~
+
+## 4. 2026-12-04 14:54 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "编程工作台重新设计方案（原型在 docs/design/workspace-redesign-mockup.html）：总体方向可以吗？包括三栏一屏布局、右栏三个标签页、数据导出/删除移到单独页面、逐步运行改成滑块、结果用平白英文说明。"="同意，开始实施 (Recommended)", "D4：计划卡片（INPUT / PROCESS / OUTPUT 等）上要不要显示“✓ in your code”？系统只在高把握识别到学生代码已完成这一步时才显示。好处是学生能看到进度，以及计划和代码的对应关系；风险是学生可能误以为这一行就是对的。原来的设计刻意没有这个标记。"="做，只在高把握时显示", "问卷里 14/21 的学生想看例题完整答案，但这和规范中“不一次给完整答案”的原则冲突。一种替代做法：在会话中写代码之前，展示一道不同情境的完整例题讲解。这不在这次工作台改动范围内，只是想知道你的倾向。"="想做，排进后续计划". You can now continue with these answers in mind.
+~~~~
+
+## 5. 2026-12-04 20:09 UTC · Instruction
+
+~~~~text
+D1可以，提交吧
+~~~~
+
+## 6. 2026-12-04 20:12 UTC · Instruction
+
+~~~~text
+“在你本地 http://localhost:3000 可以直接打开任意一道题看”我打开之后看到是如图内容，我有点迷惑
+~~~~
+
+## 7. 2026-12-04 20:21 UTC · Instruction
+
+~~~~text
+请你继续优化D1的调整，问题如下：
+1. 学生看到逐个界面之后，感觉方框和内容过多，不知道每个板块是做什么用处的。而且也并不知道点击Your plan里面的内容可以高亮；更不知道需要采取哪些交互方式，比如说点击或者是拖拽等等。
+2. 输出区域和步骤解释还有帮助部分，是否是点击了运行之后才会出现出现这个窗口的呢？之后持续存在，不过学生可以选择删除。
+3. 学生可以自由调节每个板块的左右宽度，里面内容可以自适应；
+4. 每个区间可以采用不同的颜色或者设计方式，突出这个区域有着不同的功能；
+5. 重新设置各个区域在界面中的布局，最好有一个最大的区域，突出重点一些
+~~~~
+
+## 8. 2026-12-04 20:32 UTC · Instruction
+
+~~~~text
+1. 我不建议增加更多的文字作为区域顶部说明。当然，可以加上非常简短的文字说明，比如说，题目。我希望尽可能让那个区间内部让人看起来一眼就联想到、推测到应该是题目。可以去掉区域里套着的多余方框。可以点击的东西统一加上鼠标悬停效果和「点击」提示。
+2. 假设展示提示的“输入和输出”请使用常见的编程形式展示；可以“一开始只显示题目和代码两块。
+第一次点 Run、Step Through 或 Hint 时，右侧的「结果与帮助」区域才滑出来，之后一直保留。
+区域右上角有 × 可以关掉。关掉以后，再点 Run 会重新打开。”
+3. “区域之间加分隔条，鼠标可以拖，键盘左右方向键也能调。
+调好的宽度会记住，内容会按宽度自动排版。”可以；
+4.“理解区用暖米色。
+代码区用白色，作为主区域。
+结果和帮助区用浅蓝灰。
+每个区域有自己的强调色”我像先考虑神色版本，就是类似于我现在使用的vscode深色版本一样；
+5.不要“突出一个主区域：把「Your plan」从中间移到左边，和题目合并成「理解与计划」区。这样代码编辑器成为最大的区域，占满中间。”左侧还是题目和示例的输出和输出；在1：4的右侧的上面1：4的位置，放置将题目语言转化为编程逻辑，然后在转化为编程语言的提示；中间2：4放代码；最下面1：4位置最开始也属于代码区域，但是点击编译之后，下面就出现逐行的输出结果和当前接触到的变量的最新的量是多少。如果点击运行之后，就出现正式结果。
+~~~~
+
+## 9. 2026-12-04 20:57 UTC · Instruction
+
+~~~~text
+OUTPUT,STEP THROUGH,HELP区域三个部分调整内部结构和布局，允许滑动查看，但是尽可能不要滑动查看。HELP部分调整一下，把Python tooles这几个图表按键和具体现实的内容结合在一起展示。帮助部分，增加编程语言提示。具体来说，现在HELP里面全部不都是文字，但是现在对于初次学习编程的学生来说他们需要直到的是编程规则，比如说，定义变量的方法是“int a = 0;"还是"a = 0"，请你补充好，尽可能使用人人都能懂的符号语言和编程规则示例。请你给出所有类别的编程知识对应的题目各一题（这些都只考虑单个单个知识点）
+~~~~
+
+## 10. 2026-12-04 21:10 UTC · Instruction
+
+~~~~text
+1. 把”Problem Anatomy“替代掉原有的TASK部分；
+2. Plan for your code删去
+3. 把PYTHON RULES放到TASK下面，替代原有TASK下面的内容
+4. 帮我增加一个交互方式，默认地从最开始的这类题目开始练习，但是我们还有综合题目，也就是结合了至少两个个编程知识点的题目。用户可以切换、然后在某个列表选择自己要做的题目，但是这个列表框不必一直出现。我的老师希望我开发过程中，教学生三个思想和一个理解：“He told me that the core of programming is sequence, selection, and iteration. We should treat programming as a tool for solving problems, breaking a complex problem into smaller levels and solving them step by step until we reach the final problem we want to solve.”他希望我们能够突出，（sequence）代码是有顺序从上到下依次执行的、（selection）对于某些条件，我们需要采取特定的措施，但是依旧不影响我们的sequence理论，所以执行完特殊selection条件之后，我们还会回到之前执行的位置、（iteration）说明代码内部是不断影响和更新的。老师希望学生是从简单到复杂逐步理解的。此外，尤其对于这类综合性题目，我们采取下面这类方法，可以考虑重新设计右侧PLAN,CODE,RUN...右侧的内容：“你记得的"先自己写逻辑"，正是这个方法的核心。下面把我们练习过的完整方法整理成一页。
+
+---
+
+## 一、核心：从"手算"到"代码"的 5 步
+
+```
+① 用手做一遍         → 先不想代码，拿笔在例子上自己做一遍
+② 我脑子里记了什么？  → 每一样"要记住的东西"就是一个变量
+③ 用中文写步骤        → 一句话一步（伪代码），不管语法
+④ 逐句翻译成 Java     → 查"句子 → 代码"对照表
+⑤ 用例子检查          → 画变量表追踪，再测边界情况
+```
+
+**核心思想：电脑做的事 = 你用手做的事。** 先把自己的做法说清楚，再翻译过去。
+
+### 每一步的要点
+
+| 步骤 | 要点 | 练习中犯过的错 |
+|---|---|---|
+| ① 手算 | 用题目给的例子，从左到右**一个一个看**，说出你每一步在想什么 | — |
+| ② 变量 | 问自己："做的过程中我需要**记住**什么？" | 练习 1 用 String 存数字（其实只需要记**长度**，用 int 就够） |
+| ③ 中文步骤 | 每种情况都要写到：继续 / 断了 / 结束 | 练习 1 漏了"断了 → 重新开始" |
+| ④ 翻译 | 中文的**每一句**都要变成代码，写完后**逐句打勾** | 练习 5 的"下降后又上升 → false"没有翻译出来 |
+| ⑤ 检查 | 画变量表，再测 3 种边界：**空 / 只有 1 个 / 最后一段** | 练习 4 最后一段被漏掉 |
+
+---
+
+## 二、写完后的"3 项语法检查"（30 秒）
+
+```
+☐ 条件之间有没有 && / ||？          （练习 3 漏了 &&）
+☐ return 的类型和方法头一致吗？       （return arr / return sb 而不是 toString()）
+☐ 每个用到的名字，前面都声明过吗？    （Wave 里用了不存在的 number）
+```
+
+再加两条常犯的：
+
+```
+☐ List 用 size() / get(i) / add(x)，数组用 length / [i]
+☐ 比较用 ==，赋值用 =
+```
+
+---
+
+## 三、"中文句子 → 代码"对照表
+
+| 当你心里想… | 写成 |
+|---|---|
+| "一个一个看每个元素" | `for (int x : arr)` |
+| "需要位置 / 跟前一个比" | `for (int i = 1; i < n; i++)` + `arr[i]` 和 `arr[i - 1]` |
+| "数一数有几个" | `int count = 0;` … `count++;` |
+| "加起来" | `int total = 0;` … `total += x;` |
+| "记住最大 / 最长的" | `best = 第一个;` … `if (x > best) best = x;` |
+| "找到了就停" | 循环里 `return …;` |
+| "全部找完都没有" | 循环**后面** `throw` 或 `return -1;` |
+| "一直做，直到…" | `while (条件) { … }` |
+| "收集结果" | `List<…> result = new ArrayList<>();` + `result.add(x);` |
+| "拼一段文字" | `StringBuilder sb` + `sb.append(x)` + `sb.toString()` |
+| "统计每种出现几次" | `map.put(k, map.getOrDefault(k, 0) + 1);` |
+| "先 A 后 B，不能反过来" | 一个 `boolean` 状态变量 |
+| "先试试，不行就不改" | 复制 → 检查 → 再提交 |
+
+---
+
+## 四、练习过的 6 个常用模式
+
+| 模式 | 结构 | 练习 |
+|---|---|---|
+| **分段计数** | 继续 → +1；断了 → 重新从 1 开始；**每一步**都和 best 比 | 练习 1、`longestRun` |
+| **遍历计数** | `split` / 遍历 → `if` → `count++` | 练习 2 |
+| **记住两个值** | 新的最大值出现时：**先降级旧的，再更新** | 练习 3（第二大） |
+| **断了才写结果** | 断了 → 写结果 + 重新开始；**循环后再补写最后一段** | 练习 4（压缩）、`Climb.toString` |
+| **状态变量** | `boolean` 记住阶段；不能反过来 → 立刻 `return false`；最后 `return a && b` | 练习 5（山形） |
+| **Map 计数 + 找最大** | 阶段 1 计数；阶段 2 按**原顺序**找最大（`>` 让先出现的赢） | 练习 6 |
+
+---
+
+## 五、考试中的两个大题骨架
+
+**"找到就返回，找不到就抛异常"**（Type 6，14 分）
+
+```java
+public static 结果类型 find(参数) throws XException {
+    for (/* 每个候选，带合理的上限 */) {
+        if (/* 满足规则 */) {
+            return /* new 结果 */;
+        }
+    }
+    throw new XException("…");
+}
+// 别忘了写：class XException extends Exception { XException(String m) { super(m); } }
+```
+
+**"满足规则才添加"的类**（Type 5，14 分）
+
+```java
+private final List<Integer> values = new ArrayList<>();
+
+public boolean add(int[] numbers) {
+    List<Integer> candidate = new ArrayList<>(values);   // 复制
+    for (int n : numbers) { candidate.add(n); }
+    if (!isValid(candidate)) { return false; }           // 检查
+    values.clear();                                      // 提交
+    values.addAll(candidate);
+    return true;
+}
+private boolean isValid(List<Integer> seq) { … }         // 比较相邻的两个
+public String toString() { … StringBuilder … }           // 拼文字，最后 return
+```
+
+---
+
+## 六、补全代码题（Type 2）的 4 步
+
+```
+1. 理解例子
+2. 给每个变量写下它的"工作"（i = a 里下一个要用的位置，k = 结果里下一个空位…）
+3. 每个空问："旁边的代码需要它是什么？"
+4. 用例子 + 边界情况（一个数组先用完）检查
+```
+
+---
+
+## 七、考场上没思路时
+
+1. **先拿送分题：** 异常类、方法头 + `throws`、特殊情况的 `throw`、最后的 `return`，大约能拿 14 分中的 6–8 分。
+2. **在草稿纸上手算例子**，把"我记着什么"写下来，变量就出来了。
+3. **用中文写步骤，再翻译。** 哪一步翻译不出来，就在答卷上用注释写出思路（`// keep the longest run so far`），可能还有部分分。“
+~~~~
+
+## 11. 2026-12-04 23:50 UTC · Answer to a decision question
+
+~~~~text
+The user answered: "Your teacher wants to teach selection (if/else conditions), but the V0.1 spec explicitly excludes conditions as a curriculum topic. Should selection be added to the course scope?"="Add it, update the spec first (Recommended)", "Where should the problem list and the 'basic / combined' switch go? (The current 13-task session stays.)"="New 'Practice path' (Recommended)", "How should the teacher's 5-step method (solve by hand → what to remember → steps in words → translate line by line → check) appear in combined problems?"="给你一个参考流程。备注： 我希望”① 用手做一遍 + ② 我记了什么 + ③ 中文步骤
+你写的（原话）
+
+我会依次看这个 array，创建一个空白 StringBuilder current 或者是一个 String，依次记录我从左到右的读取过程，只要是读到的那一个比前一个数字大，我就添加到我创建的 StringBuilder 或 String 后面；创建一个 String longest，一旦发现后一个数字比前一个数字小了，就去对比 current 和 longest 长度，哪个长，就把哪个更新保存在 longest 里面。“这个部分变成我们提供好完整版本，只需要学生通过拖拽进行排序即可。
+完整版本”下面是我们做**练习 1：最长连续递增段**时的真实过程。"你写的"部分是你当时的原话和原代码，"反馈"部分是当时指出的问题。
+
+---
+
+## 题目
+
+```
+给一个 int 数组，返回最长的连续严格递增段的长度。
+{1, 2, 5, 3, 4, 6, 7, 2}  →  4      递增段：[1 2 5] [3 4 6 7] [2]
+{5, 4, 3}                 →  1
+{7}                       →  1
+```
+
+---
+
+## ① 用手做一遍 + ② 我记了什么 + ③ 中文步骤
+
+### 你写的（原话）
+
+> 我会依次看这个 array，创建一个空白 StringBuilder current 或者是一个 String，依次记录我从左到右的读取过程，只要是读到的那一个比前一个数字大，我就添加到我创建的 StringBuilder 或 String 后面；创建一个 String longest，一旦发现后一个数字比前一个数字小了，就去对比 current 和 longest 长度，哪个长，就把哪个更新保存在 longest 里面。
+
+### 反馈：大方向对，有 3 处要改
+
+✅ **对的地方：** 想到了要记住"**当前这一段**"和"**最长的一段**"，并且用"**和前一个数比**"来判断这一段有没有断。
+
+| # | 问题 | 改法 |
+|---|---|---|
+| 1 | 用 String 存数字，但题目只要**长度** | 用两个 int：`currentLength`、`bestLength` |
+| 2 | 段断了以后，没说要**重新开始** | 断了 → `currentLength` 重新变成 1 |
+| 3 | 只在"变小"时才比较 → 如果**最后一段最长**（比如 `{1, 2, 3, 4}` 一直递增），永远不会比较 ❌ | **每一步**都比较一次 |
+
+### 修正后的 ②③
+
+```
+② 需要记住：
+   - currentLength：当前这段有几个数
+   - bestLength：目前最长的那段有几个数
+
+③ 中文步骤：
+   1. currentLength = 1，bestLength = 1     （第一个数自己就是一段）
+   2. 从第 2 个数开始（i = 1），看每个数：
+        如果 它比前一个数大     → currentLength 加 1
+        否则（断了）           → currentLength 重新变成 1
+        如果 currentLength 比 bestLength 大 → bestLength = currentLength
+   3. 返回 bestLength
+```
+
+---
+
+## ④ 逐句翻译成 Java
+
+### 你写的（原代码）
+
+```java
+public static int longestIncreasing(int[] arr) {
+    int currentLength = 1;
+    int bestLength = 1;
+
+    for (int i = 1; i < arr.length; i++) {
+        if (arr[i] > arr[i - 1]) {
+            currentLength++;
+        }
+        if (currentLength > bestLength) {
+            bestLength = currentLength;
+        }
+    }
+    return bestLength;
+}
+```
+
+### 对照 ③ 逐句打勾
+
+| 中文步骤 | 你的代码 | |
+|---|---|---|
+| currentLength = 1，bestLength = 1 | `int currentLength = 1; int bestLength = 1;` | ✅ |
+| 从第 2 个数开始看每个数 | `for (int i = 1; i < arr.length; i++)` | ✅ |
+| 如果比前一个大 → 加 1 | `if (arr[i] > arr[i - 1]) { currentLength++; }` | ✅ |
+| **否则（断了）→ 重新变成 1** | **（没有）** | ❌ 漏了 |
+| 如果比 best 大 → 更新 | `if (currentLength > bestLength) { … }` | ✅ |
+| 返回 bestLength | `return bestLength;` | ✅ |
+
+---
+
+## ⑤ 用例子检查：bug 自己暴露出来
+
+用你的代码追踪 `{1, 2, 5, 3, 4, 6, 7, 2}`：
+
+```
+ i | arr[i] > arr[i-1]? | currentLength           | bestLength
+---+--------------------+-------------------------+-----------
+ 1 | 2 > 1 是           | 2                       | 2
+ 2 | 5 > 2 是           | 3                       | 3
+ 3 | 3 > 5 否           | 3   ← 没变！             | 3
+ 4 | 4 > 3 是           | 4   ← 接着 3 往上加 ❌    | 4
+ 5 | 6 > 4 是           | 5                       | 5
+ 6 | 7 > 6 是           | 6                       | 6
+ 7 | 2 > 7 否           | 6                       | 6
+返回 6 ❌（正确答案是 4）
+```
+
+在 `i = 3` 时，3 比 5 小，段已经断了，但 `currentLength` 还停在 3，后面又在 3 的基础上继续加，**把两段错误地连在了一起**。这正是第 ④ 步打勾时那个 ❌。
+
+### 修正：补上 else
+
+```java
+if (arr[i] > arr[i - 1]) {
+    currentLength++;
+} else {
+    currentLength = 1;         // ✅ 断了 → 重新开始
+}
+```
+
+### 再检查一次
+
+```
+ i | 递增? | currentLength  | bestLength
+---+-------+----------------+-----------
+ 1 | 是    | 2              | 2
+ 2 | 是    | 3              | 3
+ 3 | 否    | 1 ← 重新开始    | 3
+ 4 | 是    | 2              | 3
+ 5 | 是    | 3              | 3
+ 6 | 是    | 4              | 4
+ 7 | 否    | 1              | 4
+返回 4 ✅
+```
+
+**边界情况：**
+
+| 输入 | 过程 | 结果 |
+|---|---|---|
+| `{5, 4, 3}` | 每次都"否"，current 一直是 1 | 1 ✅ |
+| `{7}` | 循环一次都不执行 | 1 ✅ |
+| `{1, 2, 3, 4}` | 一直递增，**每一步都比较**，最后一段不会漏 | 4 ✅ |
+
+---
+
+## 这个过程说明了什么
+
+| 步骤 | 这次的作用 |
+|---|---|
+| ① 手算 | 你自己想出了"当前段"和"最长段"这两个关键概念 |
+| ② 变量 | 把"存数字的 String"简化成"记长度的 int" |
+| ③ 中文步骤 | 补上了"断了 → 重新开始"和"每一步都比较" |
+| ④ 翻译 + 打勾 | **发现中文里写了、代码里漏了的一句** |
+| ⑤ 检查 | **用例子把 bug 追踪出来**：结果是 6 而不是 4 |
+
+**最重要的两个习惯：**
+1. 写完代码后，**回头对照 ③ 逐句打勾**，看有没有哪一句没翻译。
+2. **一定要做 ⑤**：画变量表追踪一遍，bug 往往会自己暴露出来。“", "Your notes use Java, but the site, its runtime and all content are Python (the spec excludes other languages). What should the 'sentence → code' table and the exam frameworks use?"="Python throughout (Recommended)".
+~~~~
+
+## 12. 2026-12-04 23:59 UTC · Instruction
+
+~~~~text
+我感觉Problem Anatomy和Full task details有点重复？要不要把Full task details删除了？
+~~~~
+
+## 13. 2026-12-05 00:02 UTC · Instruction
+
+~~~~text
+可以
+~~~~
+
+## 14. 2026-12-05 00:20 UTC · Instruction
+
+~~~~text
+1.可以，按照你说的执行；
+2. 确保我们的修改步骤记录并更新到LOG，我的指令也记录到PROMPTS里面，把最近的全部记录进去。
+3. 之后，请你关注GIT，每完成一个步骤或者阶段的内容，得到确认之后，就提交一下。
+4. 之后，我感觉现有”Problem“部分文字基本都白色的，请你适当增加一个颜色或者两个颜色，突出层级；”Define two numbers, add them, store the result in a new variable, and print the result.“部分看起来和其他字体和颜色不协调
+5. 最后请你给我之前做的包含多个知识点还有老师直到的那也界面的链接。或者教我如何从现在这个界面去往可以选择并切换到那个界面的链接。
+~~~~
+

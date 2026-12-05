@@ -12,6 +12,7 @@ export default function Page() {
       <p className="practice-reassurance">Each task will tell you exactly what to do.</p>
       <p className="note">Go at your own pace. You can use help, retry, and return to saved work. There is no countdown timer.</p>
       <Link className="button primary" href="/session?start=1">Start practice</Link>
+      <p className="note">Prefer to go one rule at a time? <Link href="/practice-path">Open the practice path</Link>.</p>
     </section>
   </main>;
 }

@@ -13,7 +13,8 @@ export default function Page() {
         <p className="hero-description">Short practice activities that help beginners understand what to do, what order to follow, and how code runs.</p>
         <div className="controls hero-actions">
           <Link className="button primary" href="/practice">Start Quick Practice</Link>
-          <a className="button secondary" href="#how-it-works">See how it works</a>
+          <Link className="button secondary" href="/practice-path">Practise one rule at a time</Link>
+          <a className="quiet-link" href="#how-it-works">See how it works</a>
         </div>
         <p className="note">No account needed. Help is available whenever you need it.</p>
       </div>

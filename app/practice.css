@@ -1,0 +1,63 @@
+/* Practice path (decision 0007). Shares the workspace's dark tokens and rule cards (workspace.css). */
+.practice-shell { min-height: calc(100vh - 26px); display: flex; flex-direction: column; }
+
+/* Title bar: home · title · Basics/Combined · Choose problem · saved status */
+.practice-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 16px; min-height: 48px; background: #181818; border-bottom: 1px solid var(--line); position: relative; z-index: 20; }
+.practice-page .practice-bar h1 { font-size: .95rem; margin: 0; color: var(--ink); font-weight: 600; }
+.practice-home { font-size: .82rem; text-decoration: none; }
+.mode-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
+.practice-page .mode-switch button { border: 0; border-radius: 0; background: transparent; padding: 5px 12px; }
+.practice-page .mode-switch button + button { border-left: 1px solid var(--line-strong); }
+.practice-page .mode-switch button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.mode-note { font-weight: 400; font-size: .72rem; opacity: .75; margin-left: 4px; }
+.picker { position: relative; }
+.picker-panel { position: absolute; left: 0; top: calc(100% + 6px); width: min(640px, 92vw); max-height: min(78vh, 640px); overflow: auto; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 12px 32px #000a; padding: 8px 10px; columns: 2 260px; column-gap: 14px; }
+.picker-panel section { break-inside: avoid; margin-bottom: 6px; }
+.practice-page .picker-panel h2 { margin: 4px 0 2px; font: 700 .64rem system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.picker-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.practice-page .picker-panel li button { width: 100%; text-align: left; border: 0; background: transparent; font-weight: 500; padding: 4px 8px; display: flex; align-items: baseline; gap: 8px; }
+.practice-page .picker-panel li button:hover { background: var(--surface-3); }
+.practice-page .picker-panel li button[aria-current="true"] { background: var(--brand-soft); }
+.picker-status { width: 1em; color: var(--ink-3); flex: none; }
+.picker-status[data-done="true"] { color: var(--ok); }
+.picker-concepts { margin-left: auto; font-size: .72rem; color: var(--ink-3); font-weight: 400; }
+.practice-save { margin: 0 0 0 auto; font-size: .78rem; color: var(--ink-3); }
+.practice-save[data-state="unavailable"] { color: var(--warn); }
+.practice-loading { padding: 24px; }
+
+/* One single-concept problem: brief on the left, code and results on the right. */
+.practice-problem { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(420px, 1.6fr); flex: 1; min-height: 0; }
+.practice-brief { padding: 16px 20px; border-right: 1px solid var(--line); border-top: 2px solid var(--accent-problem); background: var(--surface); overflow: auto; }
+.practice-page .practice-brief h2 { font-size: 1.15rem; margin: 2px 0 8px; }
+.practice-page .practice-brief .eyebrow { margin: 0; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.practice-done { font-size: .8rem; font-weight: 600; color: var(--ok); margin-left: 6px; }
+.practice-page .practice-prompt { font-size: 1rem; line-height: 1.55; color: var(--ink); margin: 0 0 14px; }
+.practice-expected pre { margin: 0 0 14px; padding: 6px 10px; color: #b5cea8; }
+.practice-page .practice-rule-toggle { margin-bottom: 10px; border-style: dashed; }
+.practice-code { display: flex; flex-direction: column; min-width: 0; border-top: 2px solid var(--accent-code); }
+.practice-editor { border-bottom: 1px solid var(--line); background: #1f1f1f; position: relative; }
+.practice-page .practice-editor .editor-host { height: 230px; border: 0; }
+.practice-page .practice-editor .component-status { position: absolute; right: 10px; bottom: 4px; z-index: 2; margin: 0; font-size: .72rem; color: var(--ink-3); pointer-events: none; }
+.practice-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.practice-runtime { font-size: .8rem; color: var(--ink-3); }
+.practice-results { padding: 10px 14px; display: grid; gap: 10px; border-top: 2px solid var(--accent-panel); align-content: start; flex: 1; }
+.practice-output pre { margin: 0; min-height: 3.2em; padding: 6px 10px; white-space: pre-wrap; }
+.practice-verdict { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 8px 12px; border-radius: 0 4px 4px 0; }
+.practice-verdict[data-complete="true"] { border-left-color: var(--ok); }
+.practice-page .practice-summary { margin: 0 0 6px; color: var(--ink); font-weight: 600; }
+.practice-verdict ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; font-size: .88rem; }
+.practice-verdict li[data-status="pass"] { color: var(--ok); }
+.practice-verdict li[data-status="fail"] { color: var(--err); }
+
+/* Combined: a short card that opens the full workspace. */
+.practice-combined { max-width: 720px; margin: 32px auto; padding: 20px 24px; background: var(--surface); border: 1px solid var(--line-strong); border-top: 2px solid var(--accent-plan); border-radius: 6px; }
+.practice-page .practice-combined h2 { font-size: 1.2rem; margin: 2px 0 10px; }
+.practice-page .practice-combined .eyebrow { color: var(--ink-3); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.practice-page .button.primary { background: var(--brand); border-color: var(--brand); box-shadow: none; padding: 8px 18px; border-radius: 4px; }
+.concept-chips { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; padding: 0; margin: 0 0 12px; }
+.concept-chips li { border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 10px; font-size: .78rem; color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .practice-problem { grid-template-columns: 1fr; }
+  .practice-brief { border-right: 0; }
+}

@@ -43,6 +43,8 @@ import type { LearnerEvidenceSnapshot } from "../../lib/contracts/learner-inspec
 import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
 import { bridgeWorkspaceFindings } from "../../lib/evidence/workspace-findings";
 import { cloudRunStarted, cloudRuntimeFindings } from "../../lib/persistence/cloud/browser-session";
+import { PanelSplitter } from "../problem/panel-splitter";
+import { capturedStdout } from "../../lib/debugger/stdout-progress";
 
 export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
@@ -82,6 +84,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
   const replayController = useRef<TraceReplayController | null>(null);
   const [replay, setReplay] = useState<ReplayState>(initialReplayState);
   const [pane, setPane] = useState<"output" | "trace">("output");
+  const [paneOpen, setPaneOpen] = useState(false);
   const [statusHost, setStatusHost] = useState<HTMLDivElement | null>(null);
   const hoverState = useRef<TraceHoverState | null>(null);
   const [traceRecognition, setTraceRecognition] = useState<{ runId: string; revision: number; result: SemanticRecognition } | null>(null);
@@ -219,7 +222,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     if(continuity&&problem)cloudRunStarted(continuity.snapshot(),problem,captured,mode);
     setRequestedMode(mode);
     // Spec 8.9: the context pane follows the learner's action.
-    setPane(mode === "trace" ? "trace" : "output"); if (helpOpen) onHelpOpen?.(false);
+    setPane(mode === "trace" ? "trace" : "output"); setPaneOpen(true); if (helpOpen) onHelpOpen?.(false);
     teachingSession.current?.captureRun(captured, mode);
     replayController.current?.begin(mode);
     client.current.run(captured, mode);
@@ -250,21 +253,27 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
   </div>;
   if (problem) {
     const tab = helpOpen ? "help" : pane;
-    const choose = (next: "output" | "trace" | "help") => { if (next === "help") onHelpOpen?.(true); else { onHelpOpen?.(false); setPane(next); } };
-    const tabs: Array<["output" | "trace" | "help", string]> = [["output", "Output"], ["trace", "Step Through"], ["help", "Help"]];
+    const choose = (next: "output" | "trace" | "help") => { if (next === "help") onHelpOpen?.(true); else { setPaneOpen(true); onHelpOpen?.(false); setPane(next); } };
+    const tabs: Array<["output" | "trace" | "help", string]> = [["output", "Output"], ["trace", "Step Through"], ["help", "Hints"]];
     const bothPass = currentRun && assessment?.functional.status === "pass" && assessment.concept.status === "pass";
-    return <div className="workspace" ref={inspectionHost} data-testid="learner-inspection">
-      <section className="panel code-column" aria-label="Plan and code">
-        {plan}
+    // Refinement R2: the results area appears with the learner's first Run, Step Through or Hint, then stays until closed.
+    const paneVisible = paneOpen || helpOpen;
+    // Real stdout captured up to this replay step (absent rather than guessed when not captured).
+    const printedSoFar = replay.status === "ready" && replay.trace && runtime.result?.runId === replay.trace.runId ? capturedStdout(runtime.result, replay.index) : null;
+    const closePane = () => { setPaneOpen(false); onHelpOpen?.(false); requestAnimationFrame(() => runControl.current?.focus()); };
+    return <div className="workspace workspace-main" ref={inspectionHost} data-testid="learner-inspection" data-tab={tab}>
+      {plan}
+      <PanelSplitter kind="plan" label="Resize the plan" />
+      <section className="panel code-column" aria-label="Code">
         <div className="editor-card">
-          <div className="editor-head"><h2 id="source-heading">Your Python code</h2><span className="note">Ordinary Python. Write it your way.</span><span className="spacer" style={{ flex: 1 }} />
+          <div className="region-bar"><h2 id="source-heading" className="region-label">Code <span className="region-sub">main.py</span></h2><span className="spacer" />
             {continuity && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls statusHost={statusHost} session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
           </div>
           <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner />
           <div className="editor-toolbar">
             {executionControls}
+            {!paneVisible && (runtime.result || replay.status !== "idle") && <button className="bar-button" onClick={() => setPaneOpen(true)}>Show results</button>}
             <span className="spacer" />
-            <span className="help-note">Hint explains. Next Step adds one action with you.</span>
             {hintControl}
             {attemptId && onHint && <NextStepPanel handle={handle} contextHost={stepContext} context={nextContext} attemptId={attemptId} onHint={onHint} onHighlight={showHighlight} onBusy={setNextBusy} onMapping={(id) => onStep?.(id)} onEvidence={stepEvidence} restoredHistory={restoredSteps} />}
           </div>
@@ -272,20 +281,23 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
           <div className="lifecycle-row" ref={setStatusHost} />
         </div>
       </section>
-      <section className="panel context-pane" aria-label="Results and help">
-        <div className="pane-tabs" role="tablist" aria-label="Results and help">
+      <PanelSplitter kind="panel" label="Resize the results panel" />
+      <section className="panel context-pane" aria-label="Results and help" hidden={!paneVisible} data-testid="context-pane">
+        <div className="region-bar pane-tabs" role="tablist" aria-label="Results and help">
           {tabs.map(([id, label]) => <button key={id} role="tab" id={`pane-tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={(event) => {
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
             const at = tabs.findIndex(([value]) => value === id), next = tabs[(at + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length][0];
             choose(next); requestAnimationFrame(() => document.getElementById(`pane-tab-${next}`)?.focus());
           }}>{label}</button>)}
+          <span className="spacer" />
           <span className="runtime-state" data-testid="runtime-state">{runtime.status}</span>
+          <button className="pane-close" aria-label="Close results and help" title="Close · Run, Step Through or Hint opens it again" onClick={closePane}>×</button>
         </div>
         <div className="pane-body">
           <div role="tabpanel" id="pane-help" aria-labelledby="pane-tab-help" hidden={tab !== "help"}>{help}</div>
           <div role="tabpanel" id="pane-trace" aria-labelledby="pane-tab-trace" hidden={tab !== "trace"}>
             {replay.status === "idle" && <div className="pane-empty"><strong>Watch your program run, one line at a time.</strong><p>Press Step Through under the editor. Python runs your code once and records each step. Then you can move through it.</p></div>}
-            <TracePanel state={replay} onAction={replayAction} onSeek={seek} problem={problem} onMapping={onStep} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />
+            <TracePanel state={replay} onAction={replayAction} onSeek={seek} problem={problem} onMapping={onStep} printed={printedSoFar} stepIds={replay.status === "ready" && replay.trace && replay.trace.context.source === source ? traceSteps(replay.trace, replay.trace.context, replay.trace.events[replay.index], traceRecognition?.runId === replay.trace.runId && traceRecognition.revision === replay.trace.context.revision ? traceRecognition.result : null, problem) : []} />
           </div>
           <div role="tabpanel" id="pane-output" aria-labelledby="pane-tab-output" hidden={tab !== "output"} data-testid="runtime-view" data-state={view}>
             <h2 id="runtime-heading" className="sr-only">Output and errors</h2>

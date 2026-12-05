@@ -60,7 +60,7 @@ test("Hint metadata remains internal and counters do not occupy the learner UI",
   expect(await page.locator("main").innerText()).not.toMatch(/Applied actions|Requests revealing code|Includes saved help/);
 });
 test("before Run the runtime is quiet and has no current grades/output", async ({ page }) => {
-  await expect(page.getByTestId("runtime-view")).toHaveAttribute("data-state", "idle"); await expect(page.getByText("Run your code to see the result.")).toBeVisible();
+  await expect(page.getByTestId("runtime-view")).toHaveAttribute("data-state", "idle"); await expect(page.getByTestId("context-pane")).toBeHidden(); // R2: the results panel appears with the first Run.
   for (const id of ["stdout", "output-comparison", "functional-result", "concept-result"]) await expect(page.getByTestId(id)).toHaveCount(0);
 });
 test("real keyboard typing updates internal recognition without running Python", async ({ page }) => {

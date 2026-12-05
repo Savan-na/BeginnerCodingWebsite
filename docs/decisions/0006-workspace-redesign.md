@@ -31,3 +31,43 @@ Hint never edits code. Next Step remains one atomic, undoable action. Functional
 ## Recorded for later
 
 14 of 21 consenting survey respondents asked for example solutions. The owner wants this in a later plan. After the workspace work, draft a specification change proposal for a session-level worked example in a different context, shown before implementation. Do not implement it without that approval, because it touches spec P1/§10 (never reveal a complete solution).
+
+## Owner refinements after review (5 December 2026)
+
+After reviewing the first implementation, the product owner reported that learners saw too many boxes, did not know what each region was for, and did not know what they could click. A first refinement round was reviewed and then revised by the owner. The approved result is presentation-only:
+
+- **R1. Minimal labels, no nested boxes.** Each region has a single short label ("Problem", "Plan", "Code", panel tabs). There is no explanatory paragraph. Each region's content and accent line should make its purpose obvious. Everything that links parts together (prompt phrases, logic boxes, pseudocode and code intentions) shows a pointer, a hover tint and a small "click" tip.
+- **R2. Results appear on demand.** The bottom panel (Output, Step Through, Help) appears on the first Run, Step Through or Hint, and then stays. A × closes it. Run, Step Through or Hint opens it again. "Show results" in the toolbar also reopens it. Until it appears, the code region uses that space.
+- **R3. Adjustable sizes.** Draggable dividers sit between the problem column and the right side, between plan and code, and between code and the bottom panel. Keyboard: arrow keys, plus Home and End. Double-click resets the default. The editor keeps a minimum size. Sizes are remembered on this browser only (layout preference, not learning data). Content reflows by container size.
+- **R4. Dark theme.** The workspace follows a VS Code Dark Modern–style palette, and Monaco uses its built-in dark theme. Each region has its own thin accent line: warm for Problem, purple for Plan, teal for Code, blue for the panel. The rest of the site stays light for now. On workspace pages the site footer becomes a one-line status bar, so the page itself does not scroll on desktop.
+- **R5. Layout.**
+  - The left column shows the problem and its input and expected output in the usual exercise form. The input is the authored `anatomy.input`; the output is the exact authored `expectedStdout`. Nothing is invented.
+  - The right side is split 1 : 2 : 1:
+    - Plan (words → logic → code, with the current goal);
+    - Code;
+    - the bottom panel. After Step Through it shows the real stdout captured up to the current step, beside the current variable values. After Run it shows the formal result.
+  - Help is the panel's third tab.
+
+- **R6. Help shows rules, not only words.**
+  - The panel had separate **Hints** and **Python rules** tabs (Python rules moved to the problem column in R8). Hint categories sit in one row, and the chosen hint's text appears directly below.
+  - Python rules are a general syntax reference ([content/python/syntax-rules.ts](../../content/python/syntax-rules.ts)) with 13 rules for Variables/Arithmetic and Loops. Each rule has a plain sentence, a symbol form (for example `name ← value`), correct Python, its real output, and look-alike forms that are not Python (for example `int a = 0;`).
+  - Every example is verified against real Python. Examples use their own neutral context and are tested never to reproduce a workspace task.
+  - Single-concept practice problems for these rules are drafted in [single-concept-practice.md](../design/single-concept-practice.md) and are not implemented.
+- **R7. Panel tabs fit without scrolling where possible.**
+  - Output shows the console beside "expected vs printed", the output check and the concept check.
+  - Step Through shows the replay controls, "Printed so far" and the variables in three columns.
+  - Python rules showed a narrow list beside a full-height rule card (superseded by R8).
+  - While Hints or Python rules is open, the panel's default height grows a little. A size the learner drags always wins.
+
+- **R8. Problem column holds anatomy and rules (owner review, 5 December 2026).**
+  - Problem Anatomy (input, process, output) replaces the earlier task box. It is always visible under the prompt.
+  - The collapsed "Full task details" is removed (owner review): it repeated the anatomy. The anatomy itself tells the learner the execution contract (fixed data, no interactive input), as Section 12.5 requires.
+  - The "Plan for your code" intention list is removed from the Plan region. Reverse mapping is still reachable from the logic boxes and pseudocode.
+  - Python rules move from a panel tab into the problem column, below the anatomy. Only the rule names show at first, as wrapping chips. Choosing one opens its card; choosing it again closes it, so the column stays short.
+  - The bottom panel keeps three tabs: Output, Step Through and Hints.
+
+**Pending owner confirmation (R6):** opening Python rules is treated like reading Python documentation. It is not recorded as a task hint, does not count as code-revealing help, and does not change the attempt classification. Hints keep their existing evidence unchanged.
+
+An earlier round that merged the plan into the left column and used light region tints was replaced by the above at the owner's request.
+
+Unchanged: everything listed under "Unchanged" above. Sizes, theme and panel visibility are not recorded as learning events. "Printed so far" uses only stdout offsets captured by Python during the actual run; when they are absent, nothing is shown.

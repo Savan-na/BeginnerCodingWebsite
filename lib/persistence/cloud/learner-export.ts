@@ -6,16 +6,18 @@ import {validateLedger} from "../learning-evidence-store";
 import {validateLocalAttempt} from "../local-attempt-schema";
 import {validateMetadata,validateHistory} from "../local-lifecycle-policy";
 import {validateLabRecord} from "../code-arrange-store";
+import {PRACTICE_KEY,practiceRecordSchema} from "../practice-store";
 import {deriveEvidence} from "../../evidence/learning-state";
 import {cloudWriteSchema,type SyncState} from "../../contracts/sync";
 import type {CloudWrite,CloudIdentity} from "../../contracts/cloud";
 import {canonical,reconcile,writeKey} from "./sync-policy";
-const kinds=["session","attempt","attempt-history","attempt-metadata","lab","evidence-ledger"] as const;
+const kinds=["session","attempt","attempt-history","attempt-metadata","lab","evidence-ledger","practice-completion"] as const;
 function privateKeys(value:unknown):boolean {if(!value||typeof value!=="object")return false;return Object.entries(value).some(([k,v])=>/^(access_token|refresh_token|service_role|auth_token|database_password|jwt_secret|trace)$/i.test(k)||privateKeys(v));}
 function localKind(key:string,value:unknown):typeof kinds[number]|null {
   if(privateKeys(value))return null;
   try {if(key.startsWith("session:")&&key!=="session:active"){validateSession(value);return "session";}
     if(key==="learning:evidence:v1"){validateLedger(value);return "evidence-ledger";}
+    if(key===PRACTICE_KEY){practiceRecordSchema.parse(value);return "practice-completion";}
     if(key.startsWith("lab:")||key.startsWith("sessionLab:")){const d=validateCodeArrangeActivities().find(d=>d.contentId===(value as {contentId?:string})?.contentId);if(d){validateLabRecord(value,d);return "lab";}return null;}
     for(const p of validateM12Bundle().problems){const current=validateLocalAttempt(value,p);if(current.kind==="compatible"&&key===p.id)return "attempt";
       if(key.startsWith("history:")&&validateHistory(value,p))return "attempt-history";

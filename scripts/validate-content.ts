@@ -15,12 +15,17 @@ import { validateTeachingErrorRegistry } from "../content/schema/teaching-error"
 import { additionPresentation } from "../content/variables/add-two-numbers-presentation";
 import { validateLearnerPresentation } from "../content/schema/learner-presentation";
 import { validateM1Bundle } from "../content/m1-bundle";
+import { pythonSyntaxRules } from "../content/python/syntax-rules";
+import { validateSyntaxRules } from "../content/schema/syntax-rules";
+import { practicePath } from "../content/practice/practice-path";
+import { validatePracticePath } from "../content/schema/practice";
 validateBundle([infrastructureFixture], fixtureRegistry);
 validateBundle([addTwoNumbers], contentRegistry);
 validateAssessmentFixtures(additionFixtures, addTwoNumbers);
 validateAdditionPlanning(additionPlanning, addTwoNumbers);
 validateAdditionAssessment(additionAssessment, addTwoNumbers);
 validateTeachingErrorRegistry(pythonTeachingErrors);
+validatePracticePath(practicePath, validateSyntaxRules(pythonSyntaxRules).rules.map((rule) => rule.id));
 validateLearnerPresentation(additionPresentation, addTwoNumbers);
 const m1 = validateM1Bundle();
 console.log(`M1.1 partial bundle valid: ${m1.registry.skills.length} canonical skills, ${m1.registry.compatibility.length} retained compatibility records, ${m1.problems.length} workspaces, ${m1.micros.length} micros, ${m1.registry.transfers.length} declared transfer. This retains the approved M1.1 compatibility view; full inventory is validated below.`);

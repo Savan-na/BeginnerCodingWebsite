@@ -155,10 +155,16 @@ No time pressure on the main problem. Practice Timer is an optional, low-stakes 
 - Python Foundations, restricted to prerequisites needed by the two primary topics.
 - Topic 1: Variables and arithmetic.
 - Topic 2: Loops, including recognition, tracing, construction, accumulation, boundaries, debugging, and transfer.
+- Topic 3 (approved, decision 0007): Selection with `if`, `else` and the comparisons `> < >= <= == !=`, taught after loops. Its scope covers choosing a branch, returning to the main sequence and conditional updates inside a loop.
 - A small authored set sufficient to generate repeatable 10–15 interaction sessions and at least one complete workspace journey per topic.
 - At least two distinct real-world contexts for each transfer pattern.
 
-**Content sequencing:** Variables and arithmetic validate core mechanics. Loops validate whether the learning design handles richer computational reasoning. Conditions and functions are future topics, not V0.1 requirements.
+**Content sequencing:** Variables and arithmetic validate core mechanics. Loops validate whether the learning design handles richer computational reasoning. Selection completes the three core structures. Functions, `while`, dictionaries, `input()` and `elif` chains are future topics, not V0.1 requirements.
+
+**Guiding idea (decision 0007):** Programming is a tool for solving problems by breaking a complex problem into smaller levels and solving them step by step. Teach the three core structures from simple to complex:
+- **sequence:** code runs top to bottom;
+- **selection:** a condition chooses which lines run, then execution returns to the main sequence;
+- **iteration:** lines inside a loop run repeatedly and update values.
 
 ### 4.2 Required V0.1 product surface
 
@@ -167,6 +173,7 @@ No time pressure on the main problem. Practice Timer is an optional, low-stakes 
 3. Problem Workspace with language mapping, Problem Anatomy, a simple Logic Canvas, pseudocode, visual code zones, Hint, Next Step, Run, Stop, Reset, output/error teaching, trace replay, and separate functional/concept results.
 4. Session Summary showing specific skill evidence, assistance level, what the learner can now do, and what to check next.
 5. Learning event and evidence persistence with a guest path and a signed-in path.
+6. Practice path (decision 0007), specified in Section 5.5.
 
 ### 4.3 Explicit V0.1 exclusions
 
@@ -180,7 +187,7 @@ V0.1 is not complete because four pages render. It is complete when a newcomer c
 
 ### 4.5 Initial content inventory: proposed minimum
 
-Author at least two Variables/Arithmetic workspace problems, three Loops workspace problems (construction, accumulation, boundary debugging), and two transfer counterparts in genuinely different contexts. Author at least 18 reusable micro-interaction instances spread across the forms in Section 7, with enough eligible items at each prerequisite stage to assemble a valid 10–15 item session without exceeding the form cap. Count a transfer counterpart as a separate problem, not a change of numbers in the same prompt. This is a minimum content gate; learner testing may show that more authored variants are needed before a wider release.
+Author at least two Variables/Arithmetic workspace problems, three Loops workspace problems (construction, accumulation, boundary debugging), and two transfer counterparts in genuinely different contexts. Author at least 19 single-concept Practice path problems, one per Python rule (Section 5.5). Author at least three combined Selection problems with five-step content, each with a transfer counterpart in a different context (Section 7.7). Author at least 18 reusable micro-interaction instances spread across the forms in Section 7, with enough eligible items at each prerequisite stage to assemble a valid 10–15 item session without exceeding the form cap. Count a transfer counterpart as a separate problem, not a change of numbers in the same prompt. This is a minimum content gate; learner testing may show that more authored variants are needed before a wider release.
 
 ---
 
@@ -238,6 +245,30 @@ Check the final index before running the loop.
 
 Show when code-revealing help was used without shaming. Give one clear next action or rematch. Do not expose raw response-time comparisons or surveillance-style metrics.
 
+### 5.5 Practice path (approved, decision 0007)
+
+The Practice path is an ordered, learner-navigable list of problems. It sits alongside the Learning Session, which is unchanged.
+- **Default.** It opens on the first unfinished single-concept problem. The default order follows the guiding idea: sequence → variables → arithmetic → output → text → lists → loops → selection.
+- **Switch.** A Basics / Combined switch chooses between:
+  - Basics: single-concept problems, one Python rule each;
+  - Combined: at least two concepts per problem.
+- **Picker.** "Choose problem" opens a grouped list and closes after a choice. Nothing is locked.
+- **Status.** The only status is not started or completed. No percentage, stars, streak, ranking or comparison.
+
+**Single-concept problems** are syntax practice. Each has:
+- a starter;
+- an exact expected stdout;
+- a concept check that the targeted rule was used.
+
+Completing one records completion only. It does not change skill state or scaffold level, and it is not evidence of independent authorship (Section 7.6).
+
+**Combined problems** use the Problem Workspace and its full evidence rules. Selection combined problems use the five-step presentation in Section 7.7.
+
+**Acceptance:**
+- A new visitor reaches the first single-concept problem in at most two actions.
+- The switch and picker work by keyboard.
+- Completion status survives reload on the same browser.
+
 ---
 
 ## 6. Curriculum and skill taxonomy
@@ -253,6 +284,7 @@ The stable unit is a **Skill**, under a **Topic**. A chapter is a navigation gro
 | Python Foundations | python_read_assignment, python_read_output, python_predict_execution | Predict the state after an assignment or the value printed. |
 | Variables and arithmetic | identify_information_to_store, create_assignment, update_value, trace_variable_state, store_calculated_result, print_result | Mark inputs, write assignments, store a calculated value, explain output. |
 | Loops | recognise_repetition, identify_loop_start_stop_update, trace_iterations, construct_loop, collection_iteration, accumulator_update, detect_boundary_error, transfer_repetition_pattern | Identify “every,” trace a loop, build accumulation, catch an extra iteration in a new context. |
+| Selection (decision 0007) | compare_values, choose_branch, return_to_main_sequence, conditional_update_in_loop | Predict which branch runs, write if/else, show that lines after the if still run, count or update inside a loop only when a condition holds. |
 
 IDs are implementation examples to freeze in the initial content registry. Renaming an ID requires a migration for stored evidence.
 
@@ -328,7 +360,29 @@ Help beginners learn how to think and how to get started. Syntax Recall (recogni
 
 **Play** deterministically assembles the learner's arrangement into Python source and uses the existing dedicated Pyodide worker and bounded real trace replay. Highlight the executing card/source line, relevant variables and stdout from actual recorded events; loop cards may highlight repeatedly. Preserve the trace's pre-line state meaning. Invalid Python shows its real syntax/indentation error with a safe card/location link where available; executable but logically wrong source runs and shows its real result. Neither outcome automatically reveals the solution. Allowed replay controls are Play, Pause, Previous, Next and Restart replay; no live breakpoints, step over/into, call-stack UI or watches.
 
-M2.1 is the first M2 implementation priority: Code Arrange order/indentation, real Play visualisation, Practice Timer, then integration with the existing interaction architecture. Initially reuse frozen Foundations/Variables, simple iteration and student-marks accumulation content, with no new curriculum family. This priority precedes Focus Mode and optional workspace refinements; it does not remove the other required interaction forms. M1.3 records this decision only; implementation requires the next approval.
+M2.1 was the first M2 implementation priority: Code Arrange order/indentation, real Play visualisation, Practice Timer, then integration with the existing interaction architecture. Initially reuse frozen Foundations/Variables, simple iteration and student-marks accumulation content, with no new curriculum family. This priority precedes Focus Mode and optional workspace refinements; it does not remove the other required interaction forms. M1.3 records this decision only; implementation requires the next approval.
+
+### 7.7 Five-step combined workspace (approved, decision 0007)
+
+Combined Selection problems present Problem Workspace as five steps. These are guidance, not a compulsory wizard: the editor is always reachable.
+
+1. **Solve by hand.** The complete authored hand solution is shown as cards. The learner orders them.
+2. **What I remember.** The complete authored named values are shown, each with its meaning and start value. The learner orders them by when they are first needed.
+3. **Steps in words.** The complete authored step sentences are shown. The learner orders them and sets each sentence's depth: main line, inside loop, or inside if/else.
+4. **Translate.** Step 3's sentences sit beside the editor with a general "sentence → Python" table drawn from the Python rules, never from the problem's answer. The learner ticks each sentence after writing it.
+   - Ticks are self-checks: never automatic, never graded.
+   - Run may show a quiet note naming unticked sentences, but never blocks.
+5. **Check.** A per-iteration trace table from the real run (Section 12.7), plus authored edge-case datasets (Section 12.5).
+   - Edge-case results appear beside the main result.
+   - Both are shown because some bugs pass every edge case and fail only the main data, and others do the reverse.
+
+Steps 1–3 follow the Code Arrange rules in Section 7.6:
+- keyboard Move up, Move down, Indent and Outdent;
+- dragging is optional;
+- wrong orders are allowed;
+- Check order explains the reason and never snaps or reveals the answer after one error.
+
+Arranging supplied cards is Logic Construction evidence only. Hint, Next Step, assessment and completion rules are unchanged.
 
 ---
 
@@ -555,7 +609,11 @@ V0.1 Stop terminates the active worker, invalidates its run ID, and creates a cl
 
 ### 12.5 Input and dependencies
 
-V0.1 authored tasks must have explicit execution contracts: fixed starter data, harness-provided variables, or bounded stdin fixtures. The UI must tell the learner which contract applies. Do not support arbitrary interactive input waits or arbitrary package installation in V0.1.
+V0.1 authored tasks must have explicit execution contracts: fixed starter data, harness-provided variables, or bounded stdin fixtures. The UI must tell the learner which contract applies.
+
+**Edge-case datasets (decision 0007).** A combined problem may declare one given-data line plus authored edge-case datasets.
+- An edge-case check replaces only that line's right-hand side, then runs the source in the same worker under the same limits.
+- If the learner edited or removed the given-data line, edge cases do not run. The UI explains why, and the main Run is unaffected. Do not support arbitrary interactive input waits or arbitrary package installation in V0.1.
 
 ### 12.6 Teaching errors
 
@@ -565,7 +623,7 @@ Show raw Python error and a short authored explanation for high-frequency beginn
 
 Debug runs the actual Python program once under instrumentation such as sys.settrace, records bounded line/call/return/exception events and serialisable local values, then lets the learner replay the trace with Previous, Next, and Play/Pause. Highlight the executed source line, show variable state at that event, and preserve the prompt-to-code mapping. The trace is a replay of a real run, not a live paused debugger. Large or unserialisable values must be abbreviated safely.
 
-The trace renderer must distinguish “variable not created yet” from a variable with value None. The UI must state when trace collection was capped. No live breakpoints, step into/over/out, watches, or call stack control in V0.1.
+A per-iteration table view of the same recorded trace is permitted (decision 0007); it groups real events and never fabricates rows. The trace renderer must distinguish “variable not created yet” from a variable with value None. The UI must state when trace collection was capped. No live breakpoints, step into/over/out, watches, or call stack control in V0.1.
 
 ### 12.8 Assessment
 
@@ -1192,6 +1250,8 @@ At minimum:
 10. Code-revealing help: completion cannot be Independent.
 11. Loop with len(items) + 1: boundary misconception only when supported by parse/runtime evidence.
 12. Undo after insertion returns the exact prior source.
+13. Five-step check (decision 0007): a longest-increasing-run solution with no `else` reset fails the main data (6, not 4) but passes all edge cases. A maximum search that starts at 0 passes the main data but fails an all-negative edge case.
+14. A single-concept problem whose output is correct but which bypasses the targeted rule passes the functional check and fails the concept check.
 
 These tests are the product’s safety net; the engine must not be “mostly working” only for the authored happy-path source.
 
@@ -1249,6 +1309,8 @@ The IDs below form a release checklist. A criterion is complete only with a repr
 | AC-28 | Content quality | All published content passes schema validation, fixture tests, mapping checks, and step-graph acyclicity. |
 | AC-29 | Stack integration | Production build loads Monaco, parser Wasm, and Pyodide worker on supported target browsers. |
 | AC-30 | Hypothesis trial | A novice can complete the average-of-marks journey, explain key lines, and attempt an average-of-temperatures transfer; observations are documented. |
+| AC-31 | Practice path | Opens on the first unfinished single-concept problem. Basics/Combined switch and collapsible picker work by keyboard. Status is only not started/completed; completion survives reload. |
+| AC-32 | Five-step workspace | Steps 1–3 are keyboard-arrangeable without snapping. Step 4 ticks are learner-owned. Step 5 shows real per-iteration trace rows and edge-case results that replace only the given-data line. |
 
 AC-30 is a research gate, not a promise that every participant succeeds. If the observed learner cannot start or explain the result, the product should be revised before widening scope.
 
@@ -1308,7 +1370,7 @@ Observe novice learners, review event and evidence data, fix confusion and false
 
 ### V0.2 candidates, conditional on evidence
 
-Conditions and functions; richer learner-authored problem annotation and Logic Canvas manipulation; a more sophisticated trace experience; more contexts; improved accessibility and smaller-screen layout. Live breakpoints and LLM fallback are separate research decisions, not automatic next steps. If an LLM is later added, use it only after deterministic analysis cannot safely handle a case, disclose its use, protect source privacy, and keep functional and concept verification deterministic.
+Functions (conditions moved into V0.1 by decision 0007); richer learner-authored problem annotation and Logic Canvas manipulation; a more sophisticated trace experience; more contexts; improved accessibility and smaller-screen layout. Live breakpoints and LLM fallback are separate research decisions, not automatic next steps. If an LLM is later added, use it only after deterministic analysis cannot safely handle a case, disclose its use, protect source privacy, and keep functional and concept verification deterministic.
 
 ---
 

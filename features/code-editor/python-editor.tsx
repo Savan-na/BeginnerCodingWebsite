@@ -42,6 +42,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
           lineNumbers: "on", tabSize: 4, insertSpaces: true, scrollBeyondLastLine: false,
           ariaLabel: "Python source", accessibilitySupport: "on", wordWrap: "on",
           padding: { top: 16 }, quickSuggestions: false, parameterHints: { enabled: false },
+          theme: learner ? "vs-dark" : "vs", // The learner workspace follows the VS Code dark theme.
         });
         // A decoration is a source-free editor overlay; no mandatory source slots.
         editor.createDecorationsCollection([{ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, className: "source-orientation" } }]);
@@ -57,7 +58,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
     }
     void start();
     return () => { cancelled = true; readyCallback.current?.(null); connection.current = null; subscription?.dispose(); editor?.dispose(); model?.dispose(); };
-  }, [initialSource]);
+  }, [initialSource, learner]);
   return <div>
     <link rel="stylesheet" href="/vendor/monaco/editor.css" precedence="monaco" />
     <p className="component-status" role="status" data-testid="editor-status" data-state={status === "Monaco ready · Python" ? "ready" : status.startsWith("Editor failed") ? "failed" : "loading"}>{learner && status === "Monaco ready · Python" ? "Python editor ready" : status}</p>

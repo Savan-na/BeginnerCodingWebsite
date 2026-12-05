@@ -21,6 +21,8 @@ import { parsePythonStructure } from "../../lib/parser/python-parser";
 import { recogniseProblem } from "../../lib/step-engine/recognise";
 import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { planProgress } from "../../lib/presentation/plan-progress";
+import { PanelSplitter } from "./panel-splitter";
+import { PythonRules } from "../hints/python-rules";
 
 export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinition; topic: string }) {
   const findingsReader=useRef<WorkspaceFindingsReader|null>(null);
@@ -105,26 +107,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     if(open)requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("#workspace-hints button")?.focus());
   };
   const done=(logicId:string)=>progress.completedLogicNodeIds.includes(logicId);
-  const node=(item:typeof presentation.flow[number])=><button className={`flow-node flow-${item.role}`} data-testid={item.id} data-recognised={done(item.logicNodeId)} aria-pressed={selected.some((m) => m.logicNodeIds.includes(item.logicNodeId))} onFocus={() => selectReverse("logicNodeIds", item.logicNodeId)} onClick={() => selectReverse("logicNodeIds", item.logicNodeId)}><span className="flow-role">{item.role}</span><span>{item.label}</span>{done(item.logicNodeId)&&<span className="flow-done">✓ in your code</span>}</button>;
-  const plan = <section className="plan-card reasoning" aria-labelledby="plan-heading" data-open={planOpen}>
-    <div className="plan-head">
-      <h2 id="plan-heading">Your plan</h2><p className="note">Problem → logic → steps in words</p>
-      <button aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)}>{focusMode?"Show full workspace":"Focus on a step"}</button>
-      <button aria-expanded={planOpen} aria-controls="plan-body" onClick={()=>setPlanOpen(v=>!v)}>{planOpen?"Hide plan":"Show plan"}</button>
-    </div>
-    <div className="plan-body" id="plan-body" hidden={!planOpen}>
-      {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} node={node} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((item, index) => <li key={item.id}>
-        {index > 0 && <span className="flow-arrow" aria-hidden="true">→</span>}{node(item)}
-      </li>)}</ol>}
-      <details open={scaffold==="guided"}><summary>Pseudocode · a plan in words</summary>
-        <ol className="plan-list pseudocode-list">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId}><button data-testid={item.pseudocodeId} aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
-      </details>
-      <details><summary>Plan for your code</summary><p className="note">These intentions guide your writing. The ✓ marks appear only when a step is clearly recognised in your code; they do not check that your program is correct.</p>
-        <ul className="plan-list">{problem.mappings.map((mapping) => <li key={mapping.id}><button data-testid={`intention-${mapping.id}`} aria-pressed={selectedIds.includes(mapping.id)} onFocus={() => setSelection([mapping.id])} onClick={() => setSelection([mapping.id])}>{mapping.codeIntention}</button></li>)}</ul>
-      </details>
-      {moreStructure&&<p role="status" className="structure-notice">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
-    </div>
-  </section>;
+  const node=(item:typeof presentation.flow[number])=><button className={`flow-node flow-${item.role}`} data-click data-testid={item.id} data-recognised={done(item.logicNodeId)} aria-pressed={selected.some((m) => m.logicNodeIds.includes(item.logicNodeId))} onFocus={() => selectReverse("logicNodeIds", item.logicNodeId)} onClick={() => selectReverse("logicNodeIds", item.logicNodeId)}><span className="flow-role">{item.role}</span><span>{item.label}</span>{done(item.logicNodeId)&&<span className="flow-done">✓ in your code</span>}</button>;
   const goalMapping=goalStep?problem.mappings.find(m=>m.stepIds.includes(goalStep.id)):null;
   const empty=!source.trim();
   const goal=focusStep
@@ -136,21 +119,51 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
         : goalStep
           ? {kicker:empty?"Start here":"Suggested next step",text:goalStep.goal,detail:goalMapping?`From the problem: “${goalMapping.exactPhrase}”`:goalStep.why}
           : {kicker:"Your plan",text:"Use your plan to choose the next step.",detail:"If a line is unfinished, complete it first."};
+  const goalCard=<section className={`goal-card${focusStep?" focus-current":""}`} aria-label={focusStep?"Focused reasoning step":"Current goal"} data-testid="current-goal">
+    <p><span className="goal-kicker">{goal.kicker}</span> <span className="goal-text">{goal.text}</span></p>{goal.detail&&<p className="note">{goal.detail}</p>}
+  </section>;
+  // Top of the right side: problem language → programming logic → code intentions.
+  const plan = <section className="plan-region reasoning" aria-labelledby="plan-heading" data-open={planOpen}>
+    <div className="region-bar">
+      <h2 id="plan-heading" className="region-label">Plan <span className="region-sub">words → logic → code</span></h2>
+      <span className="spacer" />
+      <button className="bar-button" aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)}>{focusMode?"Show full workspace":"Focus on a step"}</button>
+      <button className="bar-button" aria-expanded={planOpen} aria-controls="plan-body" onClick={()=>setPlanOpen(v=>!v)}>{planOpen?"Hide plan":"Show plan"}</button>
+    </div>
+    <div className="plan-body" id="plan-body" hidden={!planOpen}>
+      {goalCard}
+      <div className="plan-lane"><span className="lane-label" aria-hidden="true">Logic</span>
+        {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} node={node} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((item, index) => <li key={item.id}>
+          {index > 0 && <span className="flow-arrow" aria-hidden="true">→</span>}{node(item)}
+        </li>)}</ol>}
+      </div>
+      <details className="plan-lane" open={scaffold==="guided"}><summary>Pseudocode · a plan in words</summary>
+        <ol className="plan-list pseudocode-list">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId}><button data-testid={item.pseudocodeId} data-click aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
+      </details>
+      {moreStructure&&<p role="status" className="structure-notice">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
+    </div>
+  </section>;
   return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId} data-scaffold={scaffold} data-focus={focusMode}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
-      <section aria-labelledby="problem-heading">
-        <h2 id="problem-heading" className="sr-only">Your problem</h2>
-        <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
-        {selected.length===0&&<p className="note">Select an underlined phrase to see what it means in code.</p>}
-        <div className="mapping-meaning" role="status" data-testid="mapping-meaning" hidden={!selected.length}>{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
-      </section>
-      <section className={`goal-card${focusStep?" focus-current":""}`} aria-label={focusStep?"Focused reasoning step":"Current goal"} data-testid="current-goal">
-        <p className="goal-kicker">{goal.kicker}</p><p className="goal-text">{goal.text}</p>{goal.detail&&<p className="note">{goal.detail}</p>}
-      </section>
-      <section aria-labelledby="execution-contract-heading"><h2 id="execution-contract-heading">What your program must do</h2><p>{presentation.executionSummary}</p><details><summary>Full task details</summary><p data-testid="execution-contract">{problem.execution.description}</p></details></section>
-      <details><summary>Problem Anatomy · Input, Process, Output</summary><h2>Problem Anatomy</h2><dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl></details>
-      {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
+      <div className="region-bar"><h2 className="region-label">Problem</h2></div>
+      <div className="problem-body">
+        <section aria-labelledby="problem-heading">
+          <h3 id="problem-heading" className="sr-only">The problem</h3>
+          <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} data-click aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
+          <div className="mapping-meaning" role="status" data-testid="mapping-meaning" hidden={!selected.length}>{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
+        </section>
+        <section aria-labelledby="anatomy-heading" className="anatomy-section">
+          <h3 id="anatomy-heading" className="section-label">Problem Anatomy</h3>
+          <dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
+        </section>
+        <section aria-labelledby="rules-heading" className="rules-section">
+          <h3 id="rules-heading" className="section-label">Python rules</h3>
+          <PythonRules />
+        </section>
+        {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
+      </div>
     </aside>
+    <PanelSplitter kind="problem" label="Resize the problem column" />
     <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} onFindingsReader={onFindingsReader} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep}
       helpOpen={hintsOpen} onHelpOpen={openHelp} sessionContinue={sessionContinue}
       hintControl={<button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => openHelp(!hintsOpen)}>Hint</button>}
@@ -159,11 +172,10 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
         if (authored) { reveal(authored); setHintsOpen(true); }
       }} help={<div id="workspace-hints" onKeyDown={(event) => {
         if (event.key === "Escape") { setHintsOpen(false); hintEntry.current?.focus(); }
-      }}><HintPanel hints={problem.hints} selected={hint} evidence={evidence} onReveal={reveal} />
-        <div className="still-stuck"><h3>Still stuck?</h3>
-          <button onClick={()=>{setMoreStructure(true);setPlanOpen(true);}}>I need more structure</button>
-          <p className="note">Opens your full plan. Or use <strong>Next Step</strong> under the editor to add one action together.</p>
-        </div>
+      }}><HintPanel hints={problem.hints} selected={hint} evidence={evidence} onReveal={reveal}>
+        <button className="still-stuck" aria-describedby="more-structure-note" onClick={()=>{setMoreStructure(true);setPlanOpen(true);}}>I need more structure</button>
+        <span id="more-structure-note" className="sr-only">Opens your full plan. Or use Next Step under the editor to add one action together.</span>
+      </HintPanel>
       </div>} />
   </div>;
 }
