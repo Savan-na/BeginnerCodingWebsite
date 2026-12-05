@@ -973,3 +973,30 @@ Your questions have been answered: "首页等改动目前还没有提交。部�
 继续
 ~~~~
 
+## 68. 2026-12-05 22:08 UTC · Decision answers
+
+~~~~text
+1. 要不要云端保存？ 选“要”，就照第三步开通 Supabase；选“暂时不要”，V0.1 就只把记录存在设备上，我会把这个决定写进规格。要。我需要先拿UQ cloud测试一下，之后我们再换成/尝试Supabase？
+2. AC-10“代码分区”： 规格要求有“可视代码分区”。现在是用编辑器上方的步骤链（输入 → 处理 → 存储 → 输出）来显示，没有把标签放进编辑器里。规格本身允许“相邻界面”这种做法。你接受现在这样，还是要在编辑器里加标签？请你帮我选一个相对专业的方法。
+3. 反馈渠道： 要不要在网站上加一个“反馈”链接？如果要，链接到哪里？比如一个 Google 表单，或者一个邮箱。可以链接到一个谷歌表单，之后我们可以查看或者下载
+4. 查看图片，看看是否是我们需要下载的？
+5. "在 docs/privacy-notice-draft.md 的方括号里填上你的名字或团队名，以及联系邮箱。"完成
+6. "在 docs/privacy-notice-draft.md 的方括号里填上你的名字或团队名，以及联系邮箱。"可以
+~~~~
+
+(Attached: a screenshot of a downloaded file, `nvda_2026.3.2.exe`, 68,571 KB.)
+
+## 69. 2026-12-05 22:31 UTC · Question
+
+~~~~text
+为什么我们需要安装NVDA我自己又不需要？
+~~~~
+
+## 70. 2026-12-05 22:32 UTC · Decision answers
+
+~~~~text
+回复是否同意用 Supabase 测试项目（第 1 点）。同意
+发谷歌表单链接（第 3 点）。https://docs.google.com/forms/d/e/1FAIpQLSf6YaSe_uXhGSx4ZyB7yI4rW4to7qRayPtJZHRRjyCaNCwoWQ/viewform
+确认正确的邮箱（第 5 点）。邮箱中间是一个点.
+说一声"提交"，我就提交代码分区这次的改动。如果要上线，还需要你另外确认推送 main，推送后公开网站就会更新。提交和推送
+~~~~

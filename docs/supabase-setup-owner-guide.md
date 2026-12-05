@@ -12,7 +12,7 @@ It takes about 30 minutes. Everything here is free on Supabase's Free plan.
 
 1. Go to https://supabase.com and sign up. "Continue with GitHub" is easiest; use the same GitHub account as the code (Savan-na).
 2. Click **New project** and fill in:
-   - **Name:** `beginner-python`
+   - **Name:** `beginner-python-test`. The owner chose to start with a test project (PROMPTS 68); it can become the production project once my checks pass.
    - **Database password:** click **Generate a password**, then save it in your password manager. You will rarely need it.
    - **Region:** **Asia-Pacific (Sydney)**, which keeps Australian learners' data in Australia.
    - **Plan:** Free.

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import { CodeWorkspace } from "../code-editor/code-workspace";
 import { HintPanel } from "../hints/hint-panel";
@@ -21,6 +21,7 @@ import { parsePythonStructure } from "../../lib/parser/python-parser";
 import { recogniseProblem } from "../../lib/step-engine/recognise";
 import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { planProgress } from "../../lib/presentation/plan-progress";
+import { codeZones } from "../../lib/presentation/code-zones";
 import { PanelSplitter } from "./panel-splitter";
 import { useAllBright, useGuidedFocus } from "./guided-focus";
 import { PythonRules } from "../hints/python-rules";
@@ -95,6 +96,8 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     return()=>{stale=true;clearTimeout(timer);};
   },[source,problem]);
   const progress=planProgress(problem,recognition,source);
+  // Visual code zones (§8.7, decision 0012): role labels beside recognised lines; editor decorations only.
+  const zones=useMemo(()=>({source,items:codeZones(problem,recognition,source,presentation.flow,scaffold)}),[problem,recognition,source,presentation.flow,scaffold]);
   const goalStepId=advancedStep??progress.suggestedStepId;
   const goalStep=problem.steps.find(s=>s.id===goalStepId)??null;
   const focusStep=focusMode?goalStep??problem.steps[0]:null;
@@ -165,7 +168,7 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
       </div>
     </aside>
     <PanelSplitter kind="problem" label="Resize the problem column" />
-    <CodeWorkspace initialSource={record.source} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} onFindingsReader={onFindingsReader} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep}
+    <CodeWorkspace initialSource={record.source} zones={zones} plan={plan} localSaveStatus={status} continuity={continuity} lifecycleNotice={notice} onLifecycleNotice={onNotice} onRestoreAttempt={onRestore} onFindingsReader={onFindingsReader} problem={problem} attemptId={ensureAttemptId} hintEvidence={evidence} restoredSteps={record.nextSteps} onSourceChange={sourceChanged} onStepEvidence={stepEvidence} onStep={setAdvancedStep}
       helpOpen={hintsOpen} onHelpOpen={openHelp} sessionContinue={sessionContinue} nextProblem={sessionContinue ? null : nextProblem}
       hintControl={<button ref={hintEntry} aria-expanded={hintsOpen} aria-controls="workspace-hints" onClick={() => openHelp(!hintsOpen)}>Hint</button>}
       onHint={(id) => {

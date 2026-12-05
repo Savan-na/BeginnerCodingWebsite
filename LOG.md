@@ -686,3 +686,41 @@ The owner asked me to finish everything I can do alone, then send them their own
   - `docs/novice-observation-kit.md`: who to ask, consent, a script, a record sheet and how to read the result.
 - **UQcloud zone (PROMPTS 64), answer recorded.** The EAIT guide allows zones for work or study purposes. A zone shuts down when the UQ account becomes inactive, for example at graduation, and is deleted 30 days later. It is a self-managed server. So the site stays on Vercel and cloud saving would use Supabase.
 - `npm audit`: 0 vulnerabilities.
+
+## 2026-12-06 · Owner answers (PROMPTS 68) and AC-10 visual code zones
+
+**The owner's answers:**
+- **Cloud saving: yes.** The owner first wanted to test on a UQcloud zone. The code needs Supabase's sign-in, row-level security and database functions, which a 1 GB zone cannot run without self-hosting Supabase or rewriting the backend. I recommended a free Supabase test project as the test step instead; waiting for the owner to confirm.
+- **AC-10: delegated to me.** I chose inline role labels at the end of each recognised line (IDE inlay-hint style). Recorded in [decision 0012](docs/decisions/0012-visual-code-zones.md) and as a note in specification §8.7.
+- **Feedback: a Google Form.** Waiting for the owner to create it and send the link; then I add a Feedback link and mention it in the privacy notice.
+- **NVDA:** the downloaded installer, `nvda_2026.3.2.exe` (about 68 MB), is the right file.
+- **Privacy notice:** the owner filled in the operator name and contact email. The email reads `savannah/gong@student.uq.edu.au`; the `/` looks like a typo. I asked the owner to check it.
+
+**AC-10 implementation:**
+- `lib/presentation/code-zones.ts`: a pure function turns high-confidence recognised steps into line labels. It shows nothing when the code is stale, syntax-broken, unsupported or ambiguous. It shows only the role when one mapping covers several plan items. Labels appear at Guided and Supported only.
+- `features/code-editor/python-editor.tsx`: Monaco injected-text decorations (`showIfCollapsed` is required for the labels to render). Labels clear on any edit and are redrawn once recognition matches the source. The cursor skips over them.
+- `features/problem/problem-workspace.tsx`, `features/code-editor/code-workspace.tsx`: wiring. `app/globals.css`: muted label with a colour for each role.
+- **Tests:** `unit/code-zones.test.ts` (5) and `e2e/code-zones.spec.ts` (2).
+- **Checks:**
+  - typecheck and lint clean;
+  - 1,727 unit tests passed;
+  - production build passed;
+  - 65 browser tests passed (code zones, Next Step, authored problem, keyboard access, edit application, assessment, Practice path, Advanced).
+- `docs/acceptance-evidence.md`: AC-10 is now Met.
+- PROMPTS: the regeneration script had been removed from the temporary folder, so entry 68 was appended directly from the conversation record.
+
+## 2026-12-06 · Feedback link, Supabase test project, commit and push (PROMPTS 69–70)
+
+- **NVDA (PROMPTS 69).** The owner asked why they need a screen reader. I explained that it is a test of AC-27 for blind learners. The options are Windows Narrator (built in), asking UQ Student Accessibility or a screen-reader user, or a documented temporary exception (not recommended). Waiting for the owner's choice.
+- **Supabase:** the owner agreed to a free test project first. In `docs/supabase-setup-owner-guide.md` the name is now `beginner-python-test`.
+- **Feedback link.** Every page footer, and the Your data page, links to the owner's Google Form:
+  - the URL is in `lib/presentation/site-links.ts`;
+  - the link opens in a new tab with `rel="noopener noreferrer"`;
+  - screen readers hear "(opens a Google Form in a new tab)";
+  - the site sends nothing to the form.
+- **Privacy notice draft:**
+  - contact email corrected to `savannah.gong@student.uq.edu.au`;
+  - new section "Feedback form" (optional, sent to Google, no personal details or code).
+- **Tests:** `e2e/feedback-link.spec.ts` covers the homepage, a problem page and Your data.
+- **Checks:** typecheck, lint, content validation, 1,727 unit tests and the build all passed; full browser suite 168 passed, 1 failed. The failure is in `e2e/learning-summary.spec.ts` and is intermittent: run alone, a different test in that file failed once in two rounds. It also fails without this change (with the change stashed and the site rebuilt: 7 passed, 1 failed in three rounds). So it is an existing flaky test, not caused by this work; to be investigated separately.
+- The owner asked to commit and push. Pushing `main` publishes the code zones and the Feedback link.

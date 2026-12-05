@@ -2,7 +2,7 @@
 import { BoundaryFeedback } from "../teaching-errors/boundary-feedback";
 import { sameAssessmentSnapshot } from "../../lib/assessment/correlation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { PythonEditor, type PythonEditorHandle } from "./python-editor";
+import { PythonEditor, type PythonEditorHandle, type EditorZones } from "./python-editor";
 import { NextStepPanel } from "../next-step/next-step-panel";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import type { StepHighlight } from "../../lib/contracts/next-step-flow";
@@ -49,7 +49,7 @@ import { recordRunOutcome } from "../practice/review-log";
 import { runOutcome } from "../../lib/report/run-outcome";
 import { capturedStdout } from "../../lib/debugger/stdout-progress";
 
-export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, nextProblem, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader }: { helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; nextProblem?: { href: string; title: string } | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
+export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessionContinue, nextProblem, initialSource, plan, help, problem, attemptId, hintEvidence, restoredSteps, localSaveStatus, continuity, lifecycleNotice, onLifecycleNotice, onRestoreAttempt, onSourceChange, onStepEvidence, onHint, onStep, onFindingsReader, zones }: { zones?: EditorZones | null; helpOpen?: boolean; onHelpOpen?: (open: boolean) => void; hintControl?: ReactNode; sessionContinue?: SessionContinue | null; nextProblem?: { href: string; title: string } | null; initialSource: string; plan?: ReactNode; help?: ReactNode; problem?: ProblemDefinition; attemptId?: () => string; hintEvidence?: HintReveal[]; restoredSteps?: readonly NextStepEvent[]; localSaveStatus?: LocalSaveStatus; continuity?: LocalAttemptSession; lifecycleNotice?: string; onLifecycleNotice?: (message: string) => void; onRestoreAttempt?: (record: LocalAttemptRecord) => void; onSourceChange?: (source: string) => void; onStepEvidence?: (events: readonly NextStepEvent[]) => void; onHint?: (id: string | null) => void; onStep?: (id: string | null) => void; onFindingsReader?:(reader:WorkspaceFindingsReader|null)=>void }) {
   const [source, setSource] = useState(initialSource);
   const [runtime, setRuntime] = useState(initialRuntimeState);
   const [requestedMode, setRequestedMode] = useState<ExecutionMode | null>(null);
@@ -292,7 +292,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
           <div className="region-bar"><h2 id="source-heading" className="region-label">Code <span className="region-sub">main.py</span></h2><span className="spacer" />
             {continuity && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls statusHost={statusHost} session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
           </div>
-          <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} learner />
+          <PythonEditor initialSource={initialSource} onChange={sourceChanged} onReady={setHandle} highlight={highlight} zones={zones} learner />
           <div className="editor-toolbar">
             {executionControls}
             <span className="spacer" />

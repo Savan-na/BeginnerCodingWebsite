@@ -32,6 +32,12 @@ p { line-height: 1.6; }
 /* Keyboard hint for the code editor: only while it has focus (no keyboard trap). */
 .editor-keys { display: none; }
 .python-editor:focus-within .editor-keys { display: block; position: absolute; left: 12px; bottom: 4px; z-index: 2; margin: 0; padding: 1px 6px; border-radius: 4px; font-size: .72rem; color: #e8eef0; background: rgba(20, 28, 32, .82); pointer-events: none; }
+/* Visual code zones (decision 0012): inlay labels after recognised lines. Decorations only, never source. */
+.monaco-editor .code-zone { margin-left: 1.5em; padding: 0 .45em; border-radius: 3px; font-size: .85em; font-style: normal; color: #9aa7ad; background: rgba(255, 255, 255, .06); }
+.monaco-editor .code-zone-input { color: #8cc4e8 !important; }
+.monaco-editor .code-zone-process { color: #e6c07b !important; }
+.monaco-editor .code-zone-store { color: #98c99a !important; }
+.monaco-editor .code-zone-output { color: #c8a2e8 !important; }
 .editor-host { height: 320px; border: 1px solid #d4deda; }
 .source-orientation { background: #e8f0ed55; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }

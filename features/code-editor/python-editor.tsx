@@ -2,11 +2,25 @@
 import { useEffect, useRef, useState } from "react";
 import type * as Monaco from "monaco-editor";
 import type { StepHighlight } from "../../lib/contracts/next-step-flow";
+import type { CodeZone } from "../../lib/presentation/code-zones";
 
 export interface PythonEditorHandle { monaco: typeof Monaco; editor: Monaco.editor.ICodeEditor }
-interface Props { initialSource: string; onChange: (source: string) => void; onReady?: (handle: PythonEditorHandle | null) => void; highlight?: StepHighlight | null; learner?: boolean }
+/** Visual code zones (§8.7): labels drawn after recognised lines for this exact source; never part of the code. */
+export interface EditorZones { source: string; items: readonly CodeZone[] }
+interface Props { initialSource: string; onChange: (source: string) => void; onReady?: (handle: PythonEditorHandle | null) => void; highlight?: StepHighlight | null; zones?: EditorZones | null; learner?: boolean }
 /** Shown while the editor has focus, and read as part of its name. */
 const KEY_HINT = "Tab indents. Press Esc, then Tab, to leave the editor.";
+
+/** Draw zone labels after the end of their lines, only while the editor holds exactly the labelled source. */
+function drawZones(current: { handle: PythonEditorHandle; zoneDecorations: Monaco.editor.IEditorDecorationsCollection } | null, zones: EditorZones | null | undefined) {
+  if (!current) return;
+  const { monaco, editor } = current.handle, model = editor.getModel();
+  if (!model || !zones || model.getValue() !== zones.source) { current.zoneDecorations.clear(); return; }
+  current.zoneDecorations.set(zones.items.filter((z) => z.line <= model.getLineCount()).map((z) => {
+    const end = model.getLineMaxColumn(z.line);
+    return { range: new monaco.Range(z.line, end, z.line, end), options: { showIfCollapsed: true, after: { content: `◂ ${z.text}`, inlineClassName: `code-zone code-zone-${z.role}`, cursorStops: monaco.editor.InjectedTextCursorStops.None } } };
+  }));
+}
 
 /** Move focus to the next (or previous) control outside the editor, in page order. */
 function leaveEditor(editorHost: HTMLElement, backwards: boolean) {
@@ -17,12 +31,13 @@ function leaveEditor(editorHost: HTMLElement, backwards: boolean) {
   target?.focus();
 }
 
-export function PythonEditor({ initialSource, onChange, onReady, highlight, learner }: Props) {
+export function PythonEditor({ initialSource, onChange, onReady, highlight, zones, learner }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const callback = useRef(onChange);
   const readyCallback = useRef(onReady);
   const currentHighlight = useRef(highlight);
-  const connection = useRef<{ handle: PythonEditorHandle; decorations: Monaco.editor.IEditorDecorationsCollection } | null>(null);
+  const connection = useRef<{ handle: PythonEditorHandle; decorations: Monaco.editor.IEditorDecorationsCollection; zoneDecorations: Monaco.editor.IEditorDecorationsCollection } | null>(null);
+  const currentZones = useRef(zones);
   const [status, setStatus] = useState("Loading Python editor…");
   useEffect(() => { callback.current = onChange; }, [onChange]);
   useEffect(() => { readyCallback.current = onReady; }, [onReady]);
@@ -36,6 +51,7 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
       return { range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), options: { inlineClassName: "next-step-code", hoverMessage: { value: "Added by Next Step." } } };
     }) : []);
   }, [highlight]);
+  useEffect(() => { currentZones.current = zones; drawZones(connection.current, zones); }, [zones]);
   useEffect(() => {
     let cancelled = false;
     let editor: Monaco.editor.IStandaloneCodeEditor | undefined;
@@ -72,10 +88,12 @@ export function PythonEditor({ initialSource, onChange, onReady, highlight, lear
         editor.onDidBlurEditorText(() => { leaving = false; });
         // A decoration is a source-free editor overlay; no mandatory source slots.
         editor.createDecorationsCollection([{ range: new monaco.Range(1, 1, 1, 1), options: { isWholeLine: true, className: "source-orientation" } }]);
-        const decorations = editor.createDecorationsCollection([]);
-        connection.current = { handle: { monaco, editor }, decorations };
+        const decorations = editor.createDecorationsCollection([]), zoneDecorations = editor.createDecorationsCollection([]);
+        connection.current = { handle: { monaco, editor }, decorations, zoneDecorations };
+        drawZones(connection.current, currentZones.current);
         subscription = model.onDidChangeContent(() => {
           if (currentHighlight.current?.source !== model!.getValue()) decorations.clear();
+          if (currentZones.current?.source !== model!.getValue()) zoneDecorations.clear();
           callback.current(model!.getValue());
         });
         readyCallback.current?.({ monaco, editor });

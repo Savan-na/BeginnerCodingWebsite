@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { observeCloud,startCloud,retryCloud,requestCloudEmail,confirmCloudEmail,type CloudView } from "../../lib/persistence/cloud/browser-session";
 import {LearnerDataControls} from "./learner-data-controls";
+import { FEEDBACK_URL } from "../../lib/presentation/site-links";
+const feedback=<a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" data-testid="feedback-link">Feedback<span className="sr-only"> (opens a Google Form in a new tab)</span></a>;
 export function CloudAccount(){
   // Home and Your data share the card layout for the full controls.
   const pathname=usePathname(),homepage=pathname==="/data",full=homepage;
@@ -14,7 +16,7 @@ export function CloudAccount(){
   const message=state.status==="synced"?"Saved to cloud for this identity.":state.status==="pending-cloud"?"Saving to cloud…":state.status==="failed-retryable"?"Cloud save unavailable. Your local learning is kept.":"Learning continues on this device. Cloud saving is unavailable.";
   const act=async()=>{setBusy(true);try{if(sent){await confirmCloudEmail(email,token,recovery);setNotice("Account verified. Learning data stays private to your identity.");setOpen(false);setSent(false);}else{await requestCloudEmail(email,recovery);setSent(true);setNotice("Check your email for a verification code. Keep learning here while you wait.");}}catch{setNotice("Account verification is unavailable. Your learning is kept on this device; retry when available.");}finally{setBusy(false);}};
   // Decision 0006 D1: data controls live on Home and Your data; other pages show status and a link.
-  if(!full)return <footer className="site-footer" aria-label="Account and cloud saving" data-testid="cloud-account"><p role="status" data-testid="cloud-save-status">{message}</p><LearnerDataControls compact/><Link href="/data">Your data</Link></footer>;
+  if(!full)return <footer className="site-footer" aria-label="Account and cloud saving" data-testid="cloud-account"><p role="status" data-testid="cloud-save-status">{message}</p><LearnerDataControls compact/><Link href="/data">Your data</Link>{feedback}</footer>;
   return <footer className={homepage?"learning-page homepage-data-card":"learning-page"} aria-label="Account and cloud saving" data-testid="cloud-account">
     {homepage&&<h2>Your account and learning data</h2>}
     <p className="note">{state.configured?(homepage?"Start without an account. Your records are private. Link an email to recover them on another device.":"You can begin without creating an account. Learning records are private to your identity. Linking an email enables recovery across devices."):(homepage?"Start without an account. Your work stays on this device when local saving succeeds. Export or delete it below.":"You can begin without creating an account. Your work stays on this device when local saving succeeds.")}</p>
@@ -31,5 +33,6 @@ export function CloudAccount(){
     {open&&<form onSubmit={e=>{e.preventDefault();void act();}}><label>Email <input type="email" required autoComplete="email" value={email} disabled={sent} onChange={e=>setEmail(e.target.value)}/></label>{sent&&<label>Verification code <input required autoComplete="one-time-code" value={token} onChange={e=>setToken(e.target.value)} /></label>}<button disabled={busy}>{sent?"Verify email":"Send verification code"}</button><button type="button" onClick={()=>setOpen(false)}>Keep learning without linking</button></form>}
     {notice&&<p role="status">{notice}</p>}
     </div><LearnerDataControls homepage={homepage}/>
+    <p className="note">Something confusing or broken? {feedback}. Please don't include personal details or your code.</p>
   </footer>;
 }

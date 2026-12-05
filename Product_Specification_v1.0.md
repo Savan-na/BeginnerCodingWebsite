@@ -484,6 +484,8 @@ Zone labels derive from the problem’s reasoning graph: for example Variables/C
 
 The zones fade or disappear with higher scaffold levels. If code is reorganised, mapping and zone presentation update where possible; an uncertain mapping should be omitted rather than shown incorrectly.
 
+*Implementation note (2026-12-06, [decision 0012](docs/decisions/0012-visual-code-zones.md)):* in the problem workspace, zones are shown both as the plan's step chain beside the editor and as inline labels at the end of each recognised line (for example "◂ Input"). The labels are editor decorations only and show at the Guided and Supported levels.
+
 ### 8.8 Focus Mode
 
 “Focus on current step” temporarily dims unrelated regions and shows a single current goal plus its relevant prompt phrase and code area. Exiting Focus restores the full workspace. It is a visual simplification, not a separate step gate. At least the Guided workspace should support it.

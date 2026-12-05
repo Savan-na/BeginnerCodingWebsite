@@ -13,7 +13,7 @@ It is based on the [privacy review packet](privacy-review-packet.md) and on what
 
 ### Who we are
 
-Beginner Python (https://beginner-coding-website.vercel.app) is run by **[operator name]**. Contact: **[email address]**.
+Beginner Python (https://beginner-coding-website.vercel.app) is run by **Savannah Gong**. Contact: **savannah.gong@student.uq.edu.au**.
 
 ### What this site stores, and where
 
@@ -33,6 +33,10 @@ We do not use analytics, advertising or tracking cookies, and the site loads no 
 - **See your data:** "Your data" → "Export learning data" downloads everything this site has saved on this device as a file.
 - **Delete your data:** "Your data" → "Delete learning data" removes it from this device. Clearing your browser's site data also removes it.
 - Data on one device does not move to another device.
+
+### Feedback form
+
+The "Feedback" link at the bottom of each page opens a Google Form. It is optional, and the site sends nothing to it: only what you type into the form is sent, to Google, and Google's privacy policy applies. Please don't include personal details or your code. We use the answers only to improve the site. *Confirm with the reviewer how long form answers are kept.*
 
 ### Children
 

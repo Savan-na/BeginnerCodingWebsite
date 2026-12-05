@@ -21,7 +21,7 @@ Test references are file names under `tests/`. Unit tests are `unit/*.test.ts`; 
 | AC-07 Mapping | Met | `e2e/authored-problem.spec.ts` (keyboard phrases map forward; reverse mappings); `e2e/learner-ux.spec.ts` |
 | AC-08 Anatomy and annotation | Met | `e2e/m1-workspaces.spec.ts` ("shopping annotations…"); `e2e/practice-path.spec.ts` (Combined anatomy) |
 | AC-09 Logic and plan | Met | `e2e/authored-problem.spec.ts` (phrases → logic → pseudocode); `e2e/advanced-practice.spec.ts` |
-| AC-10 Visual zones | Owner review | Zones appear as the plan's step chain beside the editor (Input → Process → Store → Output, decision 0006), not as labels inside the editor. §8.7 allows "editor decorations or adjacent UI". They never enter the source: `unit/plan-progress.test.ts` ("recognises the canonical and an alternative layout"), `e2e/learner-next-step.spec.ts` ("exact overlays"). |
+| AC-10 Visual zones | Met | Inline role labels beside recognised lines (decision 0012) plus the plan's step chain (decision 0006). `unit/code-zones.test.ts` (alternative layout, uncertain → none, fade at Independent and Transfer, source untouched); `e2e/code-zones.spec.ts` (not in the source, clear on edit); `unit/plan-progress.test.ts`. |
 | AC-11 Hint | Met | `e2e/authored-problem.spec.ts` ("every Hint preserves exact learner source and logs…"); `e2e/assessment.spec.ts`; `unit/attempt-classification.test.ts` |
 | AC-12 Next Step atomicity and undo | Met | `e2e/learner-next-step.spec.ts` (one action per press, with Why); `e2e/edit-application.spec.ts` ("exactly undoes every required example") |
 | AC-13 Next Step priority | Met | `unit/next-action.test.ts` (runtime blocker and stale recognition priority); `e2e/assessment.spec.ts` (incomplete syntax) |
@@ -47,9 +47,8 @@ Test references are file names under `tests/`. Unit tests are `unit/*.test.ts`; 
 
 ## What still stands between this and §25 "ready for a limited learner trial"
 
-1. **AC-10:** the owner confirms that the step chain beside the editor satisfies "visual code zones", or asks for in-editor labels.
-2. **AC-26 and AC-25, hosted:** only if cloud saving is switched on ([owner guide](supabase-setup-owner-guide.md)). If V0.1 stays guest-only, record that as a decision instead.
-3. **AC-27:** the human screen-reader pass.
-4. **AC-30:** schedule or run the novice observation.
+1. **AC-26 and AC-25, hosted:** the owner chose cloud saving (PROMPTS 68). Pending the hosted Supabase project ([owner guide](supabase-setup-owner-guide.md)).
+2. **AC-27:** the human screen-reader pass.
+3. **AC-30:** schedule or run the novice observation.
 
 Public launch (§25, last paragraph) also needs the privacy review: see the [notice draft](privacy-notice-draft.md) and the [packet](privacy-review-packet.md).
