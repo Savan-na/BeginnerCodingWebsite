@@ -166,10 +166,13 @@ main.workspace-page, main.practice-page {
 .workspace-page .flow-branch { display: flex; flex-direction: column; gap: 4px; }
 .workspace-page .flow-branch .note { margin: 0; font-size: .7rem; }
 .workspace-page .plan-region summary { font-size: .8rem; color: var(--ink-3); }
-.workspace-page .pseudocode-list { counter-reset: pseudo; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; margin: 4px 0 0; padding: 0; }
-.workspace-page .pseudocode-list li { margin: 0; counter-increment: pseudo; }
+/* Pseudocode reads like code: one action per line, indented under its loop or if (decision 0008 §5). */
+.workspace-page .pseudocode-list { list-style: none; margin: 4px 0 0; padding: 6px 4px; background: var(--surface-3); border-radius: 4px; max-width: 64ch; }
+.workspace-page .pseudocode-list li { margin: 0; }
+.workspace-page .pseudocode-list li[data-indent="1"] { padding-left: 4ch; }
+.workspace-page .pseudocode-list li[data-indent="2"] { padding-left: 8ch; }
+.workspace-page .pseudocode-list li[data-indent="3"] { padding-left: 12ch; }
 .workspace-page .plan-list button { border: 0; background: none; padding: 3px 6px; font: .82rem/1.45 var(--mono); color: var(--ink-2); width: 100%; text-align: left; border-radius: 3px; }
-.workspace-page .pseudocode-list button::before { content: counter(pseudo) ". "; color: var(--ink-3); }
 .workspace-page .plan-list button[aria-pressed="true"] { background: var(--brand-soft); color: var(--ink); }
 .workspace-page .intention-list { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 12px; }
 .workspace-page .structure-notice { font-size: .82rem; background: var(--brand-soft); border-radius: 4px; padding: 6px 10px; color: var(--ink); }

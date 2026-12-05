@@ -113,12 +113,55 @@ The nine existing workspace problems are also listed under Combined. They keep t
 - The learner interface is in English.
 - The teacher's Java exam templates are not included.
 
+## Amendment A (5 December 2026): Advanced tier and three additions
+
+Approved by the product owner (PROMPTS 20–21) after reviewing how the teacher's longest-increasing-run walkthrough would appear.
+
+### A1. Basics | Combined | Advanced
+
+- The Practice path switch has three positions, always in this order and at the same place in the shared title bar:
+  - **Basics:** one Python rule per problem.
+  - **Combined:** the nine existing workspace problems, unchanged.
+  - **Advanced:** problems taught with the five-step method (Section 4 above).
+- The three new problems in Section 5 and their transfer counterparts are Advanced problems.
+- Advanced opens the Advanced problem the learner was on last, or the first one. Nothing is locked.
+
+### A2. Tempting wrong cards in ② and ③
+
+- Steps ② and ③ may each contain one or two authored **wrong cards**. Each one reproduces a common beginner mistake, for example "Store the numbers themselves in a text value" or "Compare with the best only when a run breaks".
+- The learner places a card in the order or in a **Not needed** area. Keyboard and drag both work.
+- **Check order** explains a wrong card left in the order with its authored reason. Example: "If the last run is the longest, as in [1, 2, 3, 4], this comparison never happens."
+- Check order never moves a card by itself and never reveals the full answer after one error. Missing authored reasons are not invented.
+
+### A3. "Which line?" in ④ (optional)
+
+- Beside each sentence, the learner may choose **Which line?** and pick the line of their code that translates it. A sentence with no line shows a hollow ○.
+- This is the learner's own check. The system does not judge whether a chosen line is right.
+- It is an overlay. It never changes the saved source. If the chosen line's text changes, the link clears.
+
+### A4. Trace checkpoint in ⑤
+
+- Each Advanced problem may author one or two **checkpoint questions** at a named loop pass. Example: "At i = 3, 3 > 5 is No. What should current_length be now?"
+- The learner answers first. The real value from the bounded trace is then shown beside the answer.
+- If the trace did not reach that pass, the checkpoint says so honestly.
+- A checkpoint answer is a self-check. It is not graded and does not change completion, skill evidence or scaffold level.
+
+### A5. Evidence in the first Advanced build (engineering proposal, awaiting owner confirmation)
+
+Section 4 says the five-step method is a presentation of Problem Workspace with its full evidence rules. Those rules need authored step graphs and five-category hints for each problem, which do not exist yet for the six Advanced problems. Missing authored content must never produce invented hints (Section 9). So the first build:
+- offers no Hint or Next Step on Advanced problems;
+- records completion only, in the same local record as Basics: main data, every edge case and the idea check must all pass;
+- does not change skill state, scaffold level or Independent evidence;
+- keeps arrangements, ticks, line links and checkpoint answers for the visit only. No learner source is stored.
+
+Full workspace evidence for Advanced problems follows when their step graphs and hints are authored.
+
 ## Implementation order
 
 1. Specification amendments and this record.
 2. Add Selection and Sequence Python rules. Add the 19 single-concept problems as validated content, with concept checks.
 3. Build the Practice path surface: entry point, default first problem, Basics/Combined switch, collapsible picker and local completion status.
-4. Build the five-step workspace: ①–③ arrange, ④ ticks, ⑤ trace table and edge cases.
-5. Author the three combined problems and their transfer counterparts.
+4. Build the five-step workspace under Advanced: ①–③ arrange with wrong cards, ④ ticks and optional Which line?, ⑤ trace table, checkpoints and edge cases.
+5. Author the three Advanced problems and their transfer counterparts.
 
 Every stage runs type checking, lint, content validation, unit tests and the relevant browser tests.

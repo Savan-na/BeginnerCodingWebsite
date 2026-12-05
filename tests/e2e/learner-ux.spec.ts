@@ -44,7 +44,7 @@ test("authored semantic flow is concise, mapped and visually distinct", async ({
   await page.getByTestId("add_logic_store").press("Enter"); await expect(page.getByTestId("add_map_store")).toHaveAttribute("aria-pressed", "true"); expect(await source(page)).toBe("");
 });
 test("compact pseudocode preserves authored reverse mappings without executable answer", async ({ page }) => {
-  await expect(page.getByTestId("add_plan_first")).toHaveText("SET first_number");
+  await expect(page.getByTestId("add_plan_first")).toHaveText("first_number ← the first number");
   await expect(page.getByTestId("add_plan_sum")).toHaveText("result ← first_number + second_number");
   await page.getByTestId("add_plan_output").press("Enter"); await expect(page.getByTestId("add_map_output")).toHaveAttribute("aria-pressed", "true"); expect(await source(page)).toBe("");
 });

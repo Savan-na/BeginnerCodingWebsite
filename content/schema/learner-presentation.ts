@@ -6,7 +6,8 @@ const schema = z.strictObject({
   schemaVersion: z.literal(1), id: text, version: z.number().int().positive(),
   problemId: text, problemVersion: z.number().int().positive(), executionSummary: text,
   flow: z.array(z.strictObject({ id: text, logicNodeId: text, role: z.enum(["input", "process", "store", "output"]), label: text })).min(1),
-  pseudocode: z.array(z.strictObject({ pseudocodeId: text, text })).min(1),
+  // One action per line, laid out like code: `indent` is the block depth under a loop or if (decision 0008 §5).
+  pseudocode: z.array(z.strictObject({ pseudocodeId: text, text, indent: z.number().int().min(0).max(3).optional() })).min(1),
 });
 export type LearnerPresentation = z.infer<typeof schema>;
 /** Presentation has its own version; existing curriculum, objective and attempt versions do not change. */

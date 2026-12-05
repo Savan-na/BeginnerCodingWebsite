@@ -161,3 +161,111 @@ Build order 3 → 1 → 2:
 - **Left column.** Defaults to one third of the width on both the workspace (`--problem-w`) and the practice path (`--brief-w`). A dragged size is still remembered.
 - **Recorded as decision 0006 R9.**
 - **Checks:** type check, lint, content validation and unit tests clean; full browser suite 319/319 passed.
+
+## 2026-12-05 · Advanced tier: the five-step method (PROMPTS 20–21) — built, then replaced before commit by decision 0008 (next entry)
+
+The owner approved the three additions and asked for the new method to sit in a third tier: Basics, Combined, Advanced.
+
+- **Decision and spec.** Decision 0007 Amendment A (A1–A4) adds the Advanced tier, tempting wrong cards, Which line? and trace checkpoints. Spec §4.5, §5.5, §7.7, AC-31 and AC-32 updated. A5 records an engineering proposal for evidence in the first build, which awaits owner confirmation.
+- **Navigation.** The switch is now Basics | Combined | Advanced at the same place on every page. Every picker also lists Advanced problems. On a workspace opened from the path, the title stays on one line so the bar never grows.
+- **Content (`content/practice/advanced-problems.ts`, schema `content/schema/advanced.ts`).**
+  - Problems: count scores of 7 or more, find the tallest, and the teacher's longest increasing run.
+  - Transfer counterparts: rainy days, fastest lap, longest dry spell.
+  - Each problem has hand cards, value cards, step cards with depth, tempting wrong cards with reasons, edge cases and checkpoints.
+  - All verified in Python 3.14: missing `else` passes every edge case and fails only the main data (6 instead of 4); comparing only on a break passes the main data and fails only `[1, 2, 3, 4]`.
+- **Pure logic.**
+  - `lib/practice/arrange-check.ts`: a deterministic starting order, Check order with one finding at a time, and moving by keyboard or drop.
+  - `lib/practice/five-step-check.ts`:
+    - finds the given-data line and replaces only its value for edge cases;
+    - builds the per-pass table from the real trace.
+  - `judgeAdvanced`: main data, edge cases and the idea check are reported separately.
+- **Page `/practice-path/advanced`.**
+  - Left column: the problem, examples and the five step tabs:
+    - ①②③ arrange;
+    - ④ ticks and Which line? beside the editor, with a general sentence → Python table;
+    - ⑤ pass table, checkpoints and edge cases.
+  - Right: the editor, Run/Stop and results.
+  - After completion: a short review of what each step gave, the two habits, and a link to the counterpart.
+- **Tests.**
+  - `tests/unit/advanced-practice.test.ts` (25), using real Python 3.14 traces in `tests/fixtures/advanced-traces.json`.
+  - `tests/e2e/advanced-practice.spec.ts` (7). The navigation-position test now covers Advanced.
+- **Checks:** type check, lint, content validation and the secret audit are clean; unit tests 1516/1516.
+
+## 2026-12-05 · Decision 0008: broader curriculum, focused rules, Advanced redesign, guided focus (PROMPTS 22–24) — confirmed (PROMPTS 27), committed with the next entry
+
+The owner asked for more topics in Basics and Combined, for only each problem's own Python rules to be shown, for a different Advanced design, and for step-by-step focus. Their answers chose:
+- all four topic groups;
+- the full workspace form for new Combined problems;
+- marking a completion made after viewing the answer;
+- test cases plus the pass table after Run.
+
+- **Decision and spec.** Decision 0008 is new (§1–§4). Spec §4.1, §4.3, §4.5, §5.5, §7.7, §8.1, AC-32 and the V0.2 list are updated. AGENTS.md scope is updated. The five-step page from 0007 Amendment A is withdrawn.
+- **15 new Python rules** in `content/python/syntax-rules.ts` (contentVersion 4):
+  - `while`, nested loops;
+  - text tools, slicing, f-strings;
+  - `def`, parameters, `return`;
+  - dictionaries, looping a dictionary, tuples, sets;
+  - `try`/`except`, classes, `import`.
+
+  Every example and every "Python says" message was produced by Python 3.14.
+- **15 new Basics problems**, one per new rule, in 5 new groups. 34 in total. Every starter fails, every reference passes, and every "right output, wrong method" version passes the output check but fails the idea check (verified in Python and by the unit tests).
+- **Focused Python rules.**
+  - `content/python/problem-rules.ts` lists the rules for every Basics and workspace problem.
+  - Advanced problems declare their own.
+  - The panel shows only those rules.
+- **Advanced, redesigned** (`features/practice/advanced-problem.tsx`):
+  - The left column shows the problem, then "How a person would solve it" sentences to order, with Check order and Show the correct order. Pseudocode appears once the sentences are in order. Then the problem's Python rules.
+  - The right column has one editor tab per file. Run executes the main data and every test case in the real worker, and shows a pass table.
+  - Show reference answer appears after the first Run. It never edits code, and completion after viewing it is marked separately.
+- **Six new Advanced problems:**
+  - the most common word (function and dictionary);
+  - a grade report (function returns);
+  - a bank account (class);
+  - a cart in two files;
+  - a library in three files (class, dictionary, `try`/`except`);
+  - a points table (function, dictionary, tuples).
+
+  All are verified with the real harness.
+- **Worker.**
+  - Bounded support for up to four extra module files, loaded from memory for one run.
+  - An error reports its file and line.
+  - Only main.py is traced, and the pass table ignores lines inside called functions.
+- **Guided focus** (`features/problem/guided-focus.ts`, decision 0008 §4) on Combined, Basics and Advanced:
+  - The Problem area starts highlighted, and the next area shows a cue.
+  - The code area shows "Click to start writing code" on hover.
+  - The results area appears after Run and is highlighted.
+- **Checks:** type check, lint, content validation and unit tests (1559) are clean. The full browser suite is running.
+- **Not yet built:** Combined workspace problems for the new topics, in the full workspace form. They come next, one at a time, each with a step graph, five hint categories, Next Step recognition and tests.
+
+
+## 2026-12-05 · One pseudocode format, a locked Advanced pseudocode area, collapsible results, guided focus refined (PROMPTS 25, 28–30) — confirmed (PROMPTS 27, 32), committed
+
+The owner liked the Advanced pseudocode and asked for four changes. Recorded as decision 0008 §5. The specification is updated in §5.5, §7.7, §8.1 and §8.6.
+
+1. **One pseudocode format** on Basics, Combined and Advanced: one action per line, `←` for keeping a value, and a line ending in `:` opens a block that is indented under it.
+   - All 34 Basics problems now show pseudocode for the whole program (practice path contentVersion 3).
+   - The 9 Combined plan lines are rewritten in this layout. They keep their ids and mappings, with a new optional `indent` field.
+   - The spec §8.6 limit still holds: words, not Python syntax. Combined leaves the given values in the prompt.
+   - Tests check that Basics pseudocode never repeats a line of a correct answer. They caught `try:` in one problem, which was reworded.
+2. **Advanced pseudocode** sits in a small area at the foot of the left column, at most a quarter of its height. It stays blurred and locked until the sentences are in order or restored, then unlocks and is highlighted.
+3. **Results under Run** (`features/practice/results-dock.tsx`) on Basics and Advanced:
+   - Collapse ▾ / Expand ▴, and a draggable, keyboard-operable top border.
+   - Combined already had a resizable results panel that closes and reopens.
+4. **Guided focus:**
+   - Problem is always highlighted, and the code area stays highlighted once chosen.
+   - Click orders: Basics, rules → code; Combined, anatomy → rules → plan → code; Advanced, solve-it sentences → rules → pseudocode → code.
+   - The rules are a pure function, `guidedState`, with unit tests.
+   - Fixed during screenshot review: the editor takes focus when it loads, which had marked the code area as chosen. Focus now counts only when it follows the learner's own pointer or key press.
+   - Also fixed: the code area and results now share height correctly, so dragging the border moves it by the full amount.
+   - The owner asked to remove the blue frame (PROMPTS 28). A highlighted area is now simply fully bright, and the pseudocode unlock glow is removed too.
+   - **All bright** (PROMPTS 29): a switch beside "Focus on a step" in the Combined workspace turns the dimming off. It is remembered on this browser. Focus on a step and All bright turn each other off.
+   - Advanced pseudocode moved to the top of the code side, above the editor (PROMPTS 30). The left column scrolls as one again.
+- **Checks:**
+  - Type check, lint, content validation and unit tests (1588) are clean.
+  - The full browser suite passed 325/325 before this round.
+  - After this round's changes, the full suite (329 tests) reported one failure: an old test still expected the previous pseudocode wording. It has been updated.
+  - **Not yet run:** the final browser re-run.
+    - Every headless browser on this machine stopped drawing frames, even on a blank page.
+    - It is an environment problem, not this site's code.
+    - Eight old headless-browser processes could not be stopped.
+  - The browser tests run again as soon as the environment recovers.

@@ -247,7 +247,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     if (fresh?.actions.hint && !active && !nextBusy) onHint?.(fresh.actions.hint.id);
   }} />;
   const executionControls = <div className="controls">
-    <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")}>Run</button>
+    <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")} data-focus-to="results">Run</button>
     {(!problem || active) && <button className={problem ? "stop" : undefined} disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>}
     <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Step Through" : "Capture trace"}</button>
   </div>;
@@ -264,7 +264,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     return <div className="workspace workspace-main" ref={inspectionHost} data-testid="learner-inspection" data-tab={tab}>
       {plan}
       <PanelSplitter kind="plan" label="Resize the plan" />
-      <section className="panel code-column" aria-label="Code">
+      <section className="panel code-column focus-region" aria-label="Code" data-focus-region="code" data-focus-cue="Click to start writing code">
         <div className="editor-card">
           <div className="region-bar"><h2 id="source-heading" className="region-label">Code <span className="region-sub">main.py</span></h2><span className="spacer" />
             {continuity && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls statusHost={statusHost} session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
@@ -282,7 +282,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
         </div>
       </section>
       <PanelSplitter kind="panel" label="Resize the results panel" />
-      <section className="panel context-pane" aria-label="Results and help" hidden={!paneVisible} data-testid="context-pane">
+      <section className="panel context-pane focus-region" aria-label="Results and help" hidden={!paneVisible} data-testid="context-pane" data-focus-region="results">
         <div className="region-bar pane-tabs" role="tablist" aria-label="Results and help">
           {tabs.map(([id, label]) => <button key={id} role="tab" id={`pane-tab-${id}`} aria-selected={tab === id} aria-controls={`pane-${id}`} tabIndex={tab === id ? 0 : -1} onClick={() => choose(id)} onKeyDown={(event) => {
             if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;

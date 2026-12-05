@@ -24,7 +24,7 @@ const basics = path.basics.flatMap((g) => g.problems);
 
 describe("practice path content (decision 0007)", () => {
   it("has one single-concept problem for every Python rule", () => {
-    expect(basics).toHaveLength(19);
+    expect(basics).toHaveLength(34);
     expect(new Set(basics.map((p) => p.ruleId))).toEqual(new Set(ruleIds));
   });
   it("starts with sequence and orders loops before choices", () => {
@@ -80,5 +80,25 @@ describe("single-concept concept check", () => {
   });
   it("treats spacing and quote style alike", () => {
     expect(normaliseCode("team = 'Lions'")).toBe(normaliseCode("team=\"Lions\""));
+  });
+});
+
+describe("Basics pseudocode (decision 0008 §5)", () => {
+  it("gives every problem pseudocode laid out like code, in words rather than Python", () => {
+    for (const p of basics) {
+      const lines = p.pseudocode.replace(/\n$/, "").split("\n");
+      expect(lines.length, p.id).toBeGreaterThanOrEqual(1);
+      for (const line of lines) {
+        expect(line, p.id).toMatch(/^( {4})*\S|^$/);
+        // No Python syntax: no assignment with =, no call brackets after print, no def or class keywords.
+        expect(line, p.id).not.toMatch(/[^=!<>]=[^=]|print\(|^\s*(def|class|import) /);
+      }
+    }
+  });
+  it("never repeats a line of a reference answer, so the practised rule stays the learner's job", () => {
+    for (const p of basics) {
+      const answerLines = practiceReferences[p.id].references.flatMap((r) => r.split("\n")).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+      for (const line of p.pseudocode.split("\n").map((l) => l.trim())) expect(answerLines, `${p.id}: ${line}`).not.toContain(line);
+    }
   });
 });

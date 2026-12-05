@@ -75,6 +75,32 @@ def _execute(request):
                            "stdoutCodePointEnd": stdout.code_points})
         return trace
 
+    # Other learner files (decision 0008) are served from memory by a finder that lives only for
+    # this run. They are not traced: the pass table describes the main program only.
+    modules = {f["name"][:-3]: f["source"] for f in request.get("files", [])}
+    module_files = {name + ".py" for name in modules}
+
+    class LearnerModules:
+        @classmethod
+        def find_spec(cls, name, path=None, target=None):
+            if name in modules:
+                import importlib.util
+                return importlib.util.spec_from_loader(name, cls, origin=name + ".py")
+            return None
+
+        @staticmethod
+        def create_module(spec):
+            return None
+
+        @staticmethod
+        def exec_module(module):
+            exec(compile(modules[module.__name__], module.__name__ + ".py", "exec"), module.__dict__)
+
+    for name in modules:
+        sys.modules.pop(name, None)
+    if modules:
+        sys.meta_path.insert(0, LearnerModules)
+
     stdout, stderr = BoundedOutput(), BoundedOutput()
     original_out, original_err = sys.stdout, sys.stderr
     error = None
@@ -94,12 +120,23 @@ def _execute(request):
         source_line = (getattr(exc, "lineno", None)
                        if isinstance(exc, SyntaxError) and getattr(exc, "filename", None) == "<student>"
                        else None) or (student_frames[-1].lineno if student_frames else None)
+        learner_frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == "<student>" or f.filename in module_files]
+        if isinstance(exc, SyntaxError) and getattr(exc, "filename", None) in module_files | {"<student>"} and exc.lineno:
+            location = {"file": "main.py" if exc.filename == "<student>" else exc.filename, "line": exc.lineno}
+        elif learner_frames:
+            location = {"file": "main.py" if learner_frames[-1].filename == "<student>" else learner_frames[-1].filename, "line": learner_frames[-1].lineno}
+        else:
+            location = None
         error = {"type": type(exc).__name__, "message": str(exc)[:2048],
                  "traceback": "".join(traceback.format_exception(exc))[-8192:],
-                 "line": source_line}
+                 "line": source_line, "location": location}
     finally:
         sys.settrace(None)
         sys.stdout, sys.stderr = original_out, original_err
+        if LearnerModules in sys.meta_path:
+            sys.meta_path.remove(LearnerModules)
+        for name in modules:
+            sys.modules.pop(name, None)
     if output_limited:
         status = "output_limit"
     result = {"status": status, "stdout": "".join(stdout.parts), "stderr": "".join(stderr.parts),

@@ -1,4 +1,4 @@
-import { PROTOCOL_VERSION, type ExecutionMode, type RuntimeState, type WorkerRequest, type WorkerResponse } from "../../lib/contracts/runtime";
+import { MAX_MODULE_FILES, MODULE_FILE_NAME, PROTOCOL_VERSION, type ExecutionMode, type ModuleFile, type RuntimeState, type WorkerRequest, type WorkerResponse } from "../../lib/contracts/runtime";
 import { INITIALISATION_TIMEOUT_MS, RUNTIME_LIMITS } from "./limits";
 
 export interface WorkerPort {
@@ -33,10 +33,15 @@ export class PythonWorkerClient {
 
   private update(next: RuntimeState) { this.state = next; this.publish(next); }
 
-  run(source: string, mode: ExecutionMode = "run") {
+  run(source: string, mode: ExecutionMode = "run", files: readonly ModuleFile[] = []) {
     // A second Run cannot silently replace active work.
     if (this.worker) return;
-    if (new TextEncoder().encode(source).length > RUNTIME_LIMITS.sourceBytes) {
+    if (files.length > MAX_MODULE_FILES || files.some((f) => !MODULE_FILE_NAME.test(f.name) || f.name === "main.py")) {
+      this.update({ status: "failed", runId: null, result: null, message: "These files cannot be run together. Use at most four extra .py files with simple names." });
+      return;
+    }
+    // The source limit covers every file together.
+    if (new TextEncoder().encode(source + files.map((f) => f.source).join("")).length > RUNTIME_LIMITS.sourceBytes) {
       this.update({ status: "failed", runId: null, result: null, message: "Source exceeds the 50 KiB limit. Shorten the program and try again." });
       return;
     }
@@ -60,7 +65,7 @@ export class PythonWorkerClient {
         clearTimeout(this.timer);
         this.update({ status: "running", runId, result: null, message: "Running the captured source in Python." });
         this.timer = setTimeout(() => fail("Program ran too long (5 seconds). The worker was terminated; you can Run again.", "timeout"), RUNTIME_LIMITS.timeoutMs);
-        worker.postMessage({ v: 1, type: "execute", requestId, runId, source, mode, limits: { ...RUNTIME_LIMITS } });
+        worker.postMessage({ v: 1, type: "execute", requestId, runId, source, mode, limits: { ...RUNTIME_LIMITS }, ...(files.length ? { files: files.map((f) => ({ ...f })) } : {}) });
       } else if (data.type === "error") {
         if (data.runId && data.runId !== runId) return;
         fail(data.category === "initialisation" ? "Python failed to load. Check the connection and try Run again." : "Python worker failed. Try Run again.");

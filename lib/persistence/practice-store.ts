@@ -11,7 +11,11 @@ export const PRACTICE_KEY = "practice:completed:v1";
 export const practiceRecordSchema = z.strictObject({
   schemaVersion: z.literal(1),
   policyVersion: z.literal("practice-completion-v1"),
-  completed: z.array(z.strictObject({ problemId: z.string().regex(/^[a-z][a-z0-9_]*$/), version: z.number().int().positive() })).max(500),
+  completed: z.array(z.strictObject({
+    problemId: z.string().regex(/^[a-z][a-z0-9_]*$/), version: z.number().int().positive(),
+    /** Advanced only (decision 0008): completed after viewing the reference answer. */
+    answerViewed: z.literal(true).optional(),
+  })).max(500),
 });
 export type PracticeRecord = z.infer<typeof practiceRecordSchema>;
 export const emptyPracticeRecord: PracticeRecord = { schemaVersion: 1, policyVersion: "practice-completion-v1", completed: [] };
@@ -22,10 +26,20 @@ export function readPracticeRecord(input: unknown): PracticeRecord {
   return parsed.success ? parsed.data : emptyPracticeRecord;
 }
 
-/** Adds one completion. Completing again is a no-op; nothing is ever removed or ranked. */
-export function withCompletion(record: PracticeRecord, problemId: string, version: number): PracticeRecord {
-  if (record.completed.some((c) => c.problemId === problemId && c.version === version)) return record;
-  return practiceRecordSchema.parse({ ...record, completed: [...record.completed, { problemId, version }] });
+/**
+ * Adds one completion. Completing again is a no-op, except that a later completion without the
+ * reference answer replaces one made after viewing it. Nothing is ever ranked.
+ */
+export function withCompletion(record: PracticeRecord, problemId: string, version: number, answerViewed = false): PracticeRecord {
+  const existing = record.completed.find((c) => c.problemId === problemId && c.version === version);
+  if (existing && (answerViewed || !existing.answerViewed)) return record;
+  const others = record.completed.filter((c) => c !== existing);
+  return practiceRecordSchema.parse({ ...record, completed: [...others, { problemId, version, ...(answerViewed ? { answerViewed: true } : {}) }] });
+}
+
+/** Completed after viewing the reference answer (and never completed without it). */
+export function completedWithAnswer(record: PracticeRecord, problemId: string, version: number): boolean {
+  return record.completed.some((c) => c.problemId === problemId && c.version === version && c.answerViewed === true);
 }
 
 export function isCompleted(record: PracticeRecord, problemId: string, version: number): boolean {
@@ -55,9 +69,9 @@ export async function openPracticeStore(factory: IDBFactory = globalThis.indexed
   return {
     read: () => transact<PracticeRecord>("readonly", (store, done) => { const request = store.get(PRACTICE_KEY); request.onsuccess = () => done(readPracticeRecord(request.result)); }),
     /** Read-modify-write in one transaction, so two tabs cannot lose each other's completions. */
-    complete: (problemId: string, version: number) => transact<PracticeRecord>("readwrite", (store, done) => {
+    complete: (problemId: string, version: number, answerViewed = false) => transact<PracticeRecord>("readwrite", (store, done) => {
       const request = store.get(PRACTICE_KEY);
-      request.onsuccess = () => { const next = withCompletion(readPracticeRecord(request.result), problemId, version); store.put(next, PRACTICE_KEY); done(next); };
+      request.onsuccess = () => { const next = withCompletion(readPracticeRecord(request.result), problemId, version, answerViewed); store.put(next, PRACTICE_KEY); done(next); };
     }),
     close: () => db.close(),
   };

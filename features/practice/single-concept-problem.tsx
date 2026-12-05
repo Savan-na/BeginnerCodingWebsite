@@ -8,7 +8,10 @@ import { checkConcept } from "../../lib/practice/concept-check";
 import { judgeSingleConcept, type PracticeVerdict } from "../../lib/practice/practice-policy";
 import { PythonEditor } from "../code-editor/python-editor";
 import { PythonRules } from "../hints/python-rules";
+import { rulesFor } from "../../content/python/problem-rules";
 import { PanelSplitter } from "../problem/panel-splitter";
+import { useGuidedFocus } from "../problem/guided-focus";
+import { ResultsDock } from "./results-dock";
 import { PythonWorkerClient, initialRuntimeState } from "../runtime/worker-client";
 
 interface Props {
@@ -32,6 +35,8 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
   const client = useRef<PythonWorkerClient | null>(null);
   const runControl = useRef<HTMLButtonElement>(null);
   const completion = useRef(onComplete);
+  const guide = useGuidedFocus(["rules", "code"]);
+  const [resultsOpen, setResultsOpen] = useState(true);
   useEffect(() => { completion.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
@@ -59,29 +64,35 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
   const result = runtime.result;
   const stale = checked !== null && checked.source !== source;
   const verdict = checked && !stale ? checked.verdict : null;
-  const run = () => { if (!active) { setChecked(null); client.current?.run(source); } };
+  const run = () => { if (!active) { setChecked(null); setResultsOpen(true); client.current?.run(source); } };
   const printed = result ? result.stdout + (result.error ? `${result.stdout && !result.stdout.endsWith("\n") ? "\n" : ""}${result.error.type}: ${result.error.message}${result.error.line ? ` (line ${result.error.line})` : ""}` : "") : "";
 
-  return <section className="practice-problem" aria-labelledby="practice-problem-title" data-testid="single-concept-problem" data-problem-id={problem.id}>
+  return <section className="practice-problem" aria-labelledby="practice-problem-title" data-testid="single-concept-problem" data-problem-id={problem.id} {...guide.props}>
     <aside className="practice-brief" aria-label="Problem and Python rules">
+      <div className="focus-region" data-focus-region="problem">
       <p className="eyebrow">{topic}</p>
       <h2 id="practice-problem-title">{problem.title}{completed && <span className="practice-done" data-testid="practice-completed"> ✓ Completed</span>}</h2>
       <p className="practice-prompt">{problem.prompt}</p>
+      <p className="rule-label">Pseudocode</p>
+      <pre className="practice-pseudocode" data-testid="practice-pseudocode">{problem.pseudocode.replace(/\n$/, "")}</pre>
       <div className="practice-expected"><p className="rule-label">Expected output</p><pre data-testid="practice-expected">{problem.expectedStdout.replace(/\n$/, "")}</pre></div>
-      <section className="rules-section practice-rules" aria-labelledby="practice-rules-heading">
+      </div>
+      <section className="rules-section practice-rules focus-region" aria-labelledby="practice-rules-heading" data-focus-region="rules" data-focus-cue="Next: click here to read the Python rule">
         <h3 id="practice-rules-heading" className="section-label">Python rules</h3>
-        <PythonRules currentId={rule.id} />
+        <PythonRules currentId={rule.id} ruleIds={rulesFor(problem.id) ?? [rule.id]} />
       </section>
     </aside>
     <PanelSplitter kind="brief" label="Resize the problem column" />
     <div className="practice-code">
+      <div className="focus-region practice-code-region" data-focus-region="code" data-focus-cue="Click to start writing code">
       <div className="practice-editor"><PythonEditor key={problem.id} initialSource={problem.starter} onChange={setSource} learner /></div>
       <div className="practice-toolbar">
-        <button ref={runControl} className="primary" onClick={run} disabled={active}>Run</button>
+        <button ref={runControl} className="primary" onClick={run} disabled={active} data-focus-to="results">Run</button>
         <button className="stop" disabled={!active} onClick={() => { client.current?.stop(); requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>
         <span className="practice-runtime" role="status" data-state={runtime.status}>{runtime.status === "idle" ? "Write or fix the code, then Run." : runtime.message}</span>
       </div>
-      <div className="practice-results">
+      </div>
+      <ResultsDock shown={runtime.status !== "idle"} open={resultsOpen} onToggle={() => setResultsOpen((v) => !v)}>
         <div className="practice-output"><p className="rule-label">Your output</p><pre data-testid="practice-output">{result ? printed || "(nothing printed)" : ""}</pre></div>
         <div className="practice-check">
           <p className="rule-label">Result</p>
@@ -97,7 +108,7 @@ export function SingleConceptProblemView({ problem, topic, rule, completed, onCo
             {verdict.complete && nextTitle && <button className="primary" onClick={onNext}>Next: {nextTitle} →</button>}
           </div> : !stale && <p className="note">Run checks two things: the output, and whether the rule was used.</p>}
         </div>
-      </div>
+      </ResultsDock>
     </div>
   </section>;
 }

@@ -6,15 +6,17 @@
  * - plan: height of the "words to code" plan strip above the editor
  * - panel: height of the bottom Results / Step Through / Help panel
  * - brief: width of the practice path's left column (problem and Python rules)
+ * - results: height of the practice path's results area under Run (decision 0008 §5)
  * Unset sizes use the CSS defaults (left column fixed default, right column split 1 : 2 : 1).
  */
-export type PanelKind = "problem" | "plan" | "panel" | "brief";
+export type PanelKind = "problem" | "plan" | "panel" | "brief" | "results";
 
 export const panelLimits: Record<PanelKind, { min: number; max: number }> = {
   problem: { min: 240, max: 640 },
   plan: { min: 72, max: 560 },
   panel: { min: 110, max: 720 },
   brief: { min: 240, max: 720 },
+  results: { min: 90, max: 720 },
 };
 /** The editor stays usable: resizing never squeezes it below these sizes. */
 export const minimumEditor = { width: 420, height: 160 };

@@ -43,7 +43,7 @@ describe("authored compact presentation", () => {
     expect(() => validateLearnerPresentation({ ...presentation, pseudocode: presentation.pseudocode.map(() => presentation.pseudocode[0]) }, problem)).toThrow();
   });
   test("pseudocode omits the full executable Python answer", () => {
-    expect(presentation.pseudocode.map((line) => line.text)).toEqual(["SET first_number", "SET second_number", "result ← first_number + second_number", "PRINT result"]);
+    expect(presentation.pseudocode.map((line) => line.text)).toEqual(["first_number ← the first number", "second_number ← the second number", "result ← first_number + second_number", "print result"]);
     expect(presentation.pseudocode.map((line) => line.text).join("\n")).not.toMatch(/= 5|= 10|print\(/);
   });
 });
@@ -110,5 +110,25 @@ describe("teaching presentation without internal diagnostics", () => {
     ["Undo rollback failed: inspect your source.", "Undo rollback failed: inspect your source."],
   ])("concise feedback preserves outcome and safety: %s", (message, expected) => {
     expect(nextStepFeedback({ busy: false, message, canUndo: false, repair: null, why: null, highlight: null })).toBe(expected);
+  });
+});
+
+describe("Combined pseudocode reads like code (decision 0008 §5)", async () => {
+  const { collectionWorkspaces } = await import("../../content/families/workspaces");
+  const { multiplicationWorkspaces } = await import("../../content/variables/multiplication-workspaces");
+  const all = [{ problem, presentation }, ...multiplicationWorkspaces, ...collectionWorkspaces];
+  test.each(all.map((w) => [w.problem.id, w] as const))("%s: valid, in words, and indented under its loop", (_, w) => {
+    expect(() => validateLearnerPresentation(w.presentation, w.problem)).not.toThrow();
+    const lines: { text: string; indent?: number }[] = w.presentation.pseudocode;
+    for (const line of lines) expect(line.text).not.toMatch(/[^=!<>←]=[^=]|print\(|^(for|if) .*[^:]$|^SET |^PRINT /);
+    lines.forEach((line, i) => {
+      const opensBlock = i > 0 && lines[i - 1].text.endsWith(":");
+      expect(line.indent ?? 0, line.text).toBe(opensBlock ? 1 : (line.indent ?? 0));
+      if ((line.indent ?? 0) > 0) expect(lines.slice(0, i).some((l) => l.text.endsWith(":")), line.text).toBe(true);
+    });
+  });
+  test("the boundary repair names its stop before the loop that uses it", () => {
+    const texts = collectionWorkspaces.find((w) => w.problem.id === "collection_boundary_repair")!.presentation.pseudocode.map((l) => l.text);
+    expect(texts.findIndex((t) => t.startsWith("stop ←"))).toBeLessThan(texts.findIndex((t) => t.startsWith("for each")));
   });
 });

@@ -49,3 +49,10 @@ export function checkConcept(snapshot: SyntaxSnapshot, requirements: readonly Co
   const missing = requirements.filter((r) => !r.anyOf.some((query) => satisfied(snapshot, query))).map((r) => r.missing);
   return { status: missing.length ? "fail" : "pass", missing };
 }
+
+/** Several files (decision 0008): unavailable if any file cannot be read, otherwise every reason in order. */
+export function combineConcepts(results: readonly ConceptCheckResult[]): ConceptCheckResult {
+  if (results.some((r) => r.status === "unavailable")) return { status: "unavailable", missing: [] };
+  const missing = results.flatMap((r) => r.missing);
+  return { status: missing.length ? "fail" : "pass", missing };
+}

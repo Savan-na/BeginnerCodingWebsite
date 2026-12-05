@@ -18,7 +18,7 @@ scope.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
       send({ v: 1, type: "ready", requestId: data.requestId });
     } else {
       if (!python) throw new Error("Runtime is not ready");
-      python.globals.set("_request_json", JSON.stringify({ source: data.source, mode: data.mode, limits: data.limits }));
+      python.globals.set("_request_json", JSON.stringify({ source: data.source, mode: data.mode, limits: data.limits, files: data.files ?? [] }));
       // compile() inside the harness preserves learner whitespace and uses a
       // separate student namespace. No package loader or server runner is used.
       const payload = await python.runPythonAsync(harness, { filename: "<harness>" }) as string;

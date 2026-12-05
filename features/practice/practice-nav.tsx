@@ -5,15 +5,15 @@ import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, typ
 import { z } from "zod";
 import type { PracticePath } from "../../content/schema/practice";
 import { combinedOf } from "../../lib/practice/practice-policy";
-import { validatedPracticePath } from "./practice-content";
+import { validatedAdvancedProblems, validatedPracticePath } from "./practice-content";
 
 /**
- * Practice path navigation (decision 0007, Section 5.5; owner plan PROMPTS 15–16).
- * Remembers the last Basics and Combined problem on this browser. That is a navigation
+ * Practice path navigation (decision 0007, Section 5.5 and Amendment A; owner plan PROMPTS 15–16).
+ * Remembers the last Basics, Combined and Advanced problem on this browser. That is a navigation
  * preference like panel sizes, not learning evidence.
  */
 const NAV_KEY = "beginner-coding-practice-nav-v1";
-const navSchema = z.strictObject({ basicId: z.string().optional(), combinedId: z.string().optional() });
+const navSchema = z.strictObject({ basicId: z.string().optional(), combinedId: z.string().optional(), advancedId: z.string().optional() });
 export type PracticeNav = z.infer<typeof navSchema>;
 
 export function readPracticeNav(): PracticeNav {
@@ -35,11 +35,15 @@ export function useCombinedTarget(path: PracticePath) {
   return useSyncExternalStore(navSubscribe, () => combinedTarget(path), () => combinedTarget(path, {}));
 }
 
-/** Basics | Combined as two links: switching opens the other kind of problem directly. */
-export function ModeSwitch({ current, basicsHref, combinedHrefValue }: { current: "basics" | "combined"; basicsHref: string; combinedHrefValue: string }) {
+export type PracticeMode = "basics" | "combined" | "advanced";
+export const ADVANCED_HREF = "/practice-path/advanced";
+
+/** Basics | Combined | Advanced as links: switching opens that kind of problem directly. */
+export function ModeSwitch({ current, combinedHrefValue }: { current: PracticeMode; combinedHrefValue: string }) {
   return <nav className="mode-switch" aria-label="Problem type">
-    <Link href={basicsHref} aria-current={current === "basics" ? "page" : undefined}>Basics <span className="mode-note">one rule</span></Link>
+    <Link href="/practice-path" aria-current={current === "basics" ? "page" : undefined} data-testid="mode-basics">Basics <span className="mode-note">one rule</span></Link>
     <Link href={combinedHrefValue} aria-current={current === "combined" ? "page" : undefined} data-testid="mode-combined">Combined <span className="mode-note">two or more</span></Link>
+    <Link href={ADVANCED_HREF} aria-current={current === "advanced" ? "page" : undefined} data-testid="mode-advanced">Advanced <span className="mode-note">functions, classes, files</span></Link>
   </nav>;
 }
 
@@ -74,6 +78,15 @@ export function CombinedLinks({ path, currentHref }: { path: PracticePath; curre
   </section>)}</>;
 }
 
+/** Advanced problems as links from the other pickers; choosing one opens it on the Advanced page. */
+export function AdvancedLinks() {
+  return <section aria-label="Advanced problems">
+    <h2>Advanced</h2>
+    <ul>{validatedAdvancedProblems.map((p) => <li key={p.id}><Link href={ADVANCED_HREF} onClick={() => rememberPracticeNav({ advancedId: p.id })}>
+      {p.title}<span className="picker-concepts">{p.concepts.join(" + ")}</span></Link></li>)}</ul>
+  </section>;
+}
+
 const noSubscribe = () => () => {};
 const arrivedFromPath = () => new URLSearchParams(window.location.search).get("from") === "path";
 
@@ -81,15 +94,15 @@ const HomeIcon = () => <svg aria-hidden="true" viewBox="0 0 16 16" width="14" he
 
 /**
  * The shared left end of every learner title bar (owner review, PROMPTS 17): Home, then Practice path,
- * Basics | Combined and Choose problem, always in this order and position. `path` is omitted when a
+ * Basics | Combined | Advanced and Choose problem, always in this order and position. `path` is omitted when a
  * page has no practice path context; Home alone is then shown.
  */
-export function SiteNav({ path }: { path?: { current: "basics" | "combined"; combinedHrefValue: string; picker: ReactNode; title: "heading" | "link" } }) {
+export function SiteNav({ path }: { path?: { current: PracticeMode; combinedHrefValue: string; picker: ReactNode; title: "heading" | "link" } }) {
   return <nav className="site-nav" aria-label="Site">
     <Link className="nav-home" href="/"><HomeIcon />Home</Link>
     {path && <div className="practice-path-bar" data-testid="practice-path-bar">
       {path.title === "heading" ? <h1 className="nav-path">Practice path</h1> : <Link className="nav-path" href="/practice-path">Practice path</Link>}
-      <ModeSwitch current={path.current} basicsHref="/practice-path" combinedHrefValue={path.combinedHrefValue} />
+      <ModeSwitch current={path.current} combinedHrefValue={path.combinedHrefValue} />
       <PickerMenu>{path.picker}</PickerMenu>
     </div>}
   </nav>;
@@ -101,5 +114,5 @@ export function WorkspaceNav() {
   const fromPath = useSyncExternalStore(noSubscribe, arrivedFromPath, () => false);
   const entry = combinedOf(path).find((c) => c.href === href);
   useEffect(() => { if (fromPath && entry) rememberPracticeNav({ combinedId: entry.id }); }, [fromPath, entry]);
-  return <SiteNav path={fromPath ? { current: "combined", combinedHrefValue: combinedHref(href), picker: <CombinedLinks path={path} currentHref={href} />, title: "link" } : undefined} />;
+  return <SiteNav path={fromPath ? { current: "combined", combinedHrefValue: combinedHref(href), picker: <><CombinedLinks path={path} currentHref={href} /><AdvancedLinks /></>, title: "link" } : undefined} />;
 }

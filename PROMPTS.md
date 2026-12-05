@@ -585,3 +585,91 @@ if (arr[i] > arr[i - 1]) {
 可以，这个新版方法放在和“Basic、Combined、Advanced"的Advanced里面
 ~~~~
 
+## 22. 2026-12-05 01:43 UTC · Instruction
+
+~~~~text
+1. 请你给Basics和Combined增加更多的类别，尽可能覆盖全面在编程领域。
+2. Python rules只需要展示改题目所涉及的知识即可。
+3. 改一下Advanced里面题目，要和Combined有区分，Advanced可以涉及更复杂的函数调用，字典，类，多个文件相互影响的题目。包含题目，将题目按照”人类解题意识“用文字说明一遍，说清楚需要设置什么变量，需要做什么，输出什么。按照一句一句拆分，让学生自己排列出正确顺序，也提供一件复原（正确顺序）；去掉"① Solve by hand
+② What I remember
+③ Steps in words
+④ Translate
+⑤ Check"这些；然后给出伪代码”参考“Steps in words”部分；然后右侧直接让学生写代码。等学生至少运行测试了一次之后，提供一个参考答案的按键，然后给出标准答案
+~~~~
+
+## 23. 2026-12-05 01:46 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "Basics 和 Combined 要新增哪些类别？（现有：顺序、变量、算术、输出、文本、列表、for 循环、range、if/else、注释）"="while、嵌套循环、字符串方法, 函数, 字典、元组、集合, 错误处理、类、模块", "新增的 Combined 题用什么形式？现在的 Combined 每题要写完整的解题步骤图和五类提示（Hint/Next Step），写一题工作量很大。"="完整工作区形式", "Advanced 里看了参考答案之后，完成状态怎么记？"="标记“看过答案”（推荐）", "Advanced 学生点 Run 之后，右侧显示什么？"="测试用例 + 每轮变量表（推荐）". You can now continue with these answers in mind.
+~~~~
+
+## 24. 2026-12-05 01:54 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+每次打开一个题目的时候请默认Focus on PROBLEM,就是这又那个题目部分高亮，然后引导用户点击PROBLEM ANOMY预取，然后这个区域才会高亮，类似的往下区域，只有用户点击一下才会高亮；之后也是类似的只有用户把鼠标移动到编辑代码区域的时候，提示点击，然后代码区域才会高亮，只有点击运行之后，才会出现具体结果区域，并且也会高亮。我希望这个辅助用户一步步聚焦
+~~~~
+
+## 25. 2026-12-05 02:11 UTC · Instruction
+
+~~~~text
+1. 我很喜欢Advanced版本的Pseudocode ，确保Baisc 和Combined里面也是一样格式的伪代码，如果你觉得Baisc 和Combined代码本身就比较短，，也可以把现有的s plan in words按照代码一样一行一行扎实出来，顺便考虑换行和缩进等基本内容。
+2. 在Advanced里面，当提供一小个区域展示“Pseudocode”只有用户把左侧代码顺序排列正确了，或者是已经显示了正确答案了之后之后，Pseudocode区域才解锁模糊并且高亮起来。但是不要占据超过1：4的空间；
+3. 三类题目，最下面的Run下面部分，可以选择展开或者收缩，或者由用户自动调节区域边界
+4. 题目最开始就保持高亮，并且自始至终都保持高亮，代码区域只要点击过一次，就持续保持明亮。用户需要点击的顺序是：Basic里面的“Python rules”-”CODE";Combined:"Problem Anatomy"-"Python rules"-"Plan"-"Code";"Advanced"里面保持常量，用户要点的“How a person would solve it”-“Python rules”-“Pseudocode”-“CODE”
+~~~~
+
+## 26. 2026-12-05 02:26 UTC · Instruction
+
+~~~~text
+我发现点击了导出数据之后原来的那个导出数据的按键和区域有点混乱了，请你帮我优化一下。顺便帮我优化一下导出的学习报告，给出简洁明了的学习报告：犯错的错误，补充的知识点，或者是再次记录解题正确的解题流程，总之帮助学生发现错误的本质，可以当作复习文件，内容直观，不需要阅读大量的文字；可以包含可视化内容，但是确保有用而不是单纯展示可视化图表流程图。
+~~~~
+
+## 27. 2026-12-05 02:27 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+” 等这轮测试通过后，可以把决定 0008 的全部内容和这次的四项改动一起提交（commit）吗？下一步我会按"完整工作区形式"，一题一题地做新主题的 Combined 题目。“可以，执行
+~~~~
+
+## 28. 2026-12-05 02:28 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+不用刻意谁知一个蓝色边框引导用户点击，然后才让某个区域高亮，现在这个蓝色边框好丑。
+~~~~
+
+## 29. 2026-12-05 02:32 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+在Focus on a step
+旁边提供一个全亮模式
+~~~~
+
+## 30. 2026-12-05 02:33 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+把Advancd里，代码最上面放着Pseudocode
+~~~~
+
+## 31. 2026-12-05 02:44 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+请你帮我统一一下Basics,Combined,Advanced的分区类别名称、基本按键和功能和按键位置
+~~~~
+
+## 32. 2026-12-05 03:06 UTC · Instruction
+
+~~~~text
+可以。按照计划执行
+~~~~
+
+## 33. 2026-12-05 03:08 UTC · Instruction (sent while Claude was working)
+
+~~~~text
+请你帮我统一一下Basics,Combined,Advanced的分区类别名称、基本按键和功能和按键位置。给我修改方案。我感觉这三个板块内容板块、功能和操作差别好大，不舒服
+~~~~
+
+## 34. 2026-12-05 03:22 UTC · Answer to a decision question
+
+~~~~text
+Your questions have been answered: "Unification plan: should the problem title move to the top bar on all three pages (Combined already does this), with the left column starting directly at Problem?"="Top bar on all three (Recommended)", "Unification plan: the results area under Run. Should all three use tabs, or all show the content directly?"="Tabs on all three (Recommended)", "Unification plan: the left-column section between Problem and Python rules (Combined's Problem Anatomy, Advanced's put-the-sentences-in-order). Should it get a shared name?"="Shared name "Think it through" (Recommended)", "Unification plan: should the plan above be applied as described?"="Apply as planned (Recommended)". You can now continue with these answers in mind.
+~~~~
+

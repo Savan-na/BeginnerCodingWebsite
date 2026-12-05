@@ -156,10 +156,11 @@ No time pressure on the main problem. Practice Timer is an optional, low-stakes 
 - Topic 1: Variables and arithmetic.
 - Topic 2: Loops, including recognition, tracing, construction, accumulation, boundaries, debugging, and transfer.
 - Topic 3 (approved, decision 0007): Selection with `if`, `else` and the comparisons `> < >= <= == !=`, taught after loops. Its scope covers choosing a branch, returning to the main sequence and conditional updates inside a loop.
+- Broader topics (approved, decision 0008): `while`, nested loops, string methods, slicing and f-strings; functions; dictionaries, tuples and sets; `try`/`except`, classes, and modules across several files. Each has a Python rule and a Basics problem; Combined workspace problems are authored one at a time; Advanced problems combine them.
 - A small authored set sufficient to generate repeatable 10–15 interaction sessions and at least one complete workspace journey per topic.
 - At least two distinct real-world contexts for each transfer pattern.
 
-**Content sequencing:** Variables and arithmetic validate core mechanics. Loops validate whether the learning design handles richer computational reasoning. Selection completes the three core structures. Functions, `while`, dictionaries, `input()` and `elif` chains are future topics, not V0.1 requirements.
+**Content sequencing:** Variables and arithmetic validate core mechanics. Loops validate whether the learning design handles richer computational reasoning. Selection completes the three core structures. Decision 0008 adds the broader topics above; `input()` and `elif` chains as a topic remain future topics.
 
 **Guiding idea (decision 0007):** Programming is a tool for solving problems by breaking a complex problem into smaller levels and solving them step by step. Teach the three core structures from simple to complex:
 - **sequence:** code runs top to bottom;
@@ -187,7 +188,7 @@ V0.1 is not complete because four pages render. It is complete when a newcomer c
 
 ### 4.5 Initial content inventory: proposed minimum
 
-Author at least two Variables/Arithmetic workspace problems, three Loops workspace problems (construction, accumulation, boundary debugging), and two transfer counterparts in genuinely different contexts. Author at least 19 single-concept Practice path problems, one per Python rule (Section 5.5). Author at least three combined Selection problems with five-step content, each with a transfer counterpart in a different context (Section 7.7). Author at least 18 reusable micro-interaction instances spread across the forms in Section 7, with enough eligible items at each prerequisite stage to assemble a valid 10–15 item session without exceeding the form cap. Count a transfer counterpart as a separate problem, not a change of numbers in the same prompt. This is a minimum content gate; learner testing may show that more authored variants are needed before a wider release.
+Author at least two Variables/Arithmetic workspace problems, three Loops workspace problems (construction, accumulation, boundary debugging), and two transfer counterparts in genuinely different contexts. Author at least 19 single-concept Practice path problems, one per Python rule (Section 5.5). Author at least six Advanced problems using functions, dictionaries, classes and several files (Section 7.7, decision 0008), and one Basics problem per new Python rule. Author at least 18 reusable micro-interaction instances spread across the forms in Section 7, with enough eligible items at each prerequisite stage to assemble a valid 10–15 item session without exceeding the form cap. Count a transfer counterpart as a separate problem, not a change of numbers in the same prompt. This is a minimum content gate; learner testing may show that more authored variants are needed before a wider release.
 
 ---
 
@@ -249,20 +250,24 @@ Show when code-revealing help was used without shaming. Give one clear next acti
 
 The Practice path is an ordered, learner-navigable list of problems. It sits alongside the Learning Session, which is unchanged.
 - **Default.** It opens on the first unfinished single-concept problem. The default order follows the guiding idea: sequence → variables → arithmetic → output → text → lists → loops → selection.
-- **Switch.** A Basics / Combined switch chooses between:
+- **Switch.** A Basics / Combined / Advanced switch chooses between:
   - Basics: single-concept problems, one Python rule each;
-  - Combined: at least two concepts per problem.
+  - Combined: workspace problems with at least two concepts;
+  - Advanced: harder problems using functions, dictionaries, classes and several files, presented as in Section 7.7 (decision 0008).
 - **Picker.** "Choose problem" opens a grouped list and closes after a choice. Nothing is locked.
 - **Status.** The only status is not started or completed. No percentage, stars, streak, ranking or comparison.
 
 **Single-concept problems** are syntax practice. Each has:
 - a starter;
+- pseudocode for the whole program, laid out like code (Section 8.6, decision 0008 §5);
 - an exact expected stdout;
 - a concept check that the targeted rule was used.
 
 Completing one records completion only. It does not change skill state or scaffold level, and it is not evidence of independent authorship (Section 7.6).
 
-**Combined problems** use the Problem Workspace and its full evidence rules. Selection combined problems use the five-step presentation in Section 7.7.
+**Combined problems** use the Problem Workspace and its full evidence rules. **Advanced problems** use the presentation in Section 7.7 and record completion only, with a flag when the reference answer was viewed.
+
+**Python rules** show only the rules each problem declares that it uses (decision 0008).
 
 **Acceptance:**
 - A new visitor reaches the first single-concept problem in at most two actions.
@@ -362,33 +367,26 @@ Help beginners learn how to think and how to get started. Syntax Recall (recogni
 
 M2.1 was the first M2 implementation priority: Code Arrange order/indentation, real Play visualisation, Practice Timer, then integration with the existing interaction architecture. Initially reuse frozen Foundations/Variables, simple iteration and student-marks accumulation content, with no new curriculum family. This priority precedes Focus Mode and optional workspace refinements; it does not remove the other required interaction forms. M1.3 records this decision only; implementation requires the next approval.
 
-### 7.7 Five-step combined workspace (approved, decision 0007)
+### 7.7 Advanced problem page (approved, decision 0008; replaces the five-step presentation of decision 0007 Amendment A)
 
-Combined Selection problems present Problem Workspace as five steps. These are guidance, not a compulsory wizard: the editor is always reachable.
+1. **Problem**, with examples.
+2. **How a person would solve it.** The authored solution in words, one sentence per card: values to keep, what to do, what to print. The learner orders the cards with buttons or the keyboard; dragging is optional. **Check order** explains the first problem it finds. **Show the correct order** restores the authored order in one action, without penalty.
+3. **Pseudocode** that follows those sentences, in a small area at the top of the code side, above the editor, no more than a quarter of its height. It stays blurred and locked until the sentences are in order or the learner chooses Show the correct order; it then unlocks and is highlighted (decision 0008 §5).
+4. **Code.** The learner writes the code; problems with several files show one tab per file.
+5. **Run** executes every authored test case, including edge cases, in the real Python worker, under the same limits. Each test replaces only the given data. A pass-by-pass variable table from the real trace is shown when the program has a loop.
+6. **Reference answer.** After at least one Run, the learner may choose **Show reference answer**. Completion after viewing it is recorded and shown separately from completion without it.
 
-1. **Solve by hand.** The complete authored hand solution is shown as cards. The learner orders them.
-2. **What I remember.** The complete authored named values are shown, each with its meaning and start value. The learner orders them by when they are first needed.
-3. **Steps in words.** The complete authored step sentences are shown. The learner orders them and sets each sentence's depth: main line, inside loop, or inside if/else.
-4. **Translate.** Step 3's sentences sit beside the editor with a general "sentence → Python" table drawn from the Python rules, never from the problem's answer. The learner ticks each sentence after writing it.
-   - Ticks are self-checks: never automatic, never graded.
-   - Run may show a quiet note naming unticked sentences, but never blocks.
-5. **Check.** A per-iteration trace table from the real run (Section 12.7), plus authored edge-case datasets (Section 12.5).
-   - Edge-case results appear beside the main result.
-   - Both are shown because some bugs pass every edge case and fail only the main data, and others do the reverse.
-
-Steps 1–3 follow the Code Arrange rules in Section 7.6:
-- keyboard Move up, Move down, Indent and Outdent;
-- dragging is optional;
-- wrong orders are allowed;
-- Check order explains the reason and never snaps or reveals the answer after one error.
-
-Arranging supplied cards is Logic Construction evidence only. Hint, Next Step, assessment and completion rules are unchanged.
+Advanced completion needs every test case and the idea check to pass. It is not skill evidence. Advanced offers no Hint or Next Step.
 
 ---
 
 ## 8. Problem Workspace: detailed UX contract
 
 ### 8.1 Desktop layout
+
+**Guided focus (decision 0008 §4–§5):** the Problem area is highlighted from the start and stays highlighted. Other areas are dimmed but usable. A cue invites the learner to the next area in the page's order, and choosing an area highlights it. The code area shows its cue on hover and stays highlighted once chosen. The results area appears and is highlighted after Run. In the Combined workspace, an "All bright" switch beside "Focus on a step" turns the dimming off and is remembered on this browser. It is presentation only, never a compulsory wizard.
+
+**Results area:** on every problem page, the results under Run can be collapsed and expanded, and their border can be dragged or moved with the keyboard to change their height (decision 0008 §5).
 
 Use three persistent conceptual regions:
 
@@ -442,6 +440,8 @@ For V0.1, support the small node set needed by variables/arithmetic and loops. T
 ### 8.6 Pseudocode
 
 Pseudocode states actions in ordinary words (“For each mark, add it to total”), linked to phrase and code mapping IDs. It may be revealed through Hint or plan view. It must not be the full Python solution disguised as prose.
+
+Pseudocode uses one shared layout on Basics, Combined and Advanced pages (decision 0008 §5): one action per line, `←` for keeping a value, a line ending in `:` that opens a block, and the block's lines indented under it, like code. It stays in words, not Python syntax. Combined pseudocode leaves the given values in the prompt. Basics pseudocode never repeats a line of a correct answer, so writing the practised rule stays the learner's job.
 
 ### 8.7 Visual code zones
 
@@ -1309,8 +1309,8 @@ The IDs below form a release checklist. A criterion is complete only with a repr
 | AC-28 | Content quality | All published content passes schema validation, fixture tests, mapping checks, and step-graph acyclicity. |
 | AC-29 | Stack integration | Production build loads Monaco, parser Wasm, and Pyodide worker on supported target browsers. |
 | AC-30 | Hypothesis trial | A novice can complete the average-of-marks journey, explain key lines, and attempt an average-of-temperatures transfer; observations are documented. |
-| AC-31 | Practice path | Opens on the first unfinished single-concept problem. Basics/Combined switch and collapsible picker work by keyboard. Status is only not started/completed; completion survives reload. |
-| AC-32 | Five-step workspace | Steps 1–3 are keyboard-arrangeable without snapping. Step 4 ticks are learner-owned. Step 5 shows real per-iteration trace rows and edge-case results that replace only the given-data line. |
+| AC-31 | Practice path | Opens on the first unfinished single-concept problem. Basics/Combined/Advanced switch and collapsible picker work by keyboard. Status is only not started/completed; completion survives reload. |
+| AC-32 | Advanced page | Sentences are keyboard-arrangeable; Check order explains; Show the correct order restores it. Run executes every test case in the real worker, replacing only the given data, with a real pass table. Show reference answer appears only after a Run, and viewing it is recorded with completion. |
 
 AC-30 is a research gate, not a promise that every participant succeeds. If the observed learner cannot start or explain the result, the product should be revised before widening scope.
 
@@ -1370,7 +1370,7 @@ Observe novice learners, review event and evidence data, fix confusion and false
 
 ### V0.2 candidates, conditional on evidence
 
-Functions (conditions moved into V0.1 by decision 0007); richer learner-authored problem annotation and Logic Canvas manipulation; a more sophisticated trace experience; more contexts; improved accessibility and smaller-screen layout. Live breakpoints and LLM fallback are separate research decisions, not automatic next steps. If an LLM is later added, use it only after deterministic analysis cannot safely handle a case, disclose its use, protect source privacy, and keep functional and concept verification deterministic.
+Richer learner-authored problem annotation and Logic Canvas manipulation; a more sophisticated trace experience; more contexts; improved accessibility and smaller-screen layout. Live breakpoints and LLM fallback are separate research decisions, not automatic next steps. If an LLM is later added, use it only after deterministic analysis cannot safely handle a case, disclose its use, protect source privacy, and keep functional and concept verification deterministic.
 
 ---
 

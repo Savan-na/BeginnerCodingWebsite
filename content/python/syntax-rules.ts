@@ -2,13 +2,14 @@ import type { SyntaxRulesInput } from "../schema/syntax-rules";
 
 /**
  * Python Foundations rules for absolute beginners (decision 0006 refinement R6).
- * Scope: what Variables/Arithmetic, Loops and Selection need (decision 0007 adds order and choices). Examples use their own neutral context
+ * Scope: what Variables/Arithmetic, Loops and Selection need (decision 0007 adds order and choices);
+ * decision 0008 adds more loops, text tools, functions, collections, errors, classes and modules. Examples use their own neutral context
  * (game scores, names, apples) and never reproduce a workspace task's solution.
  */
 export const pythonSyntaxRules = {
   schemaVersion: 1,
   id: "python_foundations_syntax_rules",
-  contentVersion: 3,
+  contentVersion: 4,
   rules: [
     {
       id: "run_order", topic: "Order", title: "Lines run top to bottom",
@@ -215,6 +216,198 @@ export const pythonSyntaxRules = {
       reads: ["Python reads the line up to #.", "Everything after # is skipped.", "A line that starts with # does nothing."],
       another: { note: "A note can follow code on the same line.", python: "lives = 3  # starting lives\nprint(lives)", output: "3\n" },
       python: "# the player starts with 3 lives\nlives = 3",
+    },
+    {
+      id: "while_loop", topic: "More loops", title: "Repeat while …",
+      idea: "while repeats its indented lines as long as a comparison stays True. Something inside must change, or it never stops.",
+      symbol: "while ▢ ?\n    repeat\n    change ▢",
+      reads: ["Work out the comparison after while.", "True: run the indented lines, then go back and check again.", "False: skip them and carry on below."],
+      another: { note: "Use while when you do not know in advance how many times to repeat.", python: "coins = 1\nwhile coins < 20:\n    coins = coins * 2\nprint(coins)", output: "32\n" },
+      python: "lives = 3\nwhile lives > 0:\n    print(lives)\n    lives = lives - 1\nprint(\"Game over\")",
+      output: "3\n2\n1\nGame over\n",
+      notPython: [
+        { code: "while (lives > 0) {", why: "C and Java style. Python needs no { } and ends the line with a colon.", says: "SyntaxError: '{' was never closed" },
+        { code: "while lives > 0", why: "Missing the colon : at the end of the line.", says: "SyntaxError: expected ':'" },
+      ],
+    },
+    {
+      id: "nested_loops", topic: "More loops", title: "A loop inside a loop",
+      idea: "A loop can sit inside another loop. The inner loop runs completely for every single pass of the outer loop.",
+      symbol: "for ▢:\n    for ▢:\n        runs ▢ × ▢ times",
+      reads: ["Take the first item of the outer loop.", "Run the whole inner loop with it.", "Then take the next outer item and run the inner loop again."],
+      another: { note: "The inner loop can use the outer loop's value.", python: "for n in [1, 2, 3]:\n    line = \"\"\n    for i in range(n):\n        line = line + \"*\"\n    print(line)", output: "*\n**\n***\n" },
+      python: "for row in [1, 2]:\n    for col in [\"a\", \"b\"]:\n        print(row, col)",
+      output: "1 a\n1 b\n2 a\n2 b\n",
+      notPython: [
+        { code: "for row in [1, 2]:\nfor col in [\"a\", \"b\"]:", why: "The inner for must be indented under the outer for, or Python has nothing inside the outer loop.", says: "IndentationError: expected an indented block after 'for' statement on line 1" },
+      ],
+    },
+    {
+      id: "string_methods", topic: "Text tools", title: "Text tools: .upper(), .split() …",
+      idea: "Text has built-in tools you call with a dot. They give back a new value; the original text does not change.",
+      symbol: "text.tool( )",
+      reads: ["Find the text before the dot.", "Run the tool named after the dot.", "Give back the result, such as new text or a list of words."],
+      another: { note: ".replace() swaps one piece of text for another, and len() counts the characters.", python: "word = \"banana\"\nprint(word.replace(\"a\", \"o\"))\nprint(len(word))", output: "bonono\n6\n" },
+      python: "name = \"ada lovelace\"\nprint(name.upper())\nprint(name.split())",
+      output: "ADA LOVELACE\n['ada', 'lovelace']\n",
+      notPython: [
+        { code: "print(upper(name))", why: "upper is a tool of text, so it goes after a dot: name.upper().", says: "NameError: name 'upper' is not defined" },
+        { code: "print(name.upper)", why: "Without ( ) the tool is not run. Python prints the tool itself instead of the result.", says: "No error, but it prints <built-in method upper of str object at …> instead of the text." },
+      ],
+    },
+    {
+      id: "slicing", topic: "Text tools", title: "Take part of a list or text",
+      idea: "[start:stop] takes the items from position start up to, but not including, stop. It works on lists and on text.",
+      symbol: "items[start:stop]",
+      reads: ["Start at position start (the first item is position 0).", "Keep taking items one by one.", "Stop just before position stop."],
+      another: { note: "Leaving out start means from the beginning; a negative position counts from the end.", python: "days = [\"Mon\", \"Tue\", \"Wed\", \"Thu\"]\nprint(days[:2])\nprint(days[-2:])", output: "['Mon', 'Tue']\n['Wed', 'Thu']\n" },
+      python: "letters = \"python\"\nprint(letters[0:3])\nprint(letters[2:])",
+      output: "pyt\nthon\n",
+      notPython: [
+        { code: "print(letters[0-3])", why: "With - instead of : Python works out 0 - 3 = -3 and takes one letter.", says: "No error, but it prints h: Python works out 0 - 3 = -3 and takes that one letter." },
+        { code: "print(letters(0:3))", why: "Square brackets [ ] take part of something; round brackets ( ) call a function.", says: "SyntaxError: invalid syntax" },
+      ],
+    },
+    {
+      id: "f_strings", topic: "Text tools", title: "Put values into text",
+      idea: "An f before the quotes lets you write a value straight into text with { }.",
+      symbol: "f\"text {value} text\"",
+      reads: ["See the f in front of the quotes.", "Work out each expression inside { }.", "Put its value into the text at that spot."],
+      another: { note: "Any expression can go inside { }.", python: "apples = 7\nprint(f\"Twice that is {apples * 2}\")", output: "Twice that is 14\n" },
+      python: "player = \"Mia\"\nlevel = 4\nprint(f\"{player} reached level {level}\")",
+      output: "Mia reached level 4\n",
+      notPython: [
+        { code: "print(\"{player} won\")", why: "Without the f before the quotes, the { } are printed as they are.", says: "No error, but it prints {player} won exactly as written." },
+        { code: "print(f\"{player won\")", why: "Every { needs a matching }.", says: "SyntaxError: f-string: expecting '}'" },
+      ],
+    },
+    {
+      id: "def_function", topic: "Functions", title: "Define a function",
+      idea: "def gives a name to a group of lines. The lines run only when you call the function by its name with ( ).",
+      symbol: "def name( ):\n    lines\nname( )",
+      reads: ["def stores the indented lines under the name. Nothing runs yet.", "name() jumps into the function and runs its lines.", "When they finish, Python returns to the line after the call."],
+      another: { note: "A function must be defined before the line that calls it runs.", python: "def cheer():\n    print(\"Go\")\n    print(\"team\")\n\ncheer()", output: "Go\nteam\n" },
+      python: "def greet():\n    print(\"Hello!\")\n\ngreet()\ngreet()",
+      output: "Hello!\nHello!\n",
+      notPython: [
+        { code: "function greet() {", why: "JavaScript style. Python uses def and a colon.", says: "SyntaxError: '{' was never closed" },
+        { code: "def greet:", why: "A function needs ( ) after its name, even when it takes no values.", says: "SyntaxError: expected '('" },
+      ],
+    },
+    {
+      id: "parameters", topic: "Functions", title: "Give a function values",
+      idea: "Names inside the ( ) of def are parameters. Each call gives them values, called arguments, in the same order.",
+      symbol: "def name(a, b):\nname(1, 2)",
+      reads: ["The call's values are matched to the parameters in order.", "Inside the function, each parameter holds its value.", "The parameters are new for every call."],
+      another: { note: "You can also name the arguments, and then their order does not matter.", python: "def box(width, height):\n    print(width * height)\n\nbox(height=2, width=5)", output: "10\n" },
+      python: "def welcome(name, age):\n    print(name, \"is\", age)\n\nwelcome(\"Leo\", 9)\nwelcome(\"Ivy\", 11)",
+      output: "Leo is 9\nIvy is 11\n",
+      notPython: [
+        { code: "welcome(\"Leo\")", why: "The function needs two values, but the call gives only one.", says: "TypeError: welcome() missing 1 required positional argument: 'age'" },
+        { code: "def welcome(\"name\", age):", why: "A parameter is a name, not text in quotes.", says: "SyntaxError: invalid syntax" },
+      ],
+    },
+    {
+      id: "return_value", topic: "Functions", title: "Send a value back",
+      idea: "return ends the function and sends a value back to the line that called it. print only shows a value; return hands it over.",
+      symbol: "def name( ):\n    return value\nresult = name( )",
+      reads: ["Run the function's lines until return.", "Work out the value after return.", "Replace the call with that value in the calling line."],
+      another: { note: "A function can return early, from inside an if.", python: "def sign(n):\n    if n < 0:\n        return \"negative\"\n    return \"not negative\"\n\nprint(sign(-3))\nprint(sign(5))", output: "negative\nnot negative\n" },
+      python: "def double(n):\n    return n * 2\n\nresult = double(4)\nprint(result + 1)",
+      output: "9\n",
+      notPython: [
+        { code: "def double(n):\n    print(n * 2)\nresult = double(4)\nprint(result + 1)", why: "print only shows the value. With no return, the function gives back None, and None + 1 fails.", says: "TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'" },
+      ],
+    },
+    {
+      id: "dictionaries", topic: "Collections", title: "Look up by key",
+      idea: "A dictionary stores pairs: a key and its value. You find a value by its key, not by its position.",
+      symbol: "{key: value, key: value}\nd[key]",
+      reads: ["Python finds the key inside the [ ].", "It gives back the value stored with that key.", "Assigning to d[key] adds the pair, or replaces the value if the key is already there."],
+      another: { note: "in checks whether a key exists, and .get() gives a default instead of an error.", python: "colours = {\"sky\": \"blue\"}\nprint(\"grass\" in colours)\nprint(colours.get(\"grass\", \"unknown\"))", output: "False\nunknown\n" },
+      python: "ages = {\"Leo\": 9, \"Ivy\": 11}\nprint(ages[\"Ivy\"])\nages[\"Sam\"] = 10\nprint(ages)",
+      output: "11\n{'Leo': 9, 'Ivy': 11, 'Sam': 10}\n",
+      notPython: [
+        { code: "print(ages[\"Max\"])", why: "Max is not a key, so there is no value to give back.", says: "KeyError: 'Max'" },
+        { code: "ages = {\"Leo\" = 9}", why: "Each pair uses a colon :, not =.", says: "SyntaxError: cannot assign to literal here. Maybe you meant '==' instead of '='?" },
+      ],
+    },
+    {
+      id: "dict_loop", topic: "Collections", title: "Go through a dictionary",
+      idea: "for key in d goes through the keys. .items() gives each key together with its value.",
+      symbol: "for key, value in d.items():",
+      reads: ["Take the first pair in the order the pairs were added.", "Put its key and value into the two names.", "Run the indented lines, then take the next pair."],
+      another: { note: "A dictionary can count things: add 1 to a key's value each time.", python: "counts = {}\nfor animal in [\"cat\", \"dog\", \"cat\"]:\n    counts[animal] = counts.get(animal, 0) + 1\nprint(counts)", output: "{'cat': 2, 'dog': 1}\n" },
+      python: "ages = {\"Leo\": 9, \"Ivy\": 11}\nfor name, age in ages.items():\n    print(name, age)",
+      output: "Leo 9\nIvy 11\n",
+      notPython: [
+        { code: "for name, age in ages:\n    print(name)", why: "Looping over the dictionary itself gives only the keys, one text each, which cannot be split into two names.", says: "ValueError: too many values to unpack (expected 2)" },
+      ],
+    },
+    {
+      id: "tuples", topic: "Collections", title: "Fixed groups of values",
+      idea: "A tuple is a group of values in ( ) that cannot change. You can unpack it into several names at once.",
+      symbol: "(a, b)\nx, y = pair",
+      reads: ["Make the tuple from the values separated by commas.", "Unpacking gives the first value to the first name, the second to the second, and so on."],
+      another: { note: "A list of tuples keeps related values together.", python: "pets = [(\"Rex\", 3), (\"Tom\", 5)]\nfor name, age in pets:\n    print(name, age)", output: "Rex 3\nTom 5\n" },
+      python: "point = (3, 4)\nx, y = point\nprint(x + y)",
+      output: "7\n",
+      notPython: [
+        { code: "point[0] = 5", why: "A tuple cannot change after it is made.", says: "TypeError: 'tuple' object does not support item assignment" },
+        { code: "x, y, z = point", why: "There are three names but only two values to unpack.", says: "ValueError: not enough values to unpack (expected 3, got 2)" },
+      ],
+    },
+    {
+      id: "sets", topic: "Collections", title: "Unique values only",
+      idea: "A set keeps each value at most once, in no fixed order. It is quick to ask whether something is in it.",
+      symbol: "{a, b, c}\nvalue in s",
+      reads: ["Python adds each value to the set.", "A value that is already there is not added again.", "in asks whether a value is in the set."],
+      another: { note: "set() removes repeats from a list.", python: "visits = [\"Ana\", \"Ben\", \"Ana\"]\nprint(len(set(visits)))", output: "2\n" },
+      python: "colours = {\"red\", \"blue\", \"red\"}\nprint(len(colours))\nprint(\"blue\" in colours)",
+      output: "2\nTrue\n",
+      notPython: [
+        { code: "print(colours[0])", why: "A set has no positions, so it cannot be read with [0].", says: "TypeError: 'set' object is not subscriptable" },
+        { code: "empty = {}\nempty.add(\"red\")", why: "{} makes an empty dictionary, not a set. An empty set is set().", says: "AttributeError: 'dict' object has no attribute 'add'" },
+      ],
+    },
+    {
+      id: "try_except", topic: "Programs", title: "Catch an error",
+      idea: "try runs lines that might fail. If one raises the named error, Python runs the except lines instead of stopping.",
+      symbol: "try:\n    risky\nexcept Error:\n    plan B",
+      reads: ["Run the lines under try.", "If no error happens, skip except.", "If the named error happens, stop the try lines and run the except lines. Then carry on below."],
+      another: { note: "int() raises ValueError for text that is not a number.", python: "for text in [\"12\", \"ten\"]:\n    try:\n        print(int(text) + 1)\n    except ValueError:\n        print(text, \"is not a number\")", output: "13\nten is not a number\n" },
+      python: "ages = {\"Leo\": 9}\ntry:\n    print(ages[\"Max\"])\nexcept KeyError:\n    print(\"No age for Max\")\nprint(\"Done\")",
+      output: "No age for Max\nDone\n",
+      notPython: [
+        { code: "try:\n    print(ages[\"Max\"])\ncatch KeyError:\n    print(\"No age\")", why: "catch is Java. Python uses except.", says: "SyntaxError: expected 'except' or 'finally' block" },
+        { code: "try:\n    print(ages[\"Max\"])\nexcept ValueError:\n    print(\"No age\")", why: "except only catches the error it names. A missing key is a KeyError, so the program still stops.", says: "KeyError: 'Max'" },
+      ],
+    },
+    {
+      id: "classes", topic: "Programs", title: "Make your own type",
+      idea: "A class describes a new kind of object: the values each object keeps, and the functions (methods) it can run. self is the object itself.",
+      symbol: "class Name:\n    def __init__(self, ▢):\n        self.▢ = ▢\nobj = Name(▢)",
+      reads: ["class Name: stores the description. Nothing is made yet.", "Name(...) makes a new object and runs __init__ with it as self.", "obj.method() runs that method with obj as self."],
+      another: { note: "Each object keeps its own values, and a method can change them.", python: "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def click(self):\n        self.count = self.count + 1\n\na = Counter()\nb = Counter()\na.click()\na.click()\nprint(a.count, b.count)", output: "2 0\n" },
+      python: "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        print(self.name, \"says woof\")\n\nrex = Dog(\"Rex\")\nrex.speak()",
+      output: "Rex says woof\n",
+      notPython: [
+        { code: "rex = new Dog(\"Rex\")", why: "Java style. Python makes an object by calling the class: Dog(\"Rex\").", says: "SyntaxError: invalid syntax" },
+        { code: "class Cat:\n    def __init__(name):\n        self.name = name\ntom = Cat(\"Tom\")", why: "Every method's first parameter must be self. Here Python passes the new object as name, and there is no room for \"Tom\".", says: "TypeError: Cat.__init__() takes 1 positional argument but 2 were given" },
+      ],
+    },
+    {
+      id: "modules", topic: "Programs", title: "Use code from another file",
+      idea: "import loads another Python file (a module) so you can use its functions and classes. Your own file shapes.py is imported as shapes.",
+      symbol: "from module import name\nimport module\nmodule.name",
+      reads: ["Find the module: a file such as shapes.py next to your program, or one built into Python.", "Run that file once, top to bottom.", "Make its names available here: module.name, or just name with from ... import."],
+      another: { note: "With your own file shapes.py containing def square(n): return n * n, main.py could write from shapes import square. Here is the same idea with a built-in module.", python: "from random import seed, randint\nseed(1)\nprint(randint(1, 1))", output: "1\n" },
+      python: "import math\nprint(math.sqrt(16))\nfrom math import floor\nprint(floor(2.7))",
+      output: "4.0\n2\n",
+      notPython: [
+        { code: "import math.py", why: "Import the module name without .py.", says: "ModuleNotFoundError: No module named 'math.py'; 'math' is not a package" },
+        { code: "print(sqrt(16))\nimport math", why: "The import must come before the name is used, and import math gives math.sqrt, not sqrt.", says: "NameError: name 'sqrt' is not defined" },
+      ],
     },
   ],
 } satisfies SyntaxRulesInput;

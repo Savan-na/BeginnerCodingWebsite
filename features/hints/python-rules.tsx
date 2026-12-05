@@ -4,16 +4,19 @@ import { pythonSyntaxRules } from "../../content/python/syntax-rules";
 import { validateSyntaxRules, type SyntaxRule } from "../../content/schema/syntax-rules";
 
 export const pythonRules = validateSyntaxRules(pythonSyntaxRules).rules;
-const rules = pythonRules;
-const topics = [...new Set(rules.map((r) => r.topic))];
+const allRules = pythonRules;
 
 /**
  * General Python rules (decision 0006 R6): one rule at a time, as plain words, symbols, correct
  * Python with its real output, and look-alike forms that are not Python. Documentation-level help:
  * it is the same for every task, never edits code, and is not recorded as a task hint.
  * Only the rule names show at first (R8); choosing one opens its card, choosing it again closes it.
+ * A problem passes `ruleIds` so that only the rules it uses are shown (decision 0008).
  */
-export function PythonRules({ currentId }: { currentId?: string } = {}) {
+export function PythonRules({ currentId, ruleIds }: { currentId?: string; ruleIds?: readonly string[] } = {}) {
+  // Decision 0008 §2: only the rules this problem uses, in the order it lists them.
+  const rules = ruleIds ? ruleIds.map((id) => allRules.find((r) => r.id === id)).filter((r): r is SyntaxRule => !!r) : allRules;
+  const topics = [...new Set(rules.map((r) => r.topic))];
   // On a practice problem the rule it practises starts open and is marked; elsewhere all start closed.
   const [id, setId] = useState<string | null>(currentId ?? null);
   const rule = rules.find((r) => r.id === id) ?? null;

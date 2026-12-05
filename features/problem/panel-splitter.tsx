@@ -8,8 +8,9 @@ const config: Record<PanelKind, { target: string; variable: string; axis: "x" | 
   plan: { target: ".plan-region", variable: "--plan-h", axis: "y", sign: 1, container: ".workspace-main" },
   panel: { target: ".context-pane", variable: "--panel-h", axis: "y", sign: -1, container: ".workspace-main" },
   brief: { target: ".practice-brief", variable: "--brief-w", axis: "x", sign: 1, container: ".practice-problem" },
+  results: { target: ".results-dock", variable: "--results-h", axis: "y", sign: -1, container: ".practice-code" },
 };
-const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"], brief: [] };
+const others: Record<PanelKind, string[]> = { problem: [], plan: [".context-pane:not([hidden])"], panel: [".plan-region"], brief: [], results: [".practice-toolbar", ".file-tabs", ".advanced-answer", ".advanced-pseudocode-panel"] };
 
 function measure(kind: PanelKind, from: HTMLElement) {
   const { target, axis, container } = config[kind];

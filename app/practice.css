@@ -60,7 +60,7 @@ a.nav-path:hover { text-decoration: underline; }
 .practice-page .practice-editor .component-status { position: absolute; right: 10px; bottom: 4px; z-index: 2; margin: 0; font-size: .72rem; color: var(--ink-3); pointer-events: none; }
 .practice-toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); flex-wrap: wrap; background: var(--surface); flex: none; }
 .practice-runtime { font-size: .8rem; color: var(--ink-3); }
-.practice-results { flex: 0 1 38%; min-height: 120px; overflow: auto; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; box-shadow: inset 0 2px 0 var(--accent-panel); align-content: start; }
+.practice-results { min-height: 0; overflow: auto; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; box-shadow: inset 0 2px 0 var(--accent-panel); align-content: start; }
 .practice-output pre { margin: 0; min-height: 3.2em; padding: 6px 10px; white-space: pre-wrap; }
 .practice-check .note { margin: 0; }
 .practice-verdict { border-left: 3px solid var(--warn); background: var(--surface-2); padding: 8px 12px; border-radius: 0 4px 4px 0; }
@@ -84,3 +84,124 @@ a.nav-path:hover { text-decoration: underline; }
 .mode-switch a + a { border-left: 1px solid var(--line-strong); }
 .mode-switch a:hover { background: var(--surface-3); color: var(--ink); }
 .mode-switch a[aria-current="page"] { background: var(--brand); color: #fff; }
+
+/* Advanced (decision 0008 §3). Some class names keep their earlier five- prefix. */
+.five-examples { border-collapse: collapse; font-size: .82rem; margin: 4px 0 10px; width: 100%; }
+.five-examples caption { text-align: left; margin-bottom: 3px; }
+.five-examples th, .five-examples td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.five-examples th { color: var(--ink-3); font-weight: 600; font-size: .72rem; }
+.five-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
+.practice-page .five-tabs button { height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface-3); color: var(--ink-2); font-size: .78rem; cursor: pointer; }
+.practice-page .five-tabs button[aria-selected="true"] { background: var(--brand-soft); border-color: var(--brand-line); color: var(--ink); font-weight: 600; }
+.five-panel { font-size: .85rem; }
+.five-intro { margin: 0 0 8px; color: var(--ink-2); line-height: 1.45; }
+.arrange-list, .arrange-aside ul, .five-ticks, .five-edges { list-style: none; margin: 0; padding: 0; }
+.arrange-item { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; padding: 4px 6px; background: var(--surface-3); border: 1px solid var(--line-strong); border-radius: 4px; cursor: grab; }
+.arrange-item[data-flagged] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.arrange-grip { color: var(--ink-3); font-size: .7rem; }
+.arrange-text { flex: 1; min-width: 0; line-height: 1.35; }
+.arrange-depth { color: var(--ink-3); font-size: .74rem; }
+.arrange-controls { display: flex; gap: 2px; flex: none; }
+.practice-page .arrange-controls button { min-width: 24px; height: 24px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface-2); color: var(--ink-2); font-size: .78rem; cursor: pointer; }
+.practice-page .arrange-controls button:disabled { opacity: .35; cursor: default; }
+.arrange-aside { margin-top: 10px; padding: 6px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; }
+.arrange-aside .arrange-item { opacity: .8; }
+.arrange-check { margin-top: 8px; }
+.arrange-finding { margin: 6px 0 0; padding: 6px 8px; border-left: 3px solid var(--warn); background: var(--surface-3); }
+.arrange-finding[data-status="pass"] { border-left-color: var(--ok); }
+.five-ticks li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.five-ticks label { flex: 1; min-width: 0; }
+.five-line { display: flex; align-items: center; gap: 4px; flex: none; }
+.five-line-mark { color: var(--ink-3); }
+.five-line-mark[data-linked="true"] { color: var(--ok); }
+.five-line select { max-width: 150px; font-size: .74rem; background: var(--surface-3); color: var(--ink-2); border: 1px solid var(--line-strong); border-radius: 3px; }
+.five-forms { margin-top: 10px; }
+.five-forms table, .five-trace { border-collapse: collapse; font-size: .8rem; width: 100%; }
+.five-forms td, .five-forms th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.five-trace-wrap { overflow-x: auto; }
+.five-trace caption { text-align: left; }
+.five-trace th, .five-trace td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; font-family: var(--mono); font-size: .78rem; }
+.five-trace tr[data-checkpoint] { background: var(--warn-soft); }
+.five-trace td[data-branch="Yes"] { color: var(--ok); }
+.five-trace td[data-branch="No"] { color: var(--err); }
+.five-checkpoint { margin: 6px 0 10px; }
+.five-checkpoint label { display: block; margin-bottom: 4px; }
+.five-checkpoint-row { display: flex; gap: 6px; align-items: center; }
+.five-checkpoint input { background: var(--surface-3); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 3px; padding: 3px 6px; }
+.five-checkpoint [data-same="false"] { color: var(--warn); }
+.five-edges li { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.five-edges li[data-status="pass"] .five-edge-result { color: var(--ok); }
+.five-edges li[data-status="fail"] .five-edge-result { color: var(--err); }
+.five-edge-result { flex-basis: 100%; }
+.five-review { flex: none; padding: 10px 14px; border-top: 1px solid var(--line-strong); background: var(--surface-2); font-size: .85rem; }
+.five-review h3 { margin: 0 0 4px; font-size: .9rem; }
+.five-review ol { margin: 0 0 6px; padding-left: 18px; }
+.practice-page .link-button { background: none; border: 0; padding: 0; color: var(--info-ink); text-decoration: underline; cursor: pointer; font: inherit; }
+.five-legend { list-style: none; margin: 4px 0 0; padding: 0; font-size: .76rem; color: var(--ink-3); }
+.five-legend code { color: var(--ink-2); }
+/* With the three-position switch the bar is busier: keep the title on one line so the bar never grows. */
+.workspace-page .workspace-bar:has(.practice-path-bar) .workspace-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.workspace-page .workspace-bar:has(.practice-path-bar) .workspace-title .eyebrow { display: none; }
+.workspace-page .workspace-bar:has(.practice-path-bar) .site-nav { flex: none; }
+.advanced-section { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
+.example-output { margin: 0; font: .8rem/1.3 var(--mono); }
+.arrange-check button + button { margin-left: 6px; }
+.file-tabs { display: flex; gap: 2px; padding: 4px 8px 0; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.practice-page .file-tabs button { padding: 4px 12px; border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--surface-3); color: var(--ink-3); font: .78rem var(--mono); cursor: pointer; }
+.practice-page .file-tabs button[aria-selected="true"] { background: #1f1f1f; color: var(--ink); }
+.practice-page .answer-button { margin-left: auto; }
+.advanced-results { grid-template-rows: auto auto; }
+.advanced-details { grid-column: 1 / -1; }
+.advanced-answer { flex: none; max-height: 40%; overflow: auto; padding: 8px 14px; border-top: 2px solid var(--accent-plan); background: var(--surface-2); }
+.advanced-answer-head { display: flex; align-items: center; justify-content: space-between; }
+.advanced-answer h3 { margin: 0; font-size: .9rem; }
+.advanced-answer pre { margin: 0 0 8px; padding: 6px 8px; background: #1f1f1f; font: .8rem/1.4 var(--mono); }
+
+
+/* Guided focus (decision 0008 §4, PROMPTS 24–25, 28): Problem is always highlighted; the area chosen last
+   is highlighted, and the code area stays highlighted once chosen. Highlighted means fully bright, with
+   no frame (owner request); other areas are dimmed but usable.
+   The next area shows a cue; the code area shows its cue on hover until it is chosen. Presentation only. */
+[data-guided] .focus-region { position: relative; transition: opacity .25s ease; }
+[data-guided] .focus-region[data-focus-region] { opacity: .42; }
+[data-guided] .focus-region[data-focus-region]:hover { opacity: .7; }
+[data-guided] .focus-region[data-focus-cue]::before { display: none; position: absolute; z-index: 5; top: 4px; right: 8px; padding: 2px 8px; border-radius: 10px; background: var(--brand); color: #fff; font: 600 .72rem/1.5 system-ui, sans-serif; letter-spacing: 0; text-transform: none; pointer-events: none; content: attr(data-focus-cue); box-shadow: 0 2px 8px #0008; }
+@media (prefers-reduced-motion: reduce) { [data-guided] .focus-region { transition: none; } }
+[data-guided][data-guide-lit~="problem"] .focus-region[data-focus-region="problem"],
+[data-guided][data-guide-lit~="anatomy"] .focus-region[data-focus-region="anatomy"],
+[data-guided][data-guide-lit~="rules"] .focus-region[data-focus-region="rules"],
+[data-guided][data-guide-lit~="plan"] .focus-region[data-focus-region="plan"],
+[data-guided][data-guide-lit~="code"] .focus-region[data-focus-region="code"],
+[data-guided][data-guide-lit~="results"] .focus-region[data-focus-region="results"],
+[data-guided][data-guide-lit~="thinking"] .focus-region[data-focus-region="thinking"],
+[data-guided][data-guide-lit~="pseudocode"] .focus-region[data-focus-region="pseudocode"] { opacity: 1; }
+[data-guided][data-guide-next="anatomy"] .focus-region[data-focus-region="anatomy"]::before,
+[data-guided][data-guide-next="rules"] .focus-region[data-focus-region="rules"]::before,
+[data-guided][data-guide-next="plan"] .focus-region[data-focus-region="plan"]::before,
+[data-guided][data-guide-next="thinking"] .focus-region[data-focus-region="thinking"]::before,
+[data-guided][data-guide-next="pseudocode"] .focus-region[data-focus-region="pseudocode"]::before { display: block; }
+[data-guided]:not([data-guide-lit~="code"]) .focus-region[data-focus-region="code"]:hover::before { display: block; top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); font-size: .85rem; padding: 6px 14px; }
+
+/* Results under Run (decision 0008 §5): collapsible to its bar, and resizable from its top border. */
+.results-dock { display: flex; flex-direction: column; flex: 0 1 var(--results-h, 38%); min-height: 0; box-shadow: inset 0 2px 0 var(--accent-panel); }
+.results-dock[data-open="false"] { flex: none; }
+.results-dock[hidden] { display: none; }
+.results-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 14px 0; flex: none; }
+.practice-page .results-bar .section-label { margin: 0; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-panel); }
+.results-dock > .practice-results { flex: 1 1 auto; min-height: 0; box-shadow: none; padding-top: 6px; }
+.practice-code > .splitter-results { flex: none; }
+.practice-code:has([data-dragging]) { user-select: none; cursor: row-resize; }
+
+/* Pseudocode: one action per line, indented like code (decision 0008 §5). */
+.practice-pseudocode, .practice-pseudocode { margin-bottom: 8px; }
+/* Advanced: a small pseudocode area at the top of the code side (PROMPTS 30), at most a quarter of its height. */
+.advanced-pseudocode-panel { flex: 0 1 auto; max-height: 25%; min-height: 72px; display: flex; flex-direction: column; padding: 0 12px 8px; background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+.practice-page .advanced-pseudocode-panel .section-label { margin: 8px 0 6px; font: 600 .7rem/1 system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-plan); }
+.advanced-pseudocode-panel > pre, .pseudocode-locked { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.pseudocode-locked { position: relative; }
+.pseudocode-locked > pre { filter: blur(5px); user-select: none; height: 100%; }
+.pseudocode-lock-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: 6px 12px; text-align: center; font-size: .8rem; color: var(--ink); background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+.lock-note { text-transform: none; letter-spacing: 0; color: var(--ink-3); font-weight: 400; }
+.practice-code-region { display: flex; flex-direction: column; flex: 1 1 0; min-height: 200px; }
+.practice-code-region .practice-editor { flex: 1 1 auto; }
+.advanced-pseudocode-panel .advanced-pseudocode { white-space: pre; }

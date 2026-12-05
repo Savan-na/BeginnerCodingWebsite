@@ -39,6 +39,11 @@ export const singleConceptProblemSchema = z.strictObject({
   title: z.string().min(1),
   prompt: z.string().min(1),
   starter: z.string(),
+  /**
+   * The whole program as pseudocode, one action per line, indented like code (decision 0008 §5).
+   * It uses words and ← rather than Python syntax, so writing the practised rule stays the learner's job.
+   */
+  pseudocode: z.string().min(1).max(600).regex(/\n$/, "Pseudocode ends with a newline"),
   expectedStdout: z.string().min(1),
   requirements: z.array(conceptRequirementSchema).min(1),
 });

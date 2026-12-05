@@ -4,7 +4,7 @@ import type { PracticePath, SingleConceptProblem } from "../../content/schema/pr
 import { basicsOf, firstUnfinished, nextBasic } from "../../lib/practice/practice-policy";
 import { emptyPracticeRecord, isCompleted, openPracticeStore, withCompletion, type PracticeRecord } from "../../lib/persistence/practice-store";
 import { pythonRules } from "../hints/python-rules";
-import { CombinedLinks, SiteNav, readPracticeNav, rememberPracticeNav, useCombinedTarget } from "./practice-nav";
+import { AdvancedLinks, CombinedLinks, SiteNav, readPracticeNav, rememberPracticeNav, useCombinedTarget } from "./practice-nav";
 import { SingleConceptProblemView } from "./single-concept-problem";
 
 type Storage = "loading" | "saved" | "unavailable";
@@ -54,6 +54,7 @@ export function PracticePathView({ path }: { path: PracticePath }) {
             <span className="sr-only">{isCompleted(record, p.id, p.version) ? ", completed" : ", not started"}</span></button></li>)}</ul>
         </section>)}
         <CombinedLinks path={path} />
+        <AdvancedLinks />
       </> }} />
       <p className="practice-save" data-state={storage} role="status">{storage === "unavailable" ? "Progress is not saved on this browser." : storage === "saved" ? `${done} of ${basics.length} basics done · saved on this browser` : ""}</p>
     </header>

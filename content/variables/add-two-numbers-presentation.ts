@@ -12,9 +12,9 @@ export const additionPresentation = {
     { id: "add_logic_output", logicNodeId: "add_logic_output", role: "output", label: "Print the result" },
   ],
   pseudocode: [
-    { pseudocodeId: "add_plan_first", text: "SET first_number" },
-    { pseudocodeId: "add_plan_second", text: "SET second_number" },
+    { pseudocodeId: "add_plan_first", text: "first_number ← the first number" },
+    { pseudocodeId: "add_plan_second", text: "second_number ← the second number" },
     { pseudocodeId: "add_plan_sum", text: "result ← first_number + second_number" },
-    { pseudocodeId: "add_plan_output", text: "PRINT result" },
+    { pseudocodeId: "add_plan_output", text: "print result" },
   ],
 } satisfies LearnerPresentation;

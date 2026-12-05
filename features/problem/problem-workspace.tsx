@@ -22,7 +22,9 @@ import { recogniseProblem } from "../../lib/step-engine/recognise";
 import type { SemanticRecognition } from "../../lib/contracts/semantic";
 import { planProgress } from "../../lib/presentation/plan-progress";
 import { PanelSplitter } from "./panel-splitter";
+import { useAllBright, useGuidedFocus } from "./guided-focus";
 import { PythonRules } from "../hints/python-rules";
+import { rulesFor } from "../../content/python/problem-rules";
 import { WorkspaceNav } from "../practice/practice-nav";
 
 export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinition; topic: string }) {
@@ -52,7 +54,7 @@ export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinitio
     setBoot((old) => old ? { ...old, record, generation: old.generation + 1 } : old);
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-testid="more-options"]')?.focus()));
   }, []);
-  const title = <div className="workspace-title"><p className="eyebrow">{topic}</p><h1>{problem.title}</h1></div>;
+  const title = <div className="workspace-title"><p className="eyebrow">{topic}</p><h1 title={problem.title}>{problem.title}</h1></div>;
   return <div className="workspace-shell">
     <header className="workspace-bar">
       <WorkspaceNav />
@@ -70,6 +72,8 @@ const showsStructure = (scaffold: string) => scaffold === "guided" || scaffold =
 function ActiveProblemWorkspace({ problem, record, continuity, status, notice, onNotice, onRestore, onFindingsReader, sessionContinue }: { problem: ProblemDefinition; record: LocalAttemptRecord; continuity: LocalAttemptSession; status: LocalSaveStatus; notice: string; onNotice: (message: string) => void; onRestore: (record: LocalAttemptRecord) => void; onFindingsReader:(reader:WorkspaceFindingsReader|null)=>void; sessionContinue: SessionContinue | null }) {
   const presentation = validateLearnerPresentation(presentationFor(problem), problem);
   const [selection, setSelection] = useState<string[]>([]);
+  const [allBright, setAllBright] = useAllBright();
+  const guide = useGuidedFocus(["anatomy", "rules", "plan", "code"], allBright);
   const [advancedStep, setAdvancedStep] = useState<string | null>(null);
   const [hintsOpen, setHintsOpen] = useState(false);
   const [moreStructure,setMoreStructure]=useState(false);
@@ -125,11 +129,12 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     <p><span className="goal-kicker">{goal.kicker}</span> <span className="goal-text">{goal.text}</span></p>{goal.detail&&<p className="note">{goal.detail}</p>}
   </section>;
   // Top of the right side: problem language → programming logic → code intentions.
-  const plan = <section className="plan-region reasoning" aria-labelledby="plan-heading" data-open={planOpen}>
+  const plan = <section className="plan-region reasoning focus-region" aria-labelledby="plan-heading" data-open={planOpen} data-focus-region="plan" data-focus-cue="Next: click here to plan the steps">
     <div className="region-bar">
       <h2 id="plan-heading" className="region-label">Plan <span className="region-sub">words → logic → code</span></h2>
       <span className="spacer" />
-      <button className="bar-button" aria-pressed={focusMode} onClick={()=>setFocusMode(v=>!v)}>{focusMode?"Show full workspace":"Focus on a step"}</button>
+      <button className="bar-button" aria-pressed={focusMode} onClick={()=>{setFocusMode(v=>!v);if(!focusMode)setAllBright(false);}}>{focusMode?"Show full workspace":"Focus on a step"}</button>
+      <button className="bar-button" aria-pressed={allBright} data-testid="all-bright" title="Show every area fully bright, without the step-by-step guide" onClick={()=>{setAllBright(!allBright);if(!allBright)setFocusMode(false);}}>All bright</button>
       <button className="bar-button" aria-expanded={planOpen} aria-controls="plan-body" onClick={()=>setPlanOpen(v=>!v)}>{planOpen?"Hide plan":"Show plan"}</button>
     </div>
     <div className="plan-body" id="plan-body" hidden={!planOpen}>
@@ -139,28 +144,28 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
           {index > 0 && <span className="flow-arrow" aria-hidden="true">→</span>}{node(item)}
         </li>)}</ol>}
       </div>
-      <details className="plan-lane" open={scaffold==="guided"}><summary>Pseudocode · a plan in words</summary>
-        <ol className="plan-list pseudocode-list">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId}><button data-testid={item.pseudocodeId} data-click aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
+      <details className="plan-lane" open={scaffold==="guided"}><summary>Pseudocode</summary>
+        <ol className="plan-list pseudocode-list" aria-label="Pseudocode, one action per line">{presentation.pseudocode.map((item) => <li key={item.pseudocodeId} data-indent={item.indent ?? 0}><button data-testid={item.pseudocodeId} data-click aria-pressed={selected.some((m) => m.pseudocodeIds.includes(item.pseudocodeId))} onFocus={() => selectReverse("pseudocodeIds", item.pseudocodeId)} onClick={() => selectReverse("pseudocodeIds", item.pseudocodeId)}>{item.text}</button></li>)}</ol>
       </details>
       {moreStructure&&<p role="status" className="structure-notice">Use the visible logic and pseudocode to plan one action. Your earlier evidence is kept, and help remains available.</p>}
     </div>
   </section>;
-  return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId} data-scaffold={scaffold} data-focus={focusMode}>
+  return <div className="learning-workspace" data-testid="local-attempt" data-attempt-id={record.attemptId} data-scaffold={scaffold} data-focus={focusMode} {...guide.props}>
     <aside className="panel problem-pane" aria-label="Problem and meaning">
       <div className="region-bar"><h2 className="region-label">Problem</h2></div>
       <div className="problem-body">
-        <section aria-labelledby="problem-heading">
+        <section aria-labelledby="problem-heading" className="focus-region" data-focus-region="problem">
           <h3 id="problem-heading" className="sr-only">The problem</h3>
           <p className="mapped-prompt">{promptSegments(problem).map((segment, index) => segment.mapping ? <button key={segment.mapping.id} data-testid={segment.mapping.id} data-click aria-pressed={selectedIds.includes(segment.mapping.id)} onFocus={() => setSelection([segment.mapping!.id])} onClick={() => setSelection([segment.mapping!.id])}>{segment.text}</button> : <span key={index}>{segment.text}</span>)}</p>
           <div className="mapping-meaning" role="status" data-testid="mapping-meaning" hidden={!selected.length}>{selected.map((m) => <div key={m.id}><p><strong>{m.exactPhrase}</strong><br />{m.meaning}</p><details><summary>Code intention</summary><p>{m.codeIntention}</p></details></div>)}</div>
         </section>
-        <section aria-labelledby="anatomy-heading" className="anatomy-section">
+        <section aria-labelledby="anatomy-heading" className="anatomy-section focus-region" data-focus-region="anatomy" data-focus-cue="Next: click here to see the Problem Anatomy">
           <h3 id="anatomy-heading" className="section-label">Problem Anatomy</h3>
           <dl className="anatomy">{Object.entries(problem.anatomy).map(([field, entries]) => <div key={field} data-field={field}><dt>{field[0].toUpperCase() + field.slice(1)}</dt><dd>{entries.map((entry) => <p key={entry}>{entry}</p>)}</dd></div>)}</dl>
         </section>
-        <section aria-labelledby="rules-heading" className="rules-section">
+        <section aria-labelledby="rules-heading" className="rules-section focus-region" data-focus-region="rules" data-focus-cue="Next: click here for the Python rules">
           <h3 id="rules-heading" className="section-label">Python rules</h3>
-          <PythonRules />
+          <PythonRules ruleIds={rulesFor(problem.id)} />
         </section>
         {problem.id === "shopping_subtotal" && <AnatomyAnnotation problem={problem} onLogic={(id) => selectReverse("logicNodeIds",id)} />}
       </div>
