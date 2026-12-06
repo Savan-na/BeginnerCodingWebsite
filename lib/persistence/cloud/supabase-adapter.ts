@@ -6,14 +6,15 @@ import {cloudTables} from "../../contracts/cloud";
 import {cloudWriteSchema,type SyncRemote} from "../../contracts/sync";
 import {z} from "zod";
 const identity=(user:User):CloudIdentity=>({id:user.id,anonymous:user.is_anonymous===true});
-export function createBrowserSupabase(config:BrowserCloudConfig){return createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.any([...(init?.signal?[init.signal]:[]),AbortSignal.timeout(12000)])})}});}
+export function createBrowserSupabase(config:BrowserCloudConfig){return createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.any([...(init?.signal?[init.signal]:[]),AbortSignal.timeout(12000)])})}});}
+const emailReturnUrl=()=>typeof window==="undefined"?undefined:new URL("/data",window.location.origin).toString();
 export function authPort(client:SupabaseClient):IdentityPort {
   return {
     current:async()=>{const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session)return null;const verified=await client.auth.getUser();if(verified.error||!verified.data.user)throw Error("Session unavailable");return identity(verified.data.user);},
     anonymous:async()=>{const {data,error}=await client.auth.signInAnonymously();if(error||!data.user)throw Error("Guest sign-in unavailable");return identity(data.user);},
-    linkEmail:async(email)=>{const {error}=await client.auth.updateUser({email});if(error)throw Error("Account linking unavailable");},
+    linkEmail:async(email)=>{const {error}=await client.auth.updateUser({email},{emailRedirectTo:emailReturnUrl()});if(error)throw Error("Account linking unavailable");},
     verifyEmail:async(email,token)=>{const {data,error}=await client.auth.verifyOtp({email,token,type:"email_change"});if(error||!data.user)throw Error("Verification unavailable");return identity(data.user);},
-    signInEmail:async(email)=>{const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false}});if(error)throw Error("Account recovery unavailable");},
+    signInEmail:async(email)=>{const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:emailReturnUrl()}});if(error)throw Error("Account recovery unavailable");},
     verifySignIn:async(email,token)=>{const {data,error}=await client.auth.verifyOtp({email,token,type:"email"});if(error||!data.user)throw Error("Verification unavailable");return identity(data.user);},
   };
 }

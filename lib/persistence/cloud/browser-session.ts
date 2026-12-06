@@ -66,7 +66,7 @@ export function startCloud(){
     for(const state of await syncStore.all())for(const item of Object.values(state.items))if(item.owner===null)void captureRecords([item.write]);
     const ensure=async()=>{view={...view,identity:await identity!.ensure()};publish();};
     void ensure();
-    client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){view={...view,identity:{kind:"lost",user:null},status:"local-only"};publish();}else if(event==="USER_UPDATED"||event==="TOKEN_REFRESHED")setTimeout(()=>{void ensure();},0);});
+    client.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT"){view={...view,identity:{kind:"lost",user:null},status:"local-only"};publish();}else if(event==="SIGNED_IN"||event==="USER_UPDATED"||event==="TOKEN_REFRESHED")setTimeout(()=>{void ensure();},0);});
     // Versioned current-session import, never overwrites local storage.
     const {openSessionStore}=await import("../session-store");
     let store:Awaited<ReturnType<typeof openSessionStore>>|null=null;
