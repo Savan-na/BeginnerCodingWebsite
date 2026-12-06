@@ -1,4 +1,5 @@
 import { validateM12Bundle } from "../content/m12-bundle";
+import { warmUpItems } from "../content/interactions/warm-up";
 import { validateCodeArrangeActivities } from "../content/interactions/code-arrange";
 import { validateBundle } from "../content/schema/problem";
 import { infrastructureFixture, fixtureRegistry } from "../content/fixtures/infrastructure";
@@ -21,6 +22,7 @@ import { practicePath } from "../content/practice/practice-path";
 import { validatePracticePath } from "../content/schema/practice";
 import { advancedProblems } from "../content/practice/advanced-problems";
 import { advancedProblemSchema, validateAdvancedProblems } from "../content/schema/advanced";
+import { twelveScenes,validateTwelveScenes } from "../content/interactions/twelve-scenes";
 validateBundle([infrastructureFixture], fixtureRegistry);
 validateBundle([addTwoNumbers], contentRegistry);
 validateAssessmentFixtures(additionFixtures, addTwoNumbers);
@@ -38,6 +40,9 @@ const m12=validateM12Bundle();
 console.log(`Code Arrange valid: ${validateCodeArrangeActivities().length} presentations of existing content; supplied syntax, separate order/indentation and count-up timing contracts.`);
 console.log(`M1.2 content valid: ${m12.registry.skills.length} canonical skills, ${m12.problems.length} workspaces, ${m12.micros.length} micros, ${m12.registry.transfers.length} declared transfers. Frozen inventory retained; session witnesses are validated below.`);
 
-import {planSession,validateSessionPlan,firstEligibility} from "../lib/session/planner";
+import {planSession,planTwelve,validateSessionPlan,firstEligibility} from "../lib/session/planner";
 for(const length of [10,13,15]){const result=planSession("first-session-v1",length,length===15?{...firstEligibility,topicIds:m12.references.topicIds,orientedSkillIds:m12.registry.skills.map(s=>s.id)}:firstEligibility);if(result.kind!=="plan")throw Error(result.message);validateSessionPlan(result.plan);}
-console.log("M2.2 session orchestration valid: 10/13/15-task witnesses, one workspace, shared Sequence cap and pinned content. M2.3 evidence policies are verified by the dedicated unit/browser suites; content validation does not claim learner mastery.");
+console.log(`Warm-up valid: ${warmUpItems.length} questions (decision 0013).`);
+console.log("Session orchestration v2 valid: 10/13/15-task witnesses, a Warm-up first, one challenge workspace after the practice, shared Sequence cap and pinned content. M2.3 evidence policies are verified by the dedicated unit/browser suites; content validation does not claim learner mastery.");
+for(const seed of ["first-session-v1","another-round","third-round"]){validateTwelveScenes(twelveScenes(seed));const result=planTwelve(seed);if(result.kind!=="plan")throw Error(result.message);validateSessionPlan(result.plan);}
+console.log("Quick Practice v3 valid: twelve distinct authored scenes, one per method, with a separate real-program challenge. Legacy v1/v2 plans remain readable.");

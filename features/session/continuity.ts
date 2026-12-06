@@ -1,6 +1,6 @@
 import { openSessionStore,type SessionStore } from "../../lib/persistence/session-store";
 import { startSession,validateSession } from "../../lib/session/state";
-import { planSession } from "../../lib/session/planner";
+import { planTwelve } from "../../lib/session/planner";
 import type { SessionRecord } from "../../lib/contracts/session";
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
 import { recommendExperience, evidenceEligibility } from "../../lib/evidence/recommend-experience";
@@ -30,7 +30,7 @@ export class SessionContinuity {
     let status="Saved on this device.";
     try{this.store=await this.open();this.record=fresh?null:await this.store.read(id);this.persistedRevision=this.record?.revision??null;const key=id??this.record?.id;if(this.record)visitPersisted.add(this.record.id);if(key&&!this.record&&visitPersisted.has(key)){visitSessions.delete(key);visitOnly.delete(key);visitPersisted.delete(key);}if(key&&visitOnly.has(key)&&visitSessions.has(key)){this.record=visitSessions.get(key)!;this.paused=true;status="Session is in this visit only; local saving is paused.";}}
     catch{this.record=visitSessions.get(id??visitActive??"")??null;this.paused=true;status="Local session saving unavailable or incompatible. Stored data has not been overwritten.";}
-    if(!this.record&&start&&!id){let result=planSession("first-session-v1");
+    if(!this.record&&start&&!id){let result=planTwelve("first-session-v1");
       // Start Quick Practice (decision 0011): always a new practice. The first one on this device keeps
       // the safe authored order; later ones get a new seed. The learner's own evidence decides what is oriented.
       if(fresh&&!from){
@@ -41,7 +41,7 @@ export class SessionContinuity {
       }
       if(fresh&&from){let evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;try{
         const prior=await this.store?.read(from);if(!prior?.completedAt)throw Error("No completed source session");
-        evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result={kind:"plan",plan:next.plan};
+        evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result=prior.plan.policyVersion==="session-orchestration-v3"||prior.plan.policyVersion==="session-orchestration-v4"?planTwelve(`next:${from}`,evidenceEligibility(ledger.rows)):{kind:"plan",plan:next.plan};
       }catch{this.publish(null,"Your evidence could not be verified. No new recommended session was created.");return;}finally{evidence?.close();}}
       if(result.kind!=="plan"){this.publish(null,result.message);return;}
       this.record=startSession(result.plan,crypto.randomUUID(),new Date().toISOString());

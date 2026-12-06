@@ -16,7 +16,7 @@ async function remove(id:string){return (await db.query<{g:string}>("select publ
 beforeAll(async()=>{
   db=new PGlite();await db.exec(`create role anon nologin;create role authenticated nologin;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;insert into auth.users values('${A}'),('${B}');`);
   // Actual SQL/migrations/grants/functions/policies; only the Auth gateway claims are fixtures.
-  for(const path of ["supabase/migrations/202610070001_private_learning_records.sql","supabase/migrations/202610070002_sync_and_deletion.sql"])await db.exec(await readFile(path,"utf8"));
+  for(const path of ["supabase/migrations/202610070001_private_learning_records.sql","supabase/migrations/202610070002_sync_and_deletion.sql","supabase/migrations/202612060001_quick_practice_v2.sql","supabase/migrations/202612060002_quick_practice_v3.sql"])await db.exec(await readFile(path,"utf8"));
   const plan=planSession("first-session-v1");if(plan.kind!=="plan")throw Error(plan.message);const s=startSession(plan.plan,sid,now),a=freshLocalAttempt(addTwoNumbers,aid,now,[]),snapshot=await sourceSnapshot(a,a.source,"run",now,sid);
   const run=await executionWrites(a,{runId:"run",source:a.source,mode:"run",status:"finished",stdout:"15\n",stderr:"",error:null,trace:[],traceTruncated:false},now,sid,null);
   for(const r of [...sessionWrites(s),...attemptWrites(a,addTwoNumbers,sid),snapshot,...run])fixtures.set(r.table,r.record);

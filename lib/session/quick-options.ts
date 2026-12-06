@@ -1,4 +1,4 @@
-import { planSession, firstEligibility } from "./planner";
+import { planTwelve, firstEligibility } from "./planner";
 import type { Eligibility } from "../contracts/session";
 import { validateM12Bundle } from "../../content/m12-bundle";
 import { broaderTopicMicros } from "../../content/interactions/broader-topics";
@@ -9,11 +9,12 @@ import { broaderTopicMicros } from "../../content/interactions/broader-topics";
  * Adjust menu never offers a practice the authored pool cannot fill.
  */
 export type QuickScope = "mixed" | "variables" | "loops";
-export type QuickLength = 10 | 13 | 15;
-export interface QuickOptions { length: QuickLength; scope: QuickScope }
+export type QuickLength = 10 | 12 | 13 | 15;
+export type QuickDifficulty = "basic" | "intermediate" | "hard";
+export interface QuickOptions { length: QuickLength; scope: QuickScope; difficulty?: QuickDifficulty }
 
-export const DEFAULT_QUICK: QuickOptions = { length: 13, scope: "mixed" };
-export const QUICK_LENGTHS: readonly QuickLength[] = [10, 13, 15];
+export const DEFAULT_QUICK: QuickOptions = { length: 12, scope: "mixed" };
+export const QUICK_LENGTHS: readonly QuickLength[] = [12];
 export const QUICK_SCOPES: readonly { id: QuickScope; label: string }[] = [
   { id: "mixed", label: "Mixed" }, { id: "variables", label: "Variables" }, { id: "loops", label: "Loops" },
 ];
@@ -37,16 +38,17 @@ const SCOPE_EXCLUDED: Record<QuickScope, readonly string[]> = { mixed: [], varia
 
 /** Options from a URL; anything unknown falls back to the default. */
 export function parseQuickOptions(params: URLSearchParams): QuickOptions {
-  const length = Number(params.get("length")), scope = params.get("scope");
+  const length = Number(params.get("length")), scope = params.get("scope"),difficulty=params.get("difficulty");
   return {
     length: (QUICK_LENGTHS as readonly number[]).includes(length) ? length as QuickLength : DEFAULT_QUICK.length,
     scope: QUICK_SCOPES.some((s) => s.id === scope) ? scope as QuickScope : DEFAULT_QUICK.scope,
+    ...(difficulty==="basic"||difficulty==="intermediate"||difficulty==="hard"?{difficulty}:{}),
   };
 }
 
 /** The URL that starts a new practice with these options. */
 export function quickStartHref(options: QuickOptions = DEFAULT_QUICK): string {
-  return options.length === DEFAULT_QUICK.length && options.scope === DEFAULT_QUICK.scope ? "/session?new=1" : `/session?new=1&length=${options.length}&scope=${options.scope}`;
+  return `/session?new=1${options.difficulty?`&difficulty=${options.difficulty}`:""}`;
 }
 
 /** Session eligibility for these options, keeping what the learner's own evidence has oriented. */
@@ -60,16 +62,12 @@ export function quickEligibility(options: QuickOptions, fromEvidence: Eligibilit
  * planner's search order depends on the seed.
  */
 export function planQuickPractice(options: QuickOptions, fromEvidence: Eligibility, first: boolean, newSeed: () => string) {
-  const eligibility = quickEligibility(options, fromEvidence);
-  let result = planSession(first ? "first-session-v1" : newSeed(), options.length, eligibility);
-  for (let i = 0; result.kind !== "plan" && !first && i < 4; i++) result = planSession(newSeed(), options.length, eligibility);
-  return result;
+  const seed=first&&!options.difficulty?"first-session-v1":`${options.difficulty??"basic"}:${newSeed()}`;
+  return planTwelve(seed, fromEvidence);
 }
 
 /** Why an option cannot be offered, or null when it can. */
 export function quickUnavailable(options: QuickOptions, fromEvidence: Eligibility): string | null {
-  const result = planSession("availability-probe", options.length, quickEligibility(options, fromEvidence));
-  if (result.kind === "plan") return null;
-  if (options.scope === "loops") return "Loops opens after you finish a practice, because loop tasks build on earlier ones.";
-  return `There are not enough different ${options.scope === "variables" ? "variables" : ""} tasks yet for ${options.length}.`.replace("  ", " ");
+  void fromEvidence;
+  return options.length===12&&options.scope==="mixed"?null:"New Quick Practice rounds use twelve distinct methods across topics.";
 }

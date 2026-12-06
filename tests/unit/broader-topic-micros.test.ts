@@ -54,12 +54,12 @@ describe("broader-topic short tasks", () => {
     for (const stop of ["0", "9", "3\nprint(1)"]) expect(microFixtureSource(item, { stop })).toBeNull();
   });
 
-  it("Mixed practices reach every new task and Combined problem; the first practice is unchanged", () => {
+  it("Mixed practices reach every new task and Combined problem (as a challenge); the first practice is unchanged", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 300; i++) {
       const r = planSession(`stage4-${i}`, 13, { ...quickEligibility({ length: 13, scope: "mixed" }), orientedSkillIds: skillsBefore });
       expect(r.kind).toBe("plan");
-      if (r.kind === "plan") for (const t of r.plan.tasks) seen.add(t.contentId);
+      if (r.kind === "plan") for (const t of [...r.plan.tasks, ...(r.plan.challenge ? [r.plan.challenge] : [])]) seen.add(t.contentId);
     }
     for (const m of broaderTopicMicros) expect(seen).toContain(m.id);
     for (const w of BROADER_WORKSPACES) expect(seen).toContain(w);

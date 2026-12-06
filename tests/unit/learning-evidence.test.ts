@@ -15,7 +15,10 @@ import {recommendExperience,evidenceEligibility} from "../../lib/evidence/recomm
 import {sessionSummary} from "../../lib/evidence/session-summary";
 import {validateLedger} from "../../lib/persistence/learning-evidence-store";
 import {planSession,validateSessionPlan} from "../../lib/session/planner";
-import {startSession,submitTask,finishTask,navigateTask,linkWorkspace} from "../../lib/session/state";
+import {startSession,submitTask,finishTask,navigateTask,linkChallenge} from "../../lib/session/state";
+import {warmUpItems} from "../../content/interactions/warm-up";
+import {pastWarmUp} from "./warm-up-fixture";
+import type {SessionPlan} from "../../lib/contracts/session";
 import {recordHintReveal} from "../../features/hints/evidence";
 import {RUNTIME_LIMITS} from "../../features/runtime/limits";
 import type {ExecutionResult} from "../../lib/contracts/runtime";
@@ -29,27 +32,29 @@ const b=validateM12Bundle(),labs=validateCodeArrangeActivities(),now="2026-10-07
 let parser:Parser;
 beforeAll(async()=>{await Parser.init();parser=new Parser();parser.setLanguage(await Language.load(resolve("node_modules/tree-sitter-python/tree-sitter-python.wasm")));});
 afterAll(()=>parser?.delete());
-function session(problemId="shopping_subtotal") {
-  const plan=planSession("fixture",13,{topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:b.problems.filter(p=>p.id!==problemId).map(p=>p.id)});
-  if(plan.kind!=="plan")throw Error(plan.message);
-  let s=startSession(plan.plan,sid,now);
-  while(s.plan.tasks[s.index].kind!=="workspace") {
-    const t=s.plan.tasks[s.index];if(t.kind==="micro"){const m=b.micros.find(m=>m.id===t.contentId)!;s=submitTask(s,{correct:true,response:m.answer.kind==="fields"?m.answer.expected:m.answer.cardIds},now);}
-    s=finishTask(s,now,t.kind==="code-arrange"?{orderPass:true,indentationPass:true,syntaxRecall:"not-assessed-syntax-supplied",elapsedMs:0}:undefined);s=navigateTask(s,s.index+1,now);
-  }
-  return linkWorkspace(s,"attempt",now);
-}
-function completed(preferredTaskKey:string,indentationPass=true,elapsedMs=0) {
-  const plan=planSession("observations",13,{topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:[],preferredTaskKeys:[preferredTaskKey]});
-  if(plan.kind!=="plan")throw Error(plan.message);
-  let s=startSession(plan.plan,sid,now);
+/** Completes every task of a v2 practice (decision 0013): the Warm-up, short tasks and Code Arrange. */
+function finishAll(plan:SessionPlan,indentationPass=true,elapsedMs=0) {
+  let s=startSession(plan,sid,now);
   for(let i=0;i<s.tasks.length;i++) {
-    const t=s.plan.tasks[i];if(t.kind==="micro"){const m=b.micros.find(m=>m.id===t.contentId)!;s=submitTask(s,{correct:true,response:m.answer.kind==="fields"?m.answer.expected:m.answer.cardIds},now);}
-    if(t.kind==="workspace")s=linkWorkspace(s,"attempt",now);
+    const t=s.plan.tasks[i];
+    if(t.kind==="warmup")s=submitTask(s,{correct:true,response:Object.fromEntries(t.itemIds!.map(id=>[id,warmUpItems.find(w=>w.id===id)!.answer]))},now);
+    if(t.kind==="micro"){const m=b.micros.find(m=>m.id===t.contentId)!;s=submitTask(s,{correct:true,response:m.answer.kind==="fields"?m.answer.expected:m.answer.cardIds},now);}
     s=finishTask(s,now,t.kind==="code-arrange"?{orderPass:true,indentationPass,syntaxRecall:"not-assessed-syntax-supplied",elapsedMs}:undefined);
     if(i<s.tasks.length-1)s=navigateTask(s,i+1,now);
   }
   return s;
+}
+/** A finished practice whose challenge is `problemId`, with the challenge attempt linked. */
+function session(problemId="shopping_subtotal") {
+  const plan=planSession("fixture",13,{topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:b.problems.filter(p=>p.id!==problemId).map(p=>p.id)});
+  if(plan.kind!=="plan")throw Error(plan.message);
+  expect(plan.plan.challenge?.contentId).toBe(problemId);
+  return linkChallenge(finishAll(plan.plan),"attempt",now);
+}
+function completed(preferredTaskKey:string,indentationPass=true,elapsedMs=0) {
+  const plan=planSession("observations",13,{topicIds:b.references.topicIds,orientedSkillIds:b.registry.skills.map(s=>s.id),transferSourceIds:b.registry.transfers.map(t=>t.sourceProblemId),excludedIds:[],preferredTaskKeys:[preferredTaskKey]});
+  if(plan.kind!=="plan")throw Error(plan.message);
+  return finishAll(plan.plan,indentationPass,elapsedMs);
 }
 function fixture(source="a=5\nb=10\nresult=a+b\nprint(result)\n",stdout="15\n",problemId="add_two_numbers",kinds:NextStepEvent["kind"][]=[],error:ExecutionResult["error"]=null) {
   const p=b.problems.find(p=>p.id===problemId)!,profile=assessmentFor(p),snapshot:AssessmentSnapshot={workspaceId:"visit",sourceRevision:1,source,problemId:p.id,contentVersion:p.version,assessmentPolicyVersion:profile.policyVersion};
@@ -96,8 +101,8 @@ describe("authoritative read-only workspace bridge",()=>{
 });
 describe("authored interaction extraction",()=>{
   it.each(b.micros.filter(m=>m.id!=="micro_py_statement_order").map(m=>[m.id] as const))("only emits compatible declared dimensions for %s",id=>{const s=completed(`micro:${id}`),m=b.micros.find(m=>m.id===id)!,rows=sessionObservations(s).filter(r=>r.taskId===id);expect(rows.length).toBeGreaterThan(0);expect(rows.every(r=>r.dimension===m.dimension&&[m.primarySkillId,...m.secondarySkillIds].includes(r.skillId))).toBe(true);});
-  it("retains wrong then correct responses as progress without counting a new task",()=>{const p=planSession("first-session-v1");if(p.kind!=="plan")throw Error("plan");let s=startSession(p.plan,sid,now);s=submitTask(s,{response:{name:"print"},correct:false},now);s=submitTask(s,{response:{name:"score"},correct:true},now);s=finishTask(s,now);const rows=sessionObservations(s);expect(rows.map(r=>r.outcome)).toEqual(["fail","pass"]);expect(rows[1].role).toBe("retry");expect(deriveEvidence(rows,rows[0].skillId,rows[0].dimension).state).toBe("developing");});
-  it("rejects a forged saved correct flag",()=>{const p=planSession("first-session-v1");if(p.kind!=="plan")throw Error("plan");let s=startSession(p.plan,sid,now);s=submitTask(s,{response:{name:"print"},correct:true},now);s=finishTask(s,now);expect(sessionObservations(s)).toEqual([]);});
+  it("retains wrong then correct responses as progress without counting a new task",()=>{const p=planSession("first-session-v1");if(p.kind!=="plan")throw Error("plan");let s=pastWarmUp(startSession(p.plan,sid,now),now);s=submitTask(s,{response:{name:"print"},correct:false},now);s=submitTask(s,{response:{name:"score"},correct:true},now);s=finishTask(s,now);const rows=sessionObservations(s);expect(rows.map(r=>r.outcome)).toEqual(["fail","pass"]);expect(rows[1].role).toBe("retry");expect(deriveEvidence(rows,rows[0].skillId,rows[0].dimension).state).toBe("developing");});
+  it("rejects a forged saved correct flag",()=>{const p=planSession("first-session-v1");if(p.kind!=="plan")throw Error("plan");let s=pastWarmUp(startSession(p.plan,sid,now),now);s=submitTask(s,{response:{name:"print"},correct:true},now);s=finishTask(s,now);expect(sessionObservations(s)).toEqual([]);});
   it.each(labs.map(d=>[d.contentId] as const))("keeps supplied syntax separate and excludes incompatible credit: %s",id=>{const d=labs.find(d=>d.contentId===id)!,s=completed(`code-arrange:${id}`,false),before=structuredClone(s),observations=sessionObservations(s).filter(r=>r.taskId===id);expect(observations.length).toBeGreaterThan(0);expect(observations.every(r=>r.dimension==="decomposition"&&r.syntaxRecall==="not-assessed-syntax-supplied")).toBe(true);expect(observations.some(r=>r.dimension==="implementation")).toBe(false);expect(observations.filter(r=>r.facet==="order").every(r=>r.outcome==="pass")).toBe(true);if(d.maxDepth){expect(observations.filter(r=>r.facet==="indentation").every(r=>r.outcome==="fail")).toBe(true);expect(observations.filter(r=>r.facet==="indentation").length).toBeGreaterThan(0);}expect(observations.some(r=>r.skillId==="accumulator_update")).toBe(false);expect(s).toEqual(before);
   });
   it("timer duration changes no extracted observation or recommendation",()=>{const slow=completed("code-arrange:student_marks_total",true,999000),fast=completed("code-arrange:student_marks_total",true,0);expect(sessionObservations(slow)).toEqual(sessionObservations(fast));expect(recommendExperience(sessionObservations(slow),"timer")).toEqual(recommendExperience(sessionObservations(fast),"timer"));});
@@ -137,7 +142,7 @@ describe("scaffold, recommendation, summary and versioning",()=>{
   it("two facets are one observation and a failed block is not hidden by correct order",()=>{const rows=sessionObservations(completed("code-arrange:student_marks_total",false)).filter(r=>r.taskId==="student_marks_total"&&r.kind==="code-arrange");const a=deriveEvidence(rows,"construct_loop","decomposition");expect(a.state).toBe("exploring");expect(a.temporarySupport).toBe(false);expect(a.recentIds).toHaveLength(2);});
   it("scaffold domain is separate and help always remains available",()=>{const rows=appendObservations([row()],[row("travel_distance")]);expect(scaffoldFor(rows,"combine_store_display").helpAvailable).toBe(true);expect(scaffoldFor(rows,"combine_store_display",true)).toMatchObject({level:"guided",helpAvailable:true});expect(deriveEvidence(rows,"store_calculated_result","implementation").state).toBe("independent");});
   it("cold first session remains exact and safe",()=>{const next=recommendExperience([],"ignored")!;expect(next.plan).toEqual((planSession("first-session-v1") as {kind:"plan";plan:typeof next.plan}).plan);expect(evidenceEligibility([]).orientedSkillIds).toEqual([]);});
-  it("assisted success recommends a feasible authored new-context rematch",()=>{const s=session(),micro=sessionObservations(s),rows=appendObservations(micro,[row(undefined,{assistance:"code-revealing",completion:"supported",revealingRequestCount:3,occurredAt:"2026-10-07T01:00:00.000Z"})]);const recommendation=recommendExperience(rows,"next-test")!;expect(recommendation.taskId).toBe("travel_distance");expect(validateSessionPlan(recommendation.plan)).toEqual(recommendation.plan);expect(recommendation.plan.tasks.filter(t=>t.kind==="workspace")).toHaveLength(1);expect(recommendExperience(rows,"next-test")).toEqual(recommendation);});
+  it("assisted success recommends a feasible authored new-context rematch",()=>{const s=session(),micro=sessionObservations(s),rows=appendObservations(micro,[row(undefined,{assistance:"code-revealing",completion:"supported",revealingRequestCount:3,occurredAt:"2026-10-07T01:00:00.000Z"})]);const recommendation=recommendExperience(rows,"next-test")!;expect(recommendation.taskId).toBe("travel_distance");expect(validateSessionPlan(recommendation.plan)).toEqual(recommendation.plan);expect(recommendation.plan.tasks.filter(t=>t.kind==="workspace")).toHaveLength(0);expect(recommendation.plan.challenge?.contentId).toBe("travel_distance");expect(recommendExperience(rows,"next-test")).toEqual(recommendation);});
   it("Summary is evidence-backed, separates support, and contains one action",()=>{const s=session(),rows=[row(undefined,{sessionId:s.id,assistance:"code-revealing",completion:"supported",revealingRequestCount:2})],summary=sessionSummary(s,rows);expect(summary.assisted).toBe(true);expect(summary.capabilities[0].audit.state).toBe("developing");expect(summary.next?.kind).toBe("session");expect(JSON.stringify(summary)).not.toContain("percentage");});
   it("missing historical workspace findings are insufficient, not invented",()=>{const summary=sessionSummary(session(),[]);expect(summary.insufficient).toBe(true);expect(summary.capabilities).toEqual([]);});
   it("persisted evidence reconstructs the exact states and recommendations",()=>{const rows=appendObservations([row()],[row("travel_distance")]),ledger=validateLedger(JSON.parse(JSON.stringify({schemaVersion:1,policyVersion:EVIDENCE_POLICY,revision:1,rows})));expect(deriveEvidence(ledger.rows,"store_calculated_result","implementation")).toEqual(deriveEvidence(rows,"store_calculated_result","implementation"));expect(recommendExperience(ledger.rows,"reload")).toEqual(recommendExperience(rows,"reload"));});

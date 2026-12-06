@@ -53,8 +53,9 @@ export function sessionObservations(input:SessionRecord):LearningEvidence[] {
 const implementedSkills=new Set(["create_assignment","print_result","update_value","store_calculated_result","collection_iteration","construct_loop","accumulator_update","detect_boundary_error"]);
 /** Closing evidence is descriptive history, never a restored execution authority. */
 export function workspaceObservations(s:SessionRecord,record:LocalAttemptRecord,assessment:ProblemAssessment|null,classification:AttemptClassification|null,now:string,diagnosis:ReturnType<typeof diagnoseBoundary>=null):LearningEvidence[] {
-  const task=s.plan.tasks[s.index];
-  if(task.kind!=="workspace"||task.contentId!==record.problemId||s.tasks[s.index].attemptId!==record.attemptId)return [];
+  // v1: the current workspace task. v2 (decision 0013): the practice's challenge, linked after the practice.
+  const task=s.plan.tasks[s.index],challenge=s.plan.challenge?.contentId===record.problemId&&s.challenge?.attemptId===record.attemptId;
+  if(!challenge&&(task.kind!=="workspace"||task.contentId!==record.problemId||s.tasks[s.index].attemptId!==record.attemptId))return [];
   const finding=historicalFinding(record,assessment,classification,now),p=bundle.problems.find(p=>p.id===record.problemId);
   if(!finding||!p||!classification||!assessment||finding.functionalStatus==="stale"||finding.functionalStatus==="not-run"||finding.functionalStatus==="unavailable"||assessment.concept.status==="unavailable")return [];
   const misconception=diagnosis&&diagnosis.source===record.source&&diagnosis.problemId===record.problemId&&diagnosis.contentVersion===record.contentVersion&&diagnosis.runId===finding.runId&&diagnosis.policyVersion==="indexed-length-plus-one-v1"?diagnosis.ruleId:null;

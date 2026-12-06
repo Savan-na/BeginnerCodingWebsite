@@ -85,7 +85,7 @@ export function startCloud(){
   })().catch(async()=>{view={...view,identity:{kind:"unavailable",user:null},status:"local-only"};coordinator=null;if(syncStore){try{const fallback=new DurableSync(syncStore,localRemote,async()=>({kind:"unavailable",user:null}),async()=>false,status=>{view={...view,status};publish();},syncExclusive);await fallback.init();coordinator=fallback;}catch{/* Unsupported sync metadata is kept; learning and memory export remain available. */}}publish();});
   return opening;
 }
-const sessionFor=(attemptId:string)=>{const s=linked??session;return s?.tasks.some(t=>t.attemptId===attemptId)?s.id:null;};
+const sessionFor=(attemptId:string)=>{const s=linked??session;return s?.tasks.some(t=>t.attemptId===attemptId)||s?.challenge?.attemptId===attemptId?s.id:null;};
 /** The session's newest state in this visit, used only to link attempts to it; it is queued for upload once saved (cloudSessionChanged). */
 export function cloudSessionLinked(record:SessionRecord){if(deleting)return;linked=structuredClone(record);}
 function observe(work:()=>Promise<void>|void){if(deleting)return;pending=pending.then(async()=>{await startCloud();if(deleting)return;await work();void coordinator?.flush();}).catch(()=>{view={...view,status:"failed-retryable"};publish();});}

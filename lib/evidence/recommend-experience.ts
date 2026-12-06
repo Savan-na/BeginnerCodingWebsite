@@ -41,7 +41,7 @@ export function recommendExperience(input:readonly LearningEvidence[],seed:strin
   for(const {p,kind,priority} of candidates) {
     const e={...eligibility,excludedIds:kind==="workspace"?bundle.problems.filter(other=>other.id!==p.id).map(other=>other.id):[],preferredTaskKeys:[`${kind}:${p.id}`]};
     const result=planSession(seed,13,e);
-    if(result.kind!=="plan"||!result.plan.tasks.some(t=>t.kind===kind&&t.contentId===p.id))continue;
+    if(result.kind!=="plan"||![...result.plan.tasks,...(result.plan.challenge?[result.plan.challenge]:[])].some(t=>t.kind===kind&&t.contentId===p.id))continue;
     return {policyVersion:RECOMMENDATION_POLICY,kind:"session",taskId:p.id,title:priority[1]===0?"Practise the final index":priority[2]===0?"Try the same idea in a new context":"Try another learning example",reason:priority[1]===0?"validated-boundary-practice":priority[2]===0?"assisted-success-new-context-rematch":"weak-skill-eligible-authored-path",plan:result.plan,focusSkillId:focus,limitation:priority[0]?"The ideal focused task was not eligible; this is the closest prerequisite-compatible authored session.":null};
   }
   const result=planSession(seed,13,eligibility);

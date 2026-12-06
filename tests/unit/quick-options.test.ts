@@ -1,53 +1,49 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_QUICK, parseQuickOptions, planQuickPractice, quickStartHref, quickUnavailable, type QuickOptions } from "../../lib/session/quick-options";
-import { firstEligibility, planSession } from "../../lib/session/planner";
+import { describe,expect,it } from "vitest";
+import { DEFAULT_QUICK,parseQuickOptions,planQuickPractice,quickStartHref,quickUnavailable } from "../../lib/session/quick-options";
+import { firstEligibility } from "../../lib/session/planner";
+import { SCENE_METHODS,twelveScenes } from "../../content/interactions/twelve-scenes";
 
-// Decision 0011 §1: Start always means a new practice; Adjust offers only what the authored pool can fill.
-let n = 0;
-const seed = () => `seed-${++n}`;
-
-describe("Quick Practice options", () => {
-  it("parses URLs and falls back to 13 mixed", () => {
+let n=0;const seed=()=>`round-${++n}`;
+describe("new Quick Practice options (decision 0017)",()=>{
+  it("defaults to twelve methods; old length URLs cannot change a new round",()=>{
+    expect(DEFAULT_QUICK).toEqual({length:12,scope:"mixed"});
     expect(parseQuickOptions(new URLSearchParams(""))).toEqual(DEFAULT_QUICK);
-    expect(parseQuickOptions(new URLSearchParams("length=10&scope=variables"))).toEqual({ length: 10, scope: "variables" });
-    expect(parseQuickOptions(new URLSearchParams("length=99&scope=strings"))).toEqual(DEFAULT_QUICK);
+    expect(parseQuickOptions(new URLSearchParams("length=13"))).toEqual(DEFAULT_QUICK);
     expect(quickStartHref()).toBe("/session?new=1");
-    expect(quickStartHref({ length: 15, scope: "mixed" })).toBe("/session?new=1&length=15&scope=mixed");
+    expect(quickStartHref({length:15,scope:"loops"})).toBe("/session?new=1");
   });
-
-  it("keeps the safe first-session order for a first practice", () => {
-    const first = planQuickPractice(DEFAULT_QUICK, firstEligibility, true, seed);
-    const safe = planSession("first-session-v1", 13, firstEligibility);
-    expect(first.kind).toBe("plan"); expect(safe.kind).toBe("plan");
-    if (first.kind === "plan" && safe.kind === "plan") expect(first.plan.tasks.map((t) => t.contentId)).toEqual(safe.plan.tasks.map((t) => t.contentId));
+  it("starts with the beginner-safe authored sequence",()=>{
+    const result=planQuickPractice(DEFAULT_QUICK,firstEligibility,true,seed);
+    expect(result.kind).toBe("plan");if(result.kind!=="plan")return;
+    expect(result.plan.seed).toBe("first-session-v1");
+    expect(result.plan.tasks.map(t=>t.form)).toEqual(SCENE_METHODS);
+    expect(result.plan.tasks.map(t=>t.contentId)).toEqual(twelveScenes("first-session-v1").map(s=>s.id));
   });
-
-  it("gives later practices a new seed and the requested length within the session contract", () => {
-    const seeds = new Set<string>();
-    for (const length of [10, 13, 15] as const) {
-      const result = planQuickPractice({ length, scope: "mixed" }, firstEligibility, false, seed);
-      expect(result.kind).toBe("plan");
-      if (result.kind !== "plan") continue;
-      seeds.add(result.plan.seed);
-      expect(result.plan.tasks).toHaveLength(length);
-      expect(new Set(result.plan.tasks.map((t) => t.contentId)).size).toBe(length);
-      const forms = new Map<string, number>(); for (const t of result.plan.tasks) forms.set(t.form, (forms.get(t.form) ?? 0) + 1);
-      expect(Math.max(...forms.values())).toBeLessThanOrEqual(3);
+  it("new rounds have fresh seeds but always twelve unique methods",()=>{
+    const seeds=new Set<string>();
+    for(let i=0;i<3;i++){
+      const result=planQuickPractice(DEFAULT_QUICK,firstEligibility,false,seed);
+      expect(result.kind).toBe("plan");if(result.kind!=="plan")continue;
+      seeds.add(result.plan.seed);expect(result.plan.tasks).toHaveLength(12);
+      expect(new Set(result.plan.tasks.map(t=>t.form)).size).toBe(12);
     }
     expect(seeds.size).toBe(3);
-    expect([...seeds].includes("first-session-v1")).toBe(false);
   });
-
-  it("variables scope uses only foundation and variables topics", () => {
-    const result = planQuickPractice({ length: 10, scope: "variables" }, firstEligibility, false, seed);
-    expect(result.kind).toBe("plan");
-    if (result.kind === "plan") expect(result.plan.eligibility.topicIds).not.toContain("loops");
+  it("offers exactly three replay levels with distinct authored number complexity",()=>{
+    const levels=["basic","intermediate","hard"] as const;
+    const firstNumbers=levels.map(difficulty=>{
+      const options={...DEFAULT_QUICK,difficulty};
+      expect(parseQuickOptions(new URLSearchParams(`difficulty=${difficulty}`)).difficulty).toBe(difficulty);
+      expect(quickStartHref(options)).toBe(`/session?new=1&difficulty=${difficulty}`);
+      const result=planQuickPractice(options,firstEligibility,false,()=>"fixed");
+      if(result.kind!=="plan")throw Error(result.message);
+      return Number(twelveScenes(result.plan.seed,3)[0].choices?.[0].label.split(" = ")[1]);
+    });
+    expect(firstNumbers[0]).toBeLessThan(firstNumbers[1]);
+    expect(firstNumbers[1]).toBeLessThan(firstNumbers[2]);
   });
-
-  it("explains options the pool cannot fill instead of offering them", () => {
-    const options: QuickOptions[] = [{ length: 15, scope: "variables" }, { length: 13, scope: "loops" }];
-    for (const o of options) expect(quickUnavailable(o, firstEligibility)).toMatch(/not enough|Loops opens/);
-    expect(quickUnavailable(DEFAULT_QUICK, firstEligibility)).toBeNull();
-    expect(quickUnavailable({ length: 10, scope: "variables" }, firstEligibility)).toBeNull();
+  it("does not offer the former length and topic controls",()=>{
+    expect(quickUnavailable(DEFAULT_QUICK,firstEligibility)).toBeNull();
+    expect(quickUnavailable({length:10,scope:"variables"},firstEligibility)).toContain("twelve distinct methods");
   });
 });

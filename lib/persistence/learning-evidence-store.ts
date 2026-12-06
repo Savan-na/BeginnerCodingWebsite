@@ -17,7 +17,7 @@ export async function openLearningEvidenceStore(factory:IDBFactory=globalThis.in
   return {
     read:()=>transaction<EvidenceLedger>("readonly",(store,done)=>{const q=store.get(EVIDENCE_KEY);q.onsuccess=()=>{try{done(q.result===undefined?empty():validateLedger(q.result));}catch{q.transaction!.abort();}};}),
     append:(sessionId:string,rows:readonly LearningEvidence[])=>transaction<EvidenceLedger>("readwrite",(store,done)=>{
-      const session=store.get(`session:${sessionId}`);session.onsuccess=()=>{try{const s=validateSession(session.result);if(s.id!==sessionId||rows.some(r=>r.sessionId!==sessionId||!s.plan.tasks.some(t=>t.contentId===r.taskId)))throw Error("Deleted or unrelated session");}catch{session.transaction!.abort();return;}
+      const session=store.get(`session:${sessionId}`);session.onsuccess=()=>{try{const s=validateSession(session.result);if(s.id!==sessionId||rows.some(r=>r.sessionId!==sessionId||![...s.plan.tasks,...(s.plan.challenge?[s.plan.challenge]:[])].some(t=>t.contentId===r.taskId)))throw Error("Deleted or unrelated session");}catch{session.transaction!.abort();return;}
         const q=store.get(EVIDENCE_KEY);q.onsuccess=()=>{try{const previous=q.result===undefined?empty():validateLedger(q.result),next=validateLedger({...previous,revision:previous.revision+1,rows:appendObservations(previous.rows,rows)});store.put(next,EVIDENCE_KEY);done(next);}catch{q.transaction!.abort();}};
       };
     }).then(ledger=>{cloudLearningEvidence(ledger.rows);return ledger;}),close:()=>db.close(),

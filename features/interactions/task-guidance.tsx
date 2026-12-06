@@ -1,7 +1,7 @@
 import { microCopy } from "../../lib/presentation/micro-copy";
 import type { MicroDefinition } from "../../content/schema/micro";
 
-export type ActivityKind = "select" | "sequence" | "arrange" | "predict" | "write" | "observe" | "mapping" | "bug" | "manipulate";
+export type ActivityKind = "warmup" | "select" | "sequence" | "arrange" | "predict" | "write" | "observe" | "mapping" | "bug" | "manipulate";
 export interface ActivityGuidance { kind: ActivityKind; label: string; instruction: string }
 
 /** Interaction mechanics only. No answer, curriculum, eligibility or evidence policy. */
@@ -22,7 +22,7 @@ export function microGuidance(item: MicroDefinition): ActivityGuidance {
 
 /** A plain-words title for each kind of task (decision 0011 §2). */
 export function plainTitle(kind: ActivityKind): string {
-  return { select: "Pick the right answer", sequence: "Put the steps in order", arrange: "Arrange the code", predict: "What will Python print?", write: "Write a short program", observe: "Run it and watch", mapping: "Match the words to the code", bug: "Find the bug", manipulate: "Change it and see what happens" }[kind];
+  return { warmup: "Warm-up", select: "Pick the right answer", sequence: "Put the steps in order", arrange: "Arrange the code", predict: "What will Python print?", write: "Write a short program", observe: "Run it and watch", mapping: "Match the words to the code", bug: "Find the bug", manipulate: "Change it and see what happens" }[kind];
 }
 
 export const writeGuidance: ActivityGuidance = { kind: "write", label: "Write Python", instruction: "Write a short Python solution, then click Run." };
@@ -33,6 +33,7 @@ export function arrangeGuidance(hasIndentation: boolean): ActivityGuidance {
 
 export function ActivityIcon({ kind }: { kind: ActivityKind }) {
   const paths: Record<ActivityKind, string> = {
+    warmup: "M13 2 4 14h7l-1 8 9-12h-7z",
     select: "M5 6h14M5 12h7M5 18h7M15 16l2 2 4-5",
     sequence: "M7 4h14M7 12h14M7 20h14M3 4v16m-2-2 2 2 2-2",
     arrange: "M3 4h18v4H3zM7 10h14v4H7zM7 16h14v4H7z",
