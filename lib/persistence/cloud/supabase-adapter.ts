@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, type AuthError, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { BrowserCloudConfig } from "./config";
 import type { IdentityPort } from "./identity";
 import { cloudRecordSchema, type CloudIdentity, type LearningCloudStore } from "../../contracts/cloud";
@@ -6,15 +6,20 @@ import {cloudTables} from "../../contracts/cloud";
 import {cloudWriteSchema,type SyncRemote} from "../../contracts/sync";
 import {z} from "zod";
 const identity=(user:User):CloudIdentity=>({id:user.id,anonymous:user.is_anonymous===true});
+function emailError(error:AuthError,fallback:string){
+  if(error.code==="email_address_not_authorized")return Error("This test project can email only Supabase team members. Check the organization's Team list.");
+  if(error.code==="over_email_send_rate_limit")return Error("The test project's email limit was reached. Try again after the limit resets.");
+  return Error(fallback);
+}
 export function createBrowserSupabase(config:BrowserCloudConfig){return createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.any([...(init?.signal?[init.signal]:[]),AbortSignal.timeout(12000)])})}});}
 const emailReturnUrl=()=>typeof window==="undefined"?undefined:new URL("/data",window.location.origin).toString();
 export function authPort(client:SupabaseClient):IdentityPort {
   return {
     current:async()=>{const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session)return null;const verified=await client.auth.getUser();if(verified.error||!verified.data.user)throw Error("Session unavailable");return identity(verified.data.user);},
     anonymous:async()=>{const {data,error}=await client.auth.signInAnonymously();if(error||!data.user)throw Error("Guest sign-in unavailable");return identity(data.user);},
-    linkEmail:async(email)=>{const {error}=await client.auth.updateUser({email},{emailRedirectTo:emailReturnUrl()});if(error)throw Error("Account linking unavailable");},
+    linkEmail:async(email)=>{const {error}=await client.auth.updateUser({email},{emailRedirectTo:emailReturnUrl()});if(error)throw emailError(error,"Account linking unavailable");},
     verifyEmail:async(email,token)=>{const {data,error}=await client.auth.verifyOtp({email,token,type:"email_change"});if(error||!data.user)throw Error("Verification unavailable");return identity(data.user);},
-    signInEmail:async(email)=>{const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:emailReturnUrl()}});if(error)throw Error("Account recovery unavailable");},
+    signInEmail:async(email)=>{const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:emailReturnUrl()}});if(error)throw emailError(error,"Account recovery unavailable");},
     verifySignIn:async(email,token)=>{const {data,error}=await client.auth.verifyOtp({email,token,type:"email"});if(error||!data.user)throw Error("Verification unavailable");return identity(data.user);},
   };
 }

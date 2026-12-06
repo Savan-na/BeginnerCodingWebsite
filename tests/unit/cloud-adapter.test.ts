@@ -24,5 +24,12 @@ describe("official Supabase SDK adapter contracts",()=>{
   it("email linking updates existing user, not a new signup",async()=>{const s=sdk();await s.port.anonymous();await s.port.linkEmail("learner@example.test");const request=s.calls.find(c=>c.url.includes("/auth/v1/user")&&c.body)!;expect(request.body).toEqual({email:"learner@example.test",code_challenge:null,code_challenge_method:null});expect(s.calls.filter(c=>c.url.includes("/signup"))).toHaveLength(1);});
   it("permanent verification uses email_change OTP",async()=>{const s=sdk(true);await s.port.anonymous();expect(await s.port.verifyEmail("learner@example.test","123456")).toEqual({id:uid,anonymous:false});expect(s.calls.find(c=>c.url.includes("/verify"))!.body?.type).toBe("email_change");});
   it("existing-account recovery explicitly disables new account creation",async()=>{const s=sdk();await s.port.signInEmail("learner@example.test");expect(s.calls.find(c=>c.url.includes("/otp"))!.body?.create_user).toBe(false);});
+  it.each([
+    ["email_address_not_authorized",403,"only Supabase team members"],
+    ["over_email_send_rate_limit",429,"email limit was reached"],
+  ])("explains hosted email delivery error %s without exposing the address",async(code,status,message)=>{
+    const s=sdk();s.fetcher.mockImplementation(async()=>new Response(JSON.stringify({error_code:code,message:"Email delivery failed"}),{status,headers:{"content-type":"application/json"}}));
+    await expect(s.port.signInEmail("learner@example.test")).rejects.toThrow(message);
+  });
   it("failed PostgREST write is an error without modifying input",async()=>{const s=sdk();await s.port.anonymous();s.fetcher.mockImplementation(async()=>new Response(JSON.stringify({message:"offline",code:"unavailable"}),{status:503,headers:{"content-type":"application/json"}}));const input=rows(),before=structuredClone(input);await expect(supabaseStore(s.client).write(uid,input)).rejects.toThrow("Cloud save unavailable");expect(input).toEqual(before);});
 });
