@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openItems } from "../../lib/presentation/open-items";
 
 // Decision 0011 §3 (revised, PROMPTS 42–48): Quick Start, the staged-training carousel and the feature demos.
 
@@ -11,13 +12,14 @@ test("the whole Quick Start box opens Quick Practice", async ({ page }) => {
   const shot = (await box.locator(".quick-shot").boundingBox())!;
   await page.mouse.click(shot.x + shot.width / 2, shot.y + shot.height / 2);
   await expect(page).toHaveURL(/\/session\?/);
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 13");
+  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 12 · Catch the line that stores a value");
 });
 
-test("the staged-training carousel pages with arrows, keys and tabs, and its main button opens the stage shown", async ({ page }) => {
+test("the staged-training carousel pages with chevrons, keys and tabs, and its main button opens the stage shown", async ({ page }) => {
   await page.goto("/");
   const carousel = page.getByTestId("stage-carousel");
   const tab = (name: string) => carousel.getByRole("button", { name, exact: true });
+  await expect(carousel.locator(".stages-arrow .chevron-icon")).toHaveCount(2);
   await expect(tab("Basics")).toHaveAttribute("aria-pressed", "true");
   await carousel.getByRole("button", { name: "Next stage" }).click();
   await expect(tab("Combined")).toHaveAttribute("aria-pressed", "true");
@@ -61,6 +63,23 @@ test("with reduced motion every demo shows its final state with numbered steps",
   await expect(demos.locator('[data-feature="hint-next"] .demo-mark').first()).toBeVisible();
 });
 
+test("functional sections reveal once on scroll and remain readable with reduced motion", async ({ page }) => {
+  await page.goto("/");
+  const home = page.locator(".home-page"), road = page.locator(".road-section");
+  await expect(home).toHaveAttribute("data-home-motion", "ready");
+  await expect(road).toHaveAttribute("data-home-reveal", "pending");
+  await road.scrollIntoViewIfNeeded();
+  await expect(road).toHaveAttribute("data-home-reveal", "shown");
+  await expect(road).toHaveCSS("opacity", "1");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(road).toHaveAttribute("data-home-reveal", "shown");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(home).not.toHaveAttribute("data-home-motion", "ready");
+  await expect(road).toHaveCSS("opacity", "1");
+});
+
 test("the road gives plain facts: topic and problem counts, a legend and the next place to go", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -72,4 +91,25 @@ test("the road gives plain facts: topic and problem counts, a legend and the nex
   const functions = page.getByTestId("roadmap").locator(".road-stop").filter({ hasText: "Functions" });
   await expect(functions.locator(".stop-meta")).toHaveText("3 problems");
   await expect(functions.locator(".stop-stone")).toContainText("def");
+});
+
+// Decision 0016: the homepage ends with the unfinished work, in plain words, with no progress figures.
+test("the homepage ends with every open item and its timing", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByTestId("open-items");
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole("heading", { level: 2, name: "Not finished yet" })).toBeVisible();
+  await expect(section.locator("li")).toHaveCount(openItems.length);
+  for (const item of openItems) {
+    const row = section.locator(`li[data-item="${item.id}"]`);
+    await expect(row.getByRole("heading", { level: 3 })).toHaveText(item.title);
+    await expect(row).toContainText(item.timing);
+  }
+  await expect(section).not.toContainText("%");
+  // It is the last section of the page.
+  expect(await page.locator(".home-inner > *").last().getAttribute("data-testid")).toBe("open-items");
+  for (const width of [1280, 600]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  }
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { validatedAdvancedProblems, validatedPracticePath } from "../practice/practice-content";
 import { combinedHref } from "../practice/practice-nav";
 import { combinedOf } from "../../lib/practice/practice-policy";
+import { Chevron } from "../ui/chevron";
 import { emptyPracticeRecord, isCompleted, openPracticeStore, type PracticeRecord } from "../../lib/persistence/practice-store";
 
 /**
@@ -21,7 +22,7 @@ interface Stop { id: string; label: string; href: string; mark: string; code?: s
 
 /** A short piece of Python on each topic's stone, and one example line for its card. */
 const TOPIC_LOOK: Record<string, { mark: string; code: string }> = {
-  Sequence: { mark: "1→2", code: "stars = 8\nprint(stars)" },
+  Sequence: { mark: "1›2", code: "stars = 8\nprint(stars)" },
   Variables: { mark: "x =", code: "score = 0" },
   Numbers: { mark: "+ *", code: "print(2 + 3 * 4)" },
   "Output and text": { mark: "print", code: "print(\"Hi\", name)" },
@@ -39,7 +40,7 @@ const TOPIC_LOOK: Record<string, { mark: string; code: string }> = {
 const path = validatedPracticePath;
 const BASICS_COUNT = path.basics.reduce((n, g) => n + g.problems.length, 0);
 const STOPS: Stop[] = [
-  { id: "start", label: "Quick Practice", href: "/session?new=1", mark: "▶", items: ["13 short tasks, shuffled"], kind: "start", meta: "13 tasks · about 10 min" },
+  { id: "start", label: "Quick Practice", href: "/session?new=1", mark: "▶", items: ["12 distinct interactions"], kind: "start", meta: "12 tasks" },
   ...path.basics.map((g, i): Stop => ({ id: `topic-${i}`, label: g.topic, href: `/practice-path?problem=${encodeURIComponent(g.problems[0].id)}`, mark: TOPIC_LOOK[g.topic]?.mark ?? String(i + 1), code: TOPIC_LOOK[g.topic]?.code, items: g.problems.slice(0, 3).map((p) => p.title), kind: "topic", problems: g.problems.map((p) => ({ id: p.id, version: p.version })), meta: `${g.problems.length} ${g.problems.length === 1 ? "problem" : "problems"}` })),
   { id: "combined", label: "Combined", href: combinedHref(combinedOf(path)[0].href), mark: "◆", items: combinedOf(path).slice(0, 3).map((c) => c.title), kind: "combined", meta: `${combinedOf(path).length} problems` },
   { id: "advanced", label: "Advanced", href: "/practice-path/advanced", mark: "★", items: validatedAdvancedProblems.slice(0, 3).map((p) => p.title), kind: "advanced", problems: validatedAdvancedProblems.map((p) => ({ id: p.id, version: p.version })), meta: `${validatedAdvancedProblems.length} problems` },
@@ -124,7 +125,7 @@ export function Roadmap() {
         <span><i className="legend-next" aria-hidden="true" />Next</span>
         <span>Nothing is locked: start at any stop.</span>
       </p>
-      {nextStop && <Link className="road-next" href={nextStop.href} data-testid="road-next">{started ? `Next: ${nextStop.label}` : "Start with Quick Practice"}</Link>}
+      {nextStop && <Link className="road-next" href={nextStop.href} data-testid="road-next">{started ? `Next: ${nextStop.label}` : "Start with Quick Practice"}<Chevron direction="right" /></Link>}
     </div>
     <div className="road-board" ref={board} style={{ "--road-ratio": `${W} / ${H}` } as CSSProperties}>
       <svg className="road-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">

@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type UIEvent } from "react";
+import { Chevron } from "../ui/chevron";
 
 /**
  * "Staged training" (decision 0011 §3, PROMPTS 46–48): pictures of the real Basics, Combined and
@@ -41,7 +42,7 @@ export function StageCarousel() {
     if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); }
   };
   const current = SLIDES[active];
-  return <section className="stages-box" aria-roledescription="carousel" aria-labelledby="stages-title" onKeyDown={onKey} data-testid="stage-carousel">
+  return <section className="stages-box" aria-roledescription="carousel" aria-labelledby="stages-title" onKeyDown={onKey} data-testid="stage-carousel" data-home-reveal="shown">
     <div className="stages-text">
       <p className="quick-kicker">Staged training</p>
       <h2 id="stages-title">Basics, Combined, Advanced</h2>
@@ -53,14 +54,14 @@ export function StageCarousel() {
     </div>
     <div className="stages-side">
       <div className="stages-view">
-        <button type="button" className="stages-arrow" data-side="prev" aria-label="Previous stage" onClick={() => go(active - 1)}>‹</button>
+        <button type="button" className="stages-arrow" data-side="prev" aria-label="Previous stage" onClick={() => go(active - 1)}><Chevron direction="left" /></button>
         {/* Not a Tab stop: the stage buttons and arrows move it (browsers would otherwise focus the scroller itself). */}
         <div className="stages-track" ref={track} onScroll={onScroll} tabIndex={-1}>
           {SLIDES.map((s, i) => <Link key={s.id} href={s.href} className="stages-slide" aria-roledescription="slide" aria-label={`${s.name}: ${s.who} Open ${s.name}`} data-on={i === active || undefined} tabIndex={-1}>
             <span className="stages-shot"><Image src={s.src} alt="" width={1440} height={900} sizes="(max-width: 960px) 100vw, 680px" priority={i === 0} /></span>
           </Link>)}
         </div>
-        <button type="button" className="stages-arrow" data-side="next" aria-label="Next stage" onClick={() => go(active + 1)}>›</button>
+        <button type="button" className="stages-arrow" data-side="next" aria-label="Next stage" onClick={() => go(active + 1)}><Chevron direction="right" /></button>
       </div>
       <div className="stages-dots" aria-hidden="true">{SLIDES.map((s, i) => <span key={s.id} data-on={i === active || undefined} />)}</div>
     </div>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DemoStage, Mark, type Beat } from "./demo-player";
+import { Chevron } from "../ui/chevron";
 
 /**
  * What each stage offers, shown while scrolling (decision 0011 §3, PROMPTS 46–48). The stage name stays
@@ -10,7 +11,7 @@ import { DemoStage, Mark, type Beat } from "./demo-player";
  * taken from the real content (the "Order of calculation" and "Store a value" rules, the
  * add-two-numbers problem); nothing here runs Python or records anything.
  */
-interface Feature { id: string; title: string; text: string; beats: Beat[]; demo: (pos: number) => ReactNode }
+interface Feature { id: string; title: string; text: ReactNode; beats: Beat[]; demo: (pos: number) => ReactNode }
 interface Stage { id: string; name: string; who: string; href: string; features: Feature[] }
 
 const Code = ({ lines, lit, placeholder }: { lines: string[]; lit?: number[]; placeholder?: number }) =>
@@ -20,7 +21,7 @@ const Code = ({ lines, lit, placeholder }: { lines: string[]; lit?: number[]; pl
 
 const rules: Feature = {
   id: "rules", title: "Python rules, one at a time",
-  text: "Each problem lists the rules it needs. Choose one to see it in symbols, how Python reads it, and one more example.",
+  text: <><strong>See the rule behind each problem.</strong> Choose a rule to connect its symbols with the way Python reads them. A second example lets you check the same idea in a slightly different expression.</>,
   beats: [{ ms: 700 }, { to: "order", ms: 900 }, { to: "order", click: true, ms: 1500 }, { to: "reads", ms: 1600 }, { to: "more", ms: 2000 }],
   demo: (pos) => <div className="d-panel">
     <p className="d-cap">Python rules</p>
@@ -50,7 +51,7 @@ const rules: Feature = {
 
 const notPython: Feature = {
   id: "not-python", title: "The wrong forms beginners write",
-  text: "Next to each rule are the forms that look right but are not Python, with the message Python really gives.",
+  text: <><strong>Spot code that looks plausible but is not Python.</strong> Open a common beginner mistake to see what the line tries to say, why Python rejects it, and the error message a real run produces.</>,
   beats: [{ ms: 700 }, { to: "w1", ms: 900 }, { to: "w1", click: true, ms: 1900 }, { to: "w3", ms: 900 }, { to: "w3", click: true, ms: 2400 }],
   demo: (pos) => <div className="d-panel">
     <p className="d-cap">Store a value</p>
@@ -69,7 +70,7 @@ const notPython: Feature = {
 
 const twoChecks: Feature = {
   id: "two-checks", title: "Two checks, not one",
-  text: "Run checks the output and that the rule was really used. Printing 9 directly gets the right output but not the practice.",
+  text: <><strong>A right output is only one check.</strong> Printing 9 directly produces the expected result, but it does not practise storing a value. The second check looks for the programming idea the task is teaching.</>,
   beats: [{ ms: 700 }, { to: "run", ms: 900 }, { to: "run", click: true, ms: 2200 }, { to: "code", ms: 900 }, { to: "code", ms: 1200 }, { to: "run", ms: 900 }, { to: "run", click: true, ms: 2400 }],
   demo: (pos) => {
     const fixed = pos >= 4, results = (pos >= 2 && pos < 4) || pos >= 6;
@@ -98,7 +99,7 @@ const ROLE = ["given", "given", "process", "structure", "output"];
 
 const linked: Feature = {
   id: "linked", title: "Words, plan and code stay linked",
-  text: "Dotted words in the problem lead to their place in the plan and to the code line that does them.",
+  text: <><strong>Follow one idea from the question into code.</strong> Select a marked phrase and the matching plan step and Python line light up together. You can see where each piece of the problem is handled.</>,
   beats: [{ ms: 700 }, { to: "p-process", ms: 1000 }, { to: "p-process", ms: 900 }, { to: "p-process", click: true, ms: 2000 }, { to: "p-output", ms: 1000 }, { to: "p-output", click: true, ms: 2200 }],
   demo: (pos) => {
     const lit = pos >= 5 ? 4 : pos >= 3 ? 2 : -1;
@@ -119,7 +120,7 @@ const linked: Feature = {
 
 const hintNext: Feature = {
   id: "hint-next", title: "Hint teaches, Next Step adds one line",
-  text: "Hint explains the next idea and never touches your code. Next Step adds exactly one line, with the reason for it.",
+  text: <><strong>Hint explains; Next Step shows one action.</strong> A Hint helps you reason about the problem without changing your code. Next Step identifies one small programming move and explains why it belongs there.</>,
   beats: [{ ms: 700 }, { to: "hint", ms: 900 }, { to: "hint", click: true, ms: 2400 }, { to: "next", ms: 900 }, { to: "next", click: true, ms: 2600 }],
   demo: (pos) => <div className="d-panel">
     <p className="d-task">Print every reading in <code>readings</code>.</p>
@@ -138,7 +139,7 @@ const FRAMES = [
 ];
 const replay: Feature = {
   id: "replay", title: "Real Python, replayed step by step",
-  text: "Run uses real Python in your browser. Then move through the recorded steps to watch each value change.",
+  text: <><strong>Run real Python and inspect what happened.</strong> Replay the bounded execution record one step at a time. The highlighted line, variable value and printed output advance together so the result has a visible cause.</>,
   beats: [{ ms: 700 }, { to: "run", ms: 900 }, { to: "run", click: true, ms: 1100 }, ...FRAMES.map((_, i) => ({ to: "thumb", ms: i === FRAMES.length - 1 ? 2400 : 750 }))],
   demo: (pos) => {
     const f = Math.max(0, Math.min(FRAMES.length - 1, pos - 3)), frame = FRAMES[f], ran = pos >= 2;
@@ -162,7 +163,7 @@ const SENTENCES = ["Print the total.", "Start total at 0.", "Add each price to t
 const orderAt = (pos: number) => pos >= 7 ? [1, 2, 0] : pos >= 3 ? [1, 0, 2] : [0, 1, 2];
 const think: Feature = {
   id: "think", title: "Think it through, then the plan opens",
-  text: "Put the steps in the order you would work. When the order is right, the pseudocode plan unlocks.",
+  text: <><strong>Build the plan before reading its pseudocode.</strong> Move the supplied reasoning steps into an order that works. Once the structure is sound, the matching pseudocode opens for comparison.</>,
   beats: [{ ms: 700 }, { to: "slot-1", ms: 900 }, { to: "slot-1", click: true, ms: 500 }, { to: "slot-0", ms: 900 }, { ms: 500 },
     { to: "slot-2", ms: 900 }, { to: "slot-2", click: true, ms: 500 }, { to: "slot-1", ms: 900 }, { ms: 500 },
     { to: "check", ms: 900 }, { to: "check", click: true, ms: 2600 }],
@@ -192,7 +193,7 @@ const think: Feature = {
 
 const files: Feature = {
   id: "files", title: "Programs across several files",
-  text: "Advanced problems use functions, classes and modules. One file imports another, just like a real project.",
+  text: <><strong>See how two Python files work together.</strong> Switch between the file that defines a function and the file that imports it. The visible connection makes a small multi-file program easier to follow.</>,
   beats: [{ ms: 700 }, { to: "tab-cart", ms: 900 }, { to: "tab-cart", click: true, ms: 2000 }, { to: "tab-main", ms: 900 }, { to: "tab-main", click: true, ms: 1400 }, { to: "run", ms: 900 }, { to: "run", click: true, ms: 2400 }],
   demo: (pos) => {
     const cart = pos >= 2 && pos < 4;
@@ -209,7 +210,7 @@ const files: Feature = {
 const TESTS = [["total({\"tea\": 3, \"cake\": 5})", "8"], ["total({})", "0"], ["total({\"pen\": 2})", "2"]];
 const tests: Feature = {
   id: "tests", title: "Test cases, and an answer only after trying",
-  text: "Run also checks test cases, including the empty one. The reference answer appears only after your first run.",
+  text: <><strong>Try your code before opening the reference answer.</strong> Run several cases, including an empty collection, to check how your function behaves. The reference appears after an attempt so you can compare approaches.</>,
   beats: [{ ms: 700 }, { to: "run", ms: 900 }, { to: "run", click: true, ms: 700 }, { ms: 500 }, { ms: 500 }, { ms: 1100 }, { to: "answer", ms: 1000 }, { to: "answer", click: true, ms: 2600 }],
   demo: (pos) => <div className="d-panel">
     <div className="d-bar"><span className="d-btn d-run" data-at="run">▶ Run</span>
@@ -233,12 +234,11 @@ export const FEATURE_STAGES: Stage[] = [
 
 export function FeatureDemos() {
   return <section className="features" aria-label="What each stage offers" data-testid="feature-demos">
-    {FEATURE_STAGES.map((s, si) => <div key={s.id} className="feat-stage" data-stage={s.id}>
+    {FEATURE_STAGES.map((s, si) => <div key={s.id} className="feat-stage" data-stage={s.id} data-home-reveal="shown">
       <header className="feat-head">
         <span className="feat-num">0{si + 1}</span>
-        <h2>{s.name}</h2>
-        <span className="feat-who">{s.who}</span>
-        <Link className="feat-open" href={s.href}>Open {s.name}</Link>
+        <div className="feat-heading"><h2>{s.name}</h2><span className="feat-who">{s.who}</span></div>
+        <Link className="feat-open" href={s.href}>Open {s.name}<Chevron direction="right" /></Link>
       </header>
       {s.features.map((f) => <article key={f.id} className="feat-row" data-feature={f.id}>
         <DemoStage beats={f.beats} name={f.title}>{f.demo}</DemoStage>
