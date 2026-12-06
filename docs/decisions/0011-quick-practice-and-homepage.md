@@ -1,6 +1,6 @@
 # Approved decision: a livelier Quick Practice and a redesigned homepage
 
-Status: approved by the product owner on 2026-12-05 (PROMPTS 39–40); §3 revised by the owner the same day (PROMPTS 42–48). Specification sections 5.1, 5.2 and 7.5 are amended to match.
+Status: approved by the product owner on 2026-12-05 (PROMPTS 39–40); §3 revised by the owner the same day (PROMPTS 42–48). Specification sections 5.1, 5.2 and 7.5 are amended to match. §2 (the task screens) is superseded by [decision 0013](0013-quick-practice-rhythm.md) (2026-12-06): a Warm-up, one interaction per task shape, and the coding task moved to the finish page.
 
 ## Context
 
@@ -63,6 +63,16 @@ None of the following is a score. There are no points, stars, streaks, percentag
   The owner chose "two boxes + feature demos + road", and demos that play once, in English.
 
 **The homepage now has:**
+
+The owner later asked for fewer borders and dividing lines on the homepage, then reported that nested coloured frames still looked like borders. The feature demos have no enclosing frame or shadow. The two required entry boxes use soft gradients without outlines or heavy shadows. Focus outlines, status wording and the learning road remain visible.
+
+The owner then asked for the three feature-stage titles to stand out more, but later found their tinted backgrounds too abrupt and asked to restore the original treatment. The sticky Basics, Combined and Advanced headings now share the page background and familiar sans-serif type. Their titles remain a little larger than the original, with readable subtitles on narrow screens.
+
+The owner also asked for the short feature explanations to state their point clearly. Each of the nine scripted demos now leads with one bold, concrete learning takeaway, followed by a brief explanation of what the demo shows.
+
+The owner then asked for animated transitions between the homepage's functional parts. Quick Start, staged training, the three feature stages and the learning road reveal once when scrolled into view. This is a short visual transition within the existing freely scrollable page; it does not add a wizard, force a sequence or change the links. Sections remain readable without JavaScript and with reduced motion.
+
+The owner approved making Quick Start the homepage's main visual. Its heading and real Quick Practice preview are larger, and the preview is recaptured from the current Warm-up with a tight crop around one readable question. Staged training takes less space below it. The two entry routes and their behaviour remain the same.
 
 - **The shared dark style** and a slim top bar that stays on screen: the site name, Continue links (only when there is saved work) and **Practice path**.
 - **① Quick Start.** A wide box with "Learn Python by thinking in steps", "13 short tasks, one idea at a time. About ten minutes." and **Start Quick Practice**. On the right is a smaller picture of the real Quick Practice page. Clicking anywhere in the box starts a new Quick Practice. There is no Adjust here: length and topics are chosen inside Quick Practice under **New practice ▾**.

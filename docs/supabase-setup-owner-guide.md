@@ -14,23 +14,25 @@ It takes about 30 minutes. Everything here is free on Supabase's Free plan.
 2. Click **New project** and fill in:
    - **Name:** `beginner-python-test`. The owner chose to start with a test project (PROMPTS 68); it can become the production project once my checks pass.
    - **Database password:** click **Generate a password**, then save it in your password manager. You will rarely need it.
-   - **Region:** **Asia-Pacific (Sydney)**, which keeps Australian learners' data in Australia.
+   - **Region:** **Oceania (Sydney)**, the specific Sydney region. Do not choose Auto or the general Asia-Pacific region.
    - **Plan:** Free.
 3. Wait until the project says it is ready (1–2 minutes).
 
 ## 2. Create the database tables (5 minutes)
 
-The repository folder `supabase/migrations/` holds four SQL files. Run them **in this order**:
+The repository folder `supabase/migrations/` holds six SQL files. Run them **in this order**:
 
 1. `202610070001_private_learning_records.sql`
 2. `202610070002_sync_and_deletion.sql`
 3. `202612040001_snapshot_retention.sql`
 4. `202612040002_schedule_snapshot_retention.sql`
+5. `202612060001_quick_practice_v2.sql` (lets the new Quick Practice records save; decision 0013)
+6. `202612060002_quick_practice_v3.sql` (accepts the twelve-scene Quick Practice records; decision 0017)
 
 For each file:
 1. In Supabase, open **SQL Editor** → **New query**.
 2. In VS Code, open the file, select all (Ctrl+A), copy, and paste it into the editor.
-3. Click **Run**. It should say "Success. No rows returned."
+3. Click **Run**. The first three files should say "Success. No rows returned." The fourth returns one `schedule` row with a job ID.
 
 If a file shows an error, stop and send me the error message. It contains no secrets.
 
@@ -40,7 +42,9 @@ Then open **Database** → **Extensions** and check that **pg_cron** is enabled.
 
 1. **Authentication** → **Sign In / Providers**:
    - Turn on **Allow anonymous sign-ins**. Learners get an account without typing anything.
+   - Turn on **Allow manual linking**. Supabase requires it to convert an anonymous learner to an email account.
    - Make sure **Email** is enabled, so learners can later add an email to keep their progress.
+   - The default confirmation-link email is sufficient. Do not set up custom SMTP or an email hook just to edit its template.
 2. **Authentication** → **URL Configuration**:
    - **Site URL:** `https://beginner-coding-website.vercel.app`
    - **Redirect URLs**, add:
@@ -60,9 +64,9 @@ Then open **Database** → **Extensions** and check that **pg_cron** is enabled.
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | the Project URL | Production, Preview |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the publishable key | Production, Preview |
-| `SUPABASE_SECRET_KEY` | the secret key | Production, Preview; tick **Sensitive** |
+| `SUPABASE_SECRET_KEY` | the secret key | Production, Preview; choose **Secret** |
 
-3. **Don't redeploy yet.** The new settings take effect on the next deployment, and that should happen only after the checks below pass on a preview link.
+3. **Don't redeploy Production yet.** New settings take effect only on a new deployment. After the database and local checks pass, redeploy a **Preview** deployment for the hosted checks.
 
 ## 5. Let me test it before it goes live
 
@@ -78,7 +82,7 @@ Then open **Database** → **Extensions** and check that **pg_cron** is enabled.
    - check that the tables, security rules and the 90-day clean-up job exist;
    - test, with two separate test accounts, that neither can read or change the other's records;
    - test guest learning, cloud saving, reload, export and deletion on a preview link, before anything changes on the public site.
-3. **Your part of the test:** on the preview link, add **your own email** to a test account, then click the link in the email you receive. This checks that "keep my progress" works with a real inbox. I'll tell you when.
+3. **Your part of the test:** on the preview link, add **your own email** to a test account, then open the confirmation link from the email in the same browser. It returns to the preview's `/data` page. This checks that "keep my progress" works with a real inbox. I'll tell you when. Never send the link or a verification code to me.
 
 ## 6. Afterwards
 

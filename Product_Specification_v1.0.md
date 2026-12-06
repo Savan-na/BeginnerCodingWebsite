@@ -102,6 +102,8 @@ The product owner and content author need a small, versioned authoring system wi
 
 Design for desktop or laptop use in V0.1, including keyboard navigation, readable text, visible focus, reduced motion, and colour-independent status. English is the initial interface language. Students may have inconsistent internet access; a loaded session should keep working locally where practical, with an honest save status.
 
+Directional interface controls use the shared chevron style ([decision 0014](docs/decisions/0014-directional-controls.md)). Authored pseudocode and rule symbols retain their mathematical and learning meanings.
+
 ---
 
 ## 3. Non-negotiable learning and UX principles
@@ -236,12 +238,14 @@ The workspace may occupy more time than a micro-interaction. Ten minutes is an i
 - An unfinished practice is kept and offered as **Continue your last practice**.
 - **New practice** in the practice page's top bar asks for confirmation first.
 - **Adjust**, inside Quick Practice under **New practice ▾**, offers 10, 13 or 15 tasks and a Mixed, Variables or Loops scope. Options the authored pool cannot fill are shown disabled, with the reason. Mixed includes the short tasks for the broader decision 0008 topics; Loops includes only while and nested loops among them, and Variables includes none (decision 0011 stage 4).
-- **Presentation:**
-  - a new practice opens by dealing its task cards;
-  - progress is a trail of stepping stones, one per task, with quiet orientation ("Task 5 of 13");
-  - each task is one card with a plain-words title and large choice buttons;
-  - a right answer gets a brief reveal of why, and a wrong one gets "Not quite" with retry;
-  - the finish shows capability cards and a **Shuffle a new practice** action.
+- **Presentation** (revised by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md)):
+  - a practice opens with a **Warm-up** of five one-tap questions on basics;
+  - progress is a thin segmented bar with quiet orientation ("Task 5 of 13");
+  - each task is one card with one heading. Its form has its own action: tap, sort into groups, click in the code, change a value in the code, type the output, or order cards. Tasks without a typed answer check themselves once every answer is given;
+  - a right answer gets a brief reveal of why, and a wrong one gets "Not quite" with retry. In the Warm-up only, a correct answer automatically animates to the next question after that reveal; an incorrect answer stays on the question, marks it and its card red for three seconds, then gives the card a small horizontal shake. Left and right chevrons beside the question allow manual review and movement after an answer. Motion is off under reduced motion. Other tasks remain learner-advanced;
+  - task-level **Previous task** and **Next task** use persistent left/right chevrons without visible text. They retain accessible names and keyboard operation. The left chevron is disabled on the first task; the right chevron is disabled until continuation is available. On the last task, the right chevron is named **Finish session**;
+  - the first practice may present three adjacent authored tasks in one small story when they share a context and pattern: connect roles, predict output, then build the working code order ([decision 0015](docs/decisions/0015-quick-practice-mini-scene.md)). The story is presentation only and does not change session assembly, answers or evidence;
+  - the finish offers the practice's **challenge**, a real program to write, as well as capability cards and a **Shuffle a new practice** action.
 - None of this is a score, and all motion is off under reduced motion.
 
 **Acceptance:** A generated session contains 10–15 task instances, no interaction form appears more than three times, and a learner can always see what the next action is.
@@ -353,11 +357,12 @@ Implement a compact set that covers the learning objectives:
 | Quick Select | Choose a computational signal or operation. | Recognition. |
 | Sequence / Code Arrange | Arrange authored steps or rectangular code-line cards in execution order; Code Arrange also requires meaningful indentation depth. | Logic construction/decomposition; distinct from syntax recall. |
 | Prediction | Predict output or a variable after execution. | Execution. |
-| Keyword Mapping | Link prompt phrases to roles or code operations. | Language mapping. |
+| Keyword Mapping | Link prompt phrases to roles or code operations. Group sorting supports dragging phrases into role zones, with a keyboard-accessible select-then-place path (decision 0013). | Language mapping. |
 | Bug Hunt | Identify a specific defect or boundary issue. | Debugging. |
 | Manipulation | Adjust a value, loop bound, or logic piece and observe consequences. | Causal understanding. |
 | Problem Workspace | Build and run a real program. | Implementation and explanation. |
 | Rematch/Transfer | Solve the same pattern in a different context with less assistance. | Independence and transfer. |
+| Warm-up (decision 0013) | Answer five quick one-tap questions on basics at the start of a practice. | Orientation only; no skill evidence. |
 
 Practice Timer is an optional presentation mode over an eligible short interaction, not a new form or curriculum item. It starts at 00:00 and counts up. There is no countdown, deadline, automatic timeout or time-triggered submission. The learner chooses **Finish task**, which freezes elapsed time; do not call that control Stop, which terminates Python execution. Timing is orientation and optional bounded learning metadata, not pressure. Eligibility requires prior untimed orientation/practice; sparse use must retain an untimed help path. Elapsed time cannot affect correctness, mastery, completion classification or public comparison, and must not produce speed rankings or shame language. Engineering limits on Python execution remain separate and unchanged.
 
@@ -368,7 +373,7 @@ Practice Timer is an optional presentation mode over an eligible short interacti
 1. Choose a target topic and a small set of skills based on recent evidence or a first-session default.
 2. Include recognition/decomposition before implementation for an unseen pattern.
 3. Include at least one prediction or trace task before or after workspace work.
-4. Include exactly one substantial Problem Workspace item in a standard session.
+4. Include exactly one substantial Problem Workspace item in a standard session. *Amended by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md):* the workspace is not a task but the practice's **challenge**, chosen by the same rules and offered on the finish page after the short tasks. Its evidence is recorded against the practice. The first task is a Warm-up of five one-tap questions, which creates no skill evidence.
 5. Prefer a new context for a rematch if the learner previously used code-revealing support.
 6. Shuffle among eligible authored candidates using a stored session seed.
 7. Reject a candidate if its inclusion would exceed three uses of a form, violate a prerequisite, or repeat the same prompt too soon.

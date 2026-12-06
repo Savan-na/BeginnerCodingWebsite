@@ -724,3 +724,70 @@ The owner asked me to finish everything I can do alone, then send them their own
 - **Tests:** `e2e/feedback-link.spec.ts` covers the homepage, a problem page and Your data.
 - **Checks:** typecheck, lint, content validation, 1,727 unit tests and the build all passed; full browser suite 168 passed, 1 failed. The failure is in `e2e/learning-summary.spec.ts` and is intermittent: run alone, a different test in that file failed once in two rounds. It also fails without this change (with the change stashed and the site rebuilt: 7 passed, 1 failed in three rounds). So it is an existing flaky test, not caused by this work; to be investigated separately.
 - The owner asked to commit and push. Pushing `main` publishes the code zones and the Feedback link.
+- **Pushed** 13c06fb to `release/v0.1-readiness` and fast-forwarded `main` (which also brought 9b6204b and f2d5982). Production checks on Vercel:
+  - the release smoke test passed in all 5 browsers;
+  - `e2e/code-zones.spec.ts` and `e2e/feedback-link.spec.ts` passed against the live site.
+
+## 2026-12-06 · Quick Practice: Warm-up, varied interactions, challenge program (PROMPTS 71–73, decision 0013)
+
+- **Request (PROMPTS 71):** Quick Practice is dull, and the page has too many bordered buttons.
+- **Owner decisions (PROMPTS 72–73):**
+  - a Warm-up round, then varied interactions;
+  - no coding task inside Quick Practice;
+  - the finish page recommends a real program, which still records evidence;
+  - the visual clean-up as proposed.
+- **Recorded in** [decision 0013](docs/decisions/0013-quick-practice-rhythm.md). Specification §5, §7.2 and §7.3 item 4 are amended, and decision 0011 notes that its §2 is superseded.
+- **Session policy v2 (`session-orchestration-v2`):**
+  - Task 1 is a Warm-up of five one-tap questions, drawn by seed from 32 authored questions (`content/interactions/warm-up.ts`). The questions are filtered by topic and by what the learner has been introduced to, so a first practice uses beginner-safe questions only.
+  - Warm-up answers are kept but create no skill evidence.
+  - The other tasks are short tasks and Code Arrange.
+  - The planner picks one eligible Problem Workspace as the practice's *challenge*. It is not a task. The finish page offers it as "Write a real program". Finishing it records workspace evidence under the practice and returns to the finish page.
+  - Saved v1 practices still open as before.
+- **Interactions:** `features/interactions/quick-task.tsx` and `lib/presentation/quick-task-shape.ts`. Each task shape has its own interaction:
+  - tap to answer;
+  - sort cards into groups;
+  - click the line or fragment in the code (Bug Hunt);
+  - change the value in the code, which runs for real (Manipulation);
+  - type the output in a console line (Prediction);
+  - move cards up and down, or drag them (Sequence).
+  Evaluation and evidence rules are unchanged.
+- **Look:**
+  - borderless choices;
+  - one heading per task;
+  - a thin progress bar with "Task 5 of 13";
+  - text buttons for secondary actions (`app/session.css`).
+- **Cloud:** new migration `supabase/migrations/202612060001_quick_practice_v2.sql` accepts v1 and v2 practice records. **The owner must run it on the test Supabase project** (owner guide, step 2, migration 5 of 5).
+- **Bug found by the tests and fixed:** after a reload, a finished Warm-up lost the last question's feedback. The component read the last draft (4 answers) instead of the submitted 5.
+- **Tests:**
+  - new `unit/quick-practice-v2.test.ts` (8);
+  - new `e2e/quick-practice-v2.spec.ts` covers each interaction shape: wrong answer, retry, then right. It also checks that every Warm-up answer claiming program output matches real Python (AC-28).
+  - Rewritten for v2: `unit/session.test.ts` and `e2e/session.spec.ts`. Updated: `unit/learning-evidence.test.ts`, the cloud unit tests and `e2e/learning-summary.spec.ts` (rematch through the challenge). Also updated: the cloud, homepage, presentation and practice-clarity browser tests.
+  - Shared helpers: `tests/unit/warm-up-fixture.ts` and `tests/e2e/quick-answer.ts`.
+- **Test environment note:** `.env.local` now holds the test Supabase project's URL and publishable key. The browser tests assume cloud saving is off, so the test build is made with those two values blanked (`NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY= npm run build`). The production build output was checked and does not contain the project address.
+- **Checks:** typecheck and lint clean; content validation passed (32 Warm-up questions); 1,739 unit tests passed; production build passed; the secret audit passed. **The full browser suite passed: 397 of 397**, run against the build with the cloud values blanked.
+- Not committed or pushed. Waiting for the owner to look at it and say so.
+
+## 2026-12-06 · Open items on the homepage, full re-check (PROMPTS 74, decision 0016)
+
+- **Owner instructions (PROMPTS 74):**
+  - The owner's screen-reader check found no major problems. The full test moves to the next phase.
+  - Hosted testing moves to the next phase.
+  - The legal check will be done later. This is recorded explicitly in decision 0016, `docs/open-items.md` and `docs/acceptance-evidence.md`.
+  - Show all unfinished work at the bottom of the homepage, in English.
+  - Re-check the homepage and the whole project, then give a link to the latest homepage before commit and push.
+- **Built:**
+  - `lib/presentation/open-items.ts`: the single list.
+  - `features/homepage/open-items.tsx`: the "Not finished yet" section, the last section of the homepage.
+  - `app/home.css`: its styles.
+  - `docs/open-items.md`: the detail, with who acts on each item.
+  - `docs/decisions/0016-open-items-on-homepage.md`: the decision.
+  - New test in `e2e/homepage.spec.ts`.
+- **Found in the working tree:** another agent (commits signed "Codex": 2951b6c and 190e1a0, Supabase email handling, already pushed to the release branch) left uncommitted work for decisions 0014 (chevron controls) and 0015 (Quick Practice mini scene). I did not change it. The next commit would include it, so the owner is told before committing.
+- **Full re-check (all in English):**
+  - typecheck and lint clean;
+  - content validation passed;
+  - secret audit passed (314 files);
+  - 1,741 unit tests passed;
+  - production build passed, with the cloud values blanked;
+  - **full browser suite 402 of 402 passed**, including the new open-items test and the other agent's mini-scene tests.
+- **Preview:** the latest build is served on this computer at http://localhost:3000 for the owner to review. Nothing is committed or pushed yet.
