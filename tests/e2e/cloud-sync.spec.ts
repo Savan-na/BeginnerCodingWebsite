@@ -1,10 +1,14 @@
 import {test,expect,type Page} from "@playwright/test";
 import { tapWarmUp } from "./quick-answer";
 import {readFile} from "node:fs/promises";
+import nextEnv from "@next/env";
 import {sessionWrites} from "../../lib/persistence/cloud/project";
+import {cloudConfig} from "../../lib/persistence/cloud/config";
 import {planSession} from "../../lib/session/planner";
 import {startSession} from "../../lib/session/state";
 const epoch="11111111-1111-4111-8111-111111111111",owner="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",generation="22222222-2222-4222-8222-222222222222";
+nextEnv.loadEnvConfig(process.cwd());
+const syncProject=cloudConfig(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)?.url??"local";
 /** Raw export: the full Your data controls where a page has them, otherwise the footer's Report & data panel (decision 0009). */
 async function exportData(page:Page){const full=page.getByRole("button",{name:"Export learning data",exact:true});if(await full.count()){await full.first().press("Enter");return;}await page.getByRole("button",{name:/^Report & data/}).press("Enter");await page.getByRole("button",{name:/^Download raw data \(JSON\)/}).press("Enter");}
 const planned=planSession("first-session-v1");if(planned.kind!=="plan")throw Error(planned.message);const row=sessionWrites(startSession(planned.plan,epoch,"2026-10-08T00:00:00.000Z"))[0];
@@ -41,8 +45,8 @@ test("loaded offline session keeps meaningful interactions, evidence and export 
 test("reload resumes an already-confirmed interrupted device deletion before history import",async({page})=>{
   await page.goto("/");await page.getByRole("link",{name:"Start Quick Practice",exact:true}).press("Enter");await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
   // Explicit crash fixture: confirmation/intent was recorded but device cleanup had not committed.
-  await page.evaluate(async owner=>{const m=await import(/* webpackIgnore: true */ "/vendor/persistence/sync.js" as string),store=await m.openSyncStore("local");await store.deleteLocal(owner,crypto.randomUUID(),new Date().toISOString());store.close();},owner);
-  await page.reload();await expect(page).toHaveURL(/learning-data=pending-cloud/);await expect(page.getByTestId("learner-data-notice")).toContainText("Cloud deletion is pending");const result=await page.evaluate(async()=>{const m=await import(/* webpackIgnore: true */ "/vendor/persistence/sync.js" as string),store=await m.openSyncStore("local");try{return await store.read();}finally{store.close();}});expect(result.deletion.deviceCleared).toBe(true);expect(result.deletion.owner).toBe(owner);expect(result.items).toEqual({});
+  await page.evaluate(async ({owner,project})=>{const m=await import(/* webpackIgnore: true */ "/vendor/persistence/sync.js" as string),store=await m.openSyncStore(project);await store.deleteLocal(owner,crypto.randomUUID(),new Date().toISOString());store.close();},{owner,project:syncProject});
+  await page.reload();await expect(page).toHaveURL(/learning-data=pending-cloud/);await expect(page.getByTestId("learner-data-notice")).toContainText("Cloud deletion is pending");const result=await page.evaluate(async project=>{const m=await import(/* webpackIgnore: true */ "/vendor/persistence/sync.js" as string),store=await m.openSyncStore(project);try{return await store.read();}finally{store.close();}},syncProject);expect(result.deletion.deviceCleared).toBe(true);expect(result.deletion.owner).toBe(owner);expect(result.items).toEqual({});
 });
 test("incompatible sync metadata stays intact while learning and best-local export work; explicit deletion removes it",async({page})=>{
   const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.goto("/");
