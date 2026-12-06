@@ -51,14 +51,14 @@ test("output and rule are judged separately, and completion survives reload", as
   await page.reload(); await ready(page);
   // The default is now the first unfinished problem, and the earlier one stays completed.
   await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_store_value");
-  await page.getByRole("button", { name: "Choose problem ▾" }).click();
+  await page.getByRole("button", { name: "Choose problem" }).click();
   await expect(page.getByRole("button", { name: /Put the lines in order\s*, completed/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Store a value\s*, not started/ })).toBeVisible();
 });
 
 test("the picker works by keyboard and closes after a choice", async ({ page }) => {
   await page.goto("/practice-path"); await ready(page);
-  const toggle = page.getByRole("button", { name: "Choose problem ▾" });
+  const toggle = page.getByRole("button", { name: "Choose problem" });
   await toggle.focus(); await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
@@ -92,7 +92,7 @@ test("the problem's rule is open beside the problem, and only the rules it uses 
 
 test("Combined opens a workspace directly, and the learner can switch and return", async ({ page }) => {
   await page.goto("/practice-path"); await ready(page);
-  await page.getByRole("button", { name: "Choose problem ▾" }).click();
+  await page.getByRole("button", { name: "Choose problem" }).click();
   await page.getByTestId("problem-picker").getByRole("button", { name: /Write text/ }).click();
   await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_text");
 
@@ -100,7 +100,7 @@ test("Combined opens a workspace directly, and the learner can switch and return
   await expect(page).toHaveURL(/\/problem\/add-two-numbers\?from=path$/);
   const bar = page.getByTestId("practice-path-bar");
   await expect(bar.getByRole("link", { name: /Combined/ })).toHaveAttribute("aria-current", "page");
-  await bar.getByRole("button", { name: "Choose problem ▾" }).click();
+  await bar.getByRole("button", { name: "Choose problem" }).click();
   await page.getByRole("link", { name: /Total student marks/ }).click();
   await expect(page).toHaveURL(/\/problem\/student-marks-total\?from=path$/);
 

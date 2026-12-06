@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { PracticePath } from "../../content/schema/practice";
 import { combinedOf } from "../../lib/practice/practice-policy";
 import { validatedAdvancedProblems, validatedPracticePath } from "./practice-content";
+import { Chevron } from "../ui/chevron";
 
 /**
  * Practice path navigation (decision 0007, Section 5.5 and Amendment A; owner plan PROMPTS 15–16).
@@ -47,7 +48,7 @@ export function ModeSwitch({ current, combinedHrefValue }: { current: PracticeMo
   </nav>;
 }
 
-/** "Choose problem ▾": opens a list; any choice inside it, Escape or a click outside closes it. */
+/** Choose problem opens a list; any choice inside it, Escape or a click outside closes it. */
 export function PickerMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null), panel = useRef<HTMLDivElement>(null);
@@ -64,7 +65,7 @@ export function PickerMenu({ children }: { children: ReactNode }) {
     if (event.target instanceof Element && event.target.closest("a, button")) { setOpen(false); toggle.current?.focus(); }
   };
   return <div className="picker">
-    <button ref={toggle} aria-expanded={open} aria-controls="problem-picker" onClick={() => setOpen(!open)}>Choose problem ▾</button>
+    <button ref={toggle} aria-expanded={open} aria-controls="problem-picker" onClick={() => setOpen(!open)}>Choose problem <Chevron direction={open ? "up" : "down"} /></button>
     {open && <div ref={panel} id="problem-picker" className="picker-panel" data-testid="problem-picker" onClick={chosen}>{children}</div>}
   </div>;
 }
@@ -118,7 +119,7 @@ export function WorkspaceNav() {
 }
 
 /**
- * "Next problem →" on a Combined workspace opened from the practice path (decision 0010): the next
+ * Next problem on a Combined workspace opened from the practice path (decision 0010): the next
  * Combined problem in path order, or null outside the path or on the last one.
  */
 export function useNextCombined(): { href: string; title: string } | null {

@@ -1,5 +1,6 @@
 "use client";
 import { BoundaryFeedback } from "../teaching-errors/boundary-feedback";
+import { Chevron } from "../ui/chevron";
 import { sameAssessmentSnapshot } from "../../lib/assessment/correlation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PythonEditor, type PythonEditorHandle, type EditorZones } from "./python-editor";
@@ -334,7 +335,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
               {teachingError && (teachingError.status === "explained" || teachingError.status === "unsupported") && <p className="error-reassurance">Errors are normal. They tell you what to check next.</p>}
               {currentRun && problem.id==="collection_boundary_repair" && <BoundaryFeedback problem={problem} source={source} result={runtime.result} />}
               {currentRun && <><AssessmentResults value={assessment} />{attemptId && <AttemptResult value={classification} />}</>}
-              {bothPass && sessionContinue && <button className="primary continue-action" disabled={sessionContinue.busy} onClick={sessionContinue.run}>{sessionContinue.last ? "Finish the session →" : "Continue to the next task →"}</button>}
+              {bothPass && sessionContinue && <button className="primary continue-action" disabled={sessionContinue.busy} onClick={sessionContinue.run}>{sessionContinue.last ? "Finish the session" : "Continue to the next task"} <Chevron direction="right" /></button>}
             </>}
           </div>
         </div>

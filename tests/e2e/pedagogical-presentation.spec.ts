@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { choice } from "./choice";
+import { answerTask, answerWarmUp } from "./quick-answer";
+import { validateM12Bundle } from "../../content/m12-bundle";
+import { openLegacyQuickPractice } from "./legacy-quick-practice";
+const bundle = validateM12Bundle();
 
 test("data page separates guest status, export and deletion; homepage reflows without the data panel", async ({ page }) => {
   // Decision 0011 §3: the full account and data panel lives on /data; the homepage keeps the compact footer.
@@ -70,17 +73,19 @@ test("actual reassignment inspection shows 7 then 9, structured answer feedback,
 });
 
 test("Quick Practice labels its knowledge point and keeps retry and explicit Next task", async ({ page }) => {
-  await page.goto("/session?start=1");
-  await expect(page.getByTestId("knowledge-point")).toHaveText("Knowledge point: Assignment");
-  await expect(page.getByRole("button", { name: "Next task", exact: true })).toBeDisabled();
-  await choice(page,"Receiving name","print");
-  await page.getByRole("button", { name: "Check answer", exact: true }).press("Enter");
-  await expect(page.getByTestId("feedback-verdict")).toHaveText("Not quite");
-  await expect(page.getByTestId("feedback-answer")).toHaveText("Correct answer: score");
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 13");
-  await choice(page,"Receiving name","score");
-  await page.getByRole("button", { name: "Check answer", exact: true }).press("Enter");
-  await expect(page.getByTestId("feedback-verdict")).toHaveText("Correct");
+  await openLegacyQuickPractice(page);
+  await answerWarmUp(page);
   await page.getByRole("button", { name: "Next task", exact: true }).press("Enter");
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 2 of 13");
+  await expect(page.getByTestId("session-progress")).toContainText("Task 2 of 13");
+  await expect(page.getByTestId("task-type")).toContainText("Assignment");
+  await expect(page.getByRole("button", { name: "Next task", exact: true })).toBeDisabled();
+  const item = bundle.micros.find((m) => m.id === "micro_py_assignment_role")!;
+  await answerTask(page, item, { name: "print" });
+  await expect(page.getByTestId("feedback-verdict")).toHaveText("Not quite");
+  await expect(page.getByTestId("feedback-answer")).toHaveText("Answer: score");
+  await expect(page.getByTestId("session-progress")).toContainText("Task 2 of 13");
+  await answerTask(page, item);
+  await expect(page.getByTestId("feedback-verdict")).toHaveText("Right");
+  await page.getByRole("button", { name: "Next task", exact: true }).press("Enter");
+  await expect(page.getByTestId("session-progress")).toContainText("Task 3 of 13");
 });

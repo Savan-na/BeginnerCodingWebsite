@@ -53,7 +53,7 @@ for (const w of [...whileWorkspaces, ...templateWorkspaces]) test.describe(w.pro
 
 test("the Combined picker lists the new topics and opens them", async ({ page }) => {
   await page.goto("/problem/add-two-numbers?from=path"); await ready(page);
-  await page.getByTestId("practice-path-bar").getByRole("button", { name: "Choose problem ▾" }).click();
+  await page.getByTestId("practice-path-bar").getByRole("button", { name: "Choose problem" }).click();
   for (const title of ["Weeks to reach a savings goal", ...templateWorkspaces.map((w) => w.problem.title)]) await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   await page.getByRole("link", { name: /A bank account class/ }).click();
   await expect(page).toHaveURL(/\/problem\/bank-account\?from=path$/);

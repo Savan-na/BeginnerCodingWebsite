@@ -1,6 +1,7 @@
 "use client";
 import { useState, type DragEvent, type ReactNode } from "react";
 import { checkArrangement, moveCard, placeCard, type ArrangeCard, type ArrangeFinding, type Arrangement, type WrongArrangeCard } from "../../lib/practice/arrange-check";
+import { Chevron } from "../ui/chevron";
 
 type Card = ArrangeCard;
 type Wrong = WrongArrangeCard;
@@ -51,11 +52,11 @@ export function ArrangeBoard({ name, cards, wrong, withDepth, state, onChange, r
           <span className="arrange-grip" aria-hidden="true">⋮⋮</span>
           <span className="arrange-text">{content(id)}{withDepth && <span className="arrange-depth"> · {depthLabel[depth]}</span>}</span>
           <span className="arrange-controls">
-            <button aria-label={`Move up: ${text}`} disabled={index === 0} onClick={() => act(id, "up")}>↑</button>
-            <button aria-label={`Move down: ${text}`} disabled={index === state.order.length - 1} onClick={() => act(id, "down")}>↓</button>
+            <button aria-label={`Move up: ${text}`} disabled={index === 0} onClick={() => act(id, "up")}><Chevron direction="up" /></button>
+            <button aria-label={`Move down: ${text}`} disabled={index === state.order.length - 1} onClick={() => act(id, "down")}><Chevron direction="down" /></button>
             {withDepth && <>
-              <button aria-label={`Outdent: ${text}`} disabled={depth === 0} onClick={() => act(id, "outdent")}>←</button>
-              <button aria-label={`Indent: ${text}`} disabled={depth === 2} onClick={() => act(id, "indent")}>→</button>
+              <button aria-label={`Outdent: ${text}`} disabled={depth === 0} onClick={() => act(id, "outdent")}><Chevron direction="left" /></button>
+              <button aria-label={`Indent: ${text}`} disabled={depth === 2} onClick={() => act(id, "indent")}><Chevron direction="right" /></button>
             </>}
             {wrong.length > 0 && <button aria-label={`Not needed: ${text}`} onClick={() => act(id, "aside")}>✕</button>}
           </span>

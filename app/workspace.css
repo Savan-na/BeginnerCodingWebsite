@@ -375,7 +375,7 @@ main.workspace-page, main.practice-page {
 .site-footer p { margin: 0; }
 .site-footer a { color: var(--brand); font-weight: 600; }
 .site-footer .footer-data { display: flex; align-items: center; gap: 8px; }
-/* Decision 0009: one "Report & data ▾" button opens a small panel above the footer; its status stays inside the panel. */
+/* Decision 0009: one Report & data button opens a small panel above the footer; its status stays inside the panel. */
 .site-footer .footer-data { position: relative; }
 .site-footer .report-data-panel { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 50; width: 300px; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: #fff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 6px; box-shadow: 0 10px 30px #0003; text-align: left; }
 body:has(main.workspace-page, main.practice-page) .site-footer .report-data-panel { background: #252526; color: #e2e2e2; border-color: #3c3c3c; box-shadow: 0 10px 30px #000a; }

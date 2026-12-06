@@ -1,6 +1,7 @@
 import type { HintDefinition, HintReveal } from "./evidence";
 import { hintLabels } from "./evidence";
 import type { ReactNode } from "react";
+import { Chevron } from "../ui/chevron";
 
 /** Category descriptions are interface copy, not hint content; hint text is always authored. */
 const describe: Record<HintDefinition["category"], string> = {
@@ -22,13 +23,13 @@ export function HintPanel({ hints, selected, onReveal, children }: { hints: Hint
     <div className="help-split">
       <div className="help-list">
         <div className="hint-categories" role="group" aria-label="Hint categories">
-          <span className="hint-scale" aria-hidden="true">Lighter →</span>
+          <span className="hint-scale" aria-hidden="true">Lighter <Chevron direction="right" /></span>
           {ordered.map((hint) => <button key={hint.id} aria-label={hintLabels[hint.category]} aria-describedby={`hint-describe-${hint.id}`} aria-pressed={selected?.id === hint.id} onClick={() => onReveal(hint)}>
             <span>{hintLabels[hint.category]}</span>
             <span className="hint-strength" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= hint.strength ? "on" : undefined} />)}</span>
             <span className="hint-describe" id={`hint-describe-${hint.id}`}>{describe[hint.category]} · strength {hint.strength} of 5</span>
           </button>)}
-          <span className="hint-scale" aria-hidden="true">→ Stronger</span>
+          <span className="hint-scale" aria-hidden="true"><Chevron direction="right" /> Stronger</span>
           <span className="spacer" />{children}
         </div>
       </div>

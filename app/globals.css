@@ -129,7 +129,8 @@ dialog::backdrop { background: #102e26aa; }
 .flow-process { background: #eef2fb; border-color: #afc0e0; }
 .flow-store { background: #fff5e4; border-color: #dcc18d; }
 .flow-output { background: #f4effa; border-color: #c8b9dc; }
-.flow-arrow { display: block; text-align: center; line-height: 19px; color: #526c65; }
+.flow-arrow { display: inline-flex; align-items: center; justify-content: center; color: #526c65; }
+.flow-arrow .chevron-icon { width: 16px; height: 16px; }
 .learning-workspace .pseudocode-list { margin: 8px 0; }
 .learning-workspace .pseudocode-list li { margin: 3px 0; }
 .pseudocode-list button { font: .85rem/1.4 Consolas, monospace; border: 0; background: #f3f6f5; padding: 3px 8px; }
@@ -283,3 +284,4 @@ footer.homepage-data-card { border: 1px solid #cbdad4; border-radius: 18px; back
 .answer-feedback > strong { font-size: 1.1rem; }.answer-feedback p { margin: 10px 0 0; line-height: 1.6; }
 [data-testid="learning-session"] > .controls { border-top: 1px solid #d7e0db; margin-top: 24px; padding-top: 20px; justify-content: space-between; }
 @media (max-width: 700px) { .demo-understanding, .data-action-grid { grid-template-columns: 1fr; }.execution-story li { grid-template-columns: 1fr; }.micro-task { padding: 20px; }footer.homepage-data-card { padding: 20px; } }
+.chevron-icon { display: inline-block; width: 1.25em; height: 1.25em; flex: none; vertical-align: -.2em; }

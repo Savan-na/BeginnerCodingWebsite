@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Chevron } from "../ui/chevron";
 
 /**
  * Parts shared by every problem page: Basics, Combined and Advanced (decision 0010). Each part has
@@ -99,14 +100,14 @@ export function ResultsTabList({ tabs, tab, onTab, prefix }: { tabs: readonly { 
   </div>;
 }
 
-/** "Collapse ▾" / "Expand ▴" at the right of every results bar. */
+/** Collapse / Expand at the right of every results bar. */
 export function CollapseButton({ open, onToggle, controls }: { open: boolean; onToggle: () => void; controls: string }) {
-  return <button className="bar-button" aria-expanded={open} aria-controls={controls} onClick={onToggle} data-testid="results-toggle">{open ? "Collapse ▾" : "Expand ▴"}</button>;
+  return <button className="bar-button" aria-expanded={open} aria-controls={controls} onClick={onToggle} data-testid="results-toggle">{open ? "Collapse" : "Expand"} <Chevron direction={open ? "down" : "up"} /></button>;
 }
 
-/** "Next problem →" after completing, in the results bar of every page. */
+/** Next problem after completing, in the results bar of every page. */
 export function NextProblem({ title, onNext, href }: { title: string | null; onNext?: () => void; href?: string }) {
-  const label = <>Next problem →{title && <span className="sr-only">: {title}</span>}</>;
+  const label = <>Next problem <Chevron direction="right" />{title && <span className="sr-only">: {title}</span>}</>;
   return href ? <Link className="next-problem" href={href} title={title ?? undefined} data-testid="next-problem">{label}</Link>
     : <button className="next-problem" onClick={onNext} title={title ?? undefined} data-testid="next-problem">{label}</button>;
 }

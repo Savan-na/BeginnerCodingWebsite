@@ -12,6 +12,7 @@ import type { NextStepEvent } from "../../lib/contracts/next-step-flow";
 import { presentationFor } from "../../content/variables/workspace-profiles";
 import { validateLearnerPresentation } from "../../content/schema/learner-presentation";
 import { AverageFlow } from "./average-flow";
+import { Chevron } from "../ui/chevron";
 import { WorkspaceHandoff, type SessionContinue } from "../session/workspace-handoff";
 import { AnatomyAnnotation } from "./anatomy-annotation";
 import type { WorkspaceFindingsReader } from "../../lib/contracts/workspace-findings";
@@ -134,12 +135,12 @@ function ActiveProblemWorkspace({ problem, record, continuity, status, notice, o
     <p><span className="goal-kicker">{goal.kicker}</span> <span className="goal-text">{goal.text}</span></p>{goal.detail&&<p className="note">{goal.detail}</p>}
   </section>;
   // Top of the right side: problem language → programming logic → code intentions.
-  const plan = <PlanRegion sub="words → logic → code" className="reasoning" open={planOpen} onOpen={setPlanOpen} allBright={allBright} onAllBright={(on)=>{setAllBright(on);if(on)setFocusMode(false);}}
+  const plan = <PlanRegion sub="words › logic › code" className="reasoning" open={planOpen} onOpen={setPlanOpen} allBright={allBright} onAllBright={(on)=>{setAllBright(on);if(on)setFocusMode(false);}}
     before={<button className="bar-button" aria-pressed={focusMode} onClick={()=>{setFocusMode(v=>!v);if(!focusMode)setAllBright(false);}}>{focusMode?"Show full workspace":"Focus on a step"}</button>}>
       {goalCard}
       <div className="plan-lane"><span className="lane-label" aria-hidden="true">Logic</span>
         {problem.patternId==="builtin_average_store_output" ? <AverageFlow presentation={presentation} node={node} /> : <ol className="logic-flow" aria-label="Programming logic">{presentation.flow.map((item, index) => <li key={item.id}>
-          {index > 0 && <span className="flow-arrow" aria-hidden="true">→</span>}{node(item)}
+          {index > 0 && <span className="flow-arrow" aria-hidden="true"><Chevron direction="right" /></span>}{node(item)}
         </li>)}</ol>}
       </div>
       <details className="plan-lane" open={scaffold==="guided"}><summary>Pseudocode</summary>

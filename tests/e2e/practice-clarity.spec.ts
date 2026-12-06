@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { validateM12Bundle } from "../../content/m12-bundle";
 import { planSession } from "../../lib/session/planner";
 import { startSession, submitTask, finishTask, navigateTask } from "../../lib/session/state";
+import { warmUpItems } from "../../content/interactions/warm-up";
 
 const bundle = validateM12Bundle();
 async function start(page: Page) {
@@ -23,13 +24,12 @@ test("landing explains the flow and keyboard entry opens a task with its orienta
   await expect(page.getByRole("heading", { name: "Advanced", exact: true })).toBeAttached();
   await expect(page.getByTestId("roadmap").locator(".stop-link")).toHaveCount(16);
   await page.getByRole("link", { name: "Start Quick Practice", exact: true }).press("Enter");
-  // Decision 0011: Start opens the first task of a new practice directly; there is no intro page.
+  // Decision 0017: Start opens the first of twelve distinct scenes directly.
   await expect(page).toHaveURL(/\/session\?/);
-  await expect(page.getByRole("heading", { name: "Pick the right answer", exact: true })).toBeVisible();
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 13");
-  await expect(page.getByTestId("task-type").first()).toHaveText("Quick Select");
-  await expect(page.getByTestId("task-instruction").first()).toHaveText("Choose the name that stores the score.");
-  await expect(page.getByLabel("Receiving name", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 12 · Catch the line that stores a value");
+  await expect(page.getByTestId("task-type")).toHaveText("bubbles");
+  await expect(page.getByTestId("twelve-scene")).toHaveAttribute("data-method","bubbles");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(/\S/);
   expect(requests.some(url => /pyodide.asm.wasm|vendor\/monaco/.test(url))).toBe(false);
 });
 
@@ -49,16 +49,16 @@ test("every micro form has a readable, distinct instruction and Lab distinguishe
   await expect(page.getByTestId("task-instruction").last()).toHaveText("Click Play to watch the code run and see how values change.");
 });
 
-test("session workspace keeps its exact position and Write Python instruction on both screens", async ({ page }) => {
-  // Supported session fixture for presentation only; does not claim a browser execution result.
+test("the challenge program opens from the finish page and its workspace names where it came from", async ({ page }) => {
+  // Finished-practice fixture for presentation only (decision 0013); it does not claim any learning result.
   const plan = planSession("first-session-v1"); if (plan.kind !== "plan") throw Error(plan.message);
   const at = "2026-10-08T00:00:00.000Z"; let record = startSession(plan.plan, crypto.randomUUID(), at);
-  const index = record.plan.tasks.findIndex(t => t.kind === "workspace");
-  for (let i = 0; i < index; i++) {
+  for (let i = 0; i < record.tasks.length; i++) {
     const task = record.plan.tasks[i];
-    if (task.kind === "micro") { const item = bundle.micros.find(m => m.id === task.contentId)!; record = submitTask(record, { response: item.answer.kind === "order" ? item.answer.cardIds : item.answer.expected, correct: true }, at); record = finishTask(record, at); }
+    if (task.kind === "warmup") { record = submitTask(record, { response: Object.fromEntries(task.itemIds!.map(id => [id, warmUpItems.find(w => w.id === id)!.answer])), correct: true }, at); record = finishTask(record, at); }
+    else if (task.kind === "micro") { const item = bundle.micros.find(m => m.id === task.contentId)!; record = submitTask(record, { response: item.answer.kind === "order" ? item.answer.cardIds : item.answer.expected, correct: true }, at); record = finishTask(record, at); }
     else record = finishTask(record, at, { orderPass: true, indentationPass: true, syntaxRecall: "not-assessed-syntax-supplied", elapsedMs: 1000 });
-    record = navigateTask(record, i + 1, at);
+    if (i < record.tasks.length - 1) record = navigateTask(record, i + 1, at);
   }
   await page.goto("/");
   await page.evaluate(record => new Promise<void>((resolve, reject) => {
@@ -67,12 +67,13 @@ test("session workspace keeps its exact position and Write Python instruction on
     q.onsuccess = () => { const db = q.result, tx = db.transaction("attempts", "readwrite"); tx.objectStore("attempts").put(record, `session:${record.id}`); tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => reject(tx.error); };
   }), record);
   await page.goto(`/session?id=${record.id}`);
-  await expect(page.getByTestId("session-progress")).toHaveText(`Task ${index + 1} of 13`);
-  await expect(page.getByTestId("task-type")).toHaveText("Write Python");
-  await page.getByRole("link", { name: "Open Problem Workspace", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Practice finished", exact: true })).toBeVisible();
+  await expect(page.getByTestId("challenge")).toContainText("write a real program");
+  await expect(page.getByTestId("challenge-link")).toHaveText("Write the program");
+  await page.getByTestId("challenge-link").press("Enter");
   await expect(page.getByText("Python editor ready", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("session-progress")).toHaveText(`Task ${index + 1} of 13`);
-  await expect(page.getByTestId("task-instruction")).toHaveText("Write a short Python solution, then click Run.");
+  await expect(page.getByRole("region", { name: "Learning session" })).toContainText("Challenge from your Quick Practice.");
+  await expect(page.getByRole("button", { name: "Finish and return to your practice", exact: true })).toBeEnabled();
 });
 
 test("landing and active task reflow at desktop, half-screen and zoom-equivalent widths", async ({ page }) => {

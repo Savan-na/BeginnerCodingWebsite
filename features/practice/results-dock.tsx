@@ -11,7 +11,7 @@ interface Props {
   tabs: readonly ResultsTab[];
   tab: string;
   onTab: (id: string) => void;
-  /** Shown at the right of the bar, before Collapse (Next problem →). */
+  /** Shown at the right of the bar, before Collapse (Next problem). */
   extra?: ReactNode;
 }
 

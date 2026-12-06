@@ -103,7 +103,7 @@ export function LocalDataControls({ session, problem, handle, readFindings, stat
     {statusHost && createPortal(<>
       {recovery && <div className="controls" aria-label="Local saving recovery">
         <button disabled={disabled || busy} onClick={(e) => request("reload", e.currentTarget)}>Reload saved attempt</button>
-        <button disabled={busy || status.state === "paused"} onClick={() => { void session.pauseSaving(); onNotice("Continuing with the same in-memory attempt. Local saving is paused. Use ⋯ → Download this task’s data to keep a copy."); }}>Continue without local saving</button>
+        <button disabled={busy || status.state === "paused"} onClick={() => { void session.pauseSaving(); onNotice("Continuing with the same in-memory attempt. Local saving is paused. Open the ⋯ menu and choose Download this task’s data to keep a copy."); }}>Continue without local saving</button>
       </div>}
       <p role="status" aria-live="polite" data-testid="lifecycle-notice">{notice}</p>
     </>, statusHost)}

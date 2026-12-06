@@ -102,7 +102,7 @@ a.nav-path:hover { text-decoration: underline; }
 .arrange-text { flex: 1; min-width: 0; line-height: 1.35; }
 .arrange-depth { color: var(--ink-3); font-size: .74rem; }
 .arrange-controls { display: flex; gap: 2px; flex: none; }
-.practice-page .arrange-controls button { min-width: 24px; height: 24px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface-2); color: var(--ink-2); font-size: .78rem; cursor: pointer; }
+.practice-page .arrange-controls button { min-width: 30px; height: 30px; padding: 0 5px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface-2); color: var(--ink-2); font-size: .78rem; cursor: pointer; }
 .practice-page .arrange-controls button:disabled { opacity: .35; cursor: default; }
 .arrange-aside { margin-top: 10px; padding: 6px 8px; border: 1px dashed var(--line-strong); border-radius: 4px; }
 .arrange-aside .arrange-item { opacity: .8; }
@@ -211,11 +211,11 @@ a.nav-path:hover { text-decoration: underline; }
 .practice-page .more-menu .menu-confirm p { margin: 0 0 4px; font-size: .8rem; color: var(--ink-2); flex-basis: 100%; }
 .practice-page .more-menu .menu-confirm button { width: auto; border: 1px solid var(--line-strong); }
 .practice-page .more-menu .menu-confirm button[data-confirm] { background: var(--brand); border-color: var(--brand); color: #fff; }
-/* Results tabs: the same bar as Combined, with Next problem → and Collapse ▾ at the right. */
+/* Results tabs: the same bar as Combined, with Next problem and Collapse at the right. */
 .results-tablist { display: flex; align-self: stretch; }
 .tab-mark { color: var(--err); }
 .tab-mark[data-complete="true"] { color: var(--ok); }
-:is(.practice-page, .workspace-page) .next-problem { padding: 3px 10px; font-size: .78rem; font-weight: 600; border-radius: 4px; background: var(--brand); border: 1px solid var(--brand); color: #fff; text-decoration: none; }
+:is(.practice-page, .workspace-page) .next-problem { padding: 3px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; border-radius: 4px; background: var(--brand); border: 1px solid var(--brand); color: #fff; text-decoration: none; }
 :is(.practice-page, .workspace-page) .next-problem:hover { background: var(--brand-hover); }
 .output-tab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 14px; }
 .practice-output pre + .rule-label { margin-top: 8px; }
