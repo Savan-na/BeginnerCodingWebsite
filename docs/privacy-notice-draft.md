@@ -1,15 +1,15 @@
 # Privacy notice: draft for review
 
-**Status: draft, not published.** Written 6 December 2026 for the product owner and their Australian privacy/legal reviewer. It is not legal advice and not a conclusion that the service complies with the Privacy Act 1988 (Cth). Only the reviewer can approve the final wording.
+**Status: draft, not published.** Written 6 December 2026 and updated 7 December for the product owner and their Australian privacy/legal reviewer. Optional Supabase guest cloud saving is now enabled on the public testing site; the earlier guest-only description below is historical. This is not legal advice or a conclusion that the service complies with the Privacy Act 1988 (Cth). Only the reviewer can approve the final wording.
 
 It is based on the [privacy review packet](privacy-review-packet.md) and on what the deployed site does today. Text in **[square brackets]** is for the owner to fill in. Text in *italics* explains a choice and is not part of the notice.
 
-- **Version A** is for the guest-only site that is live now, with no cloud saving.
-- **Version B** adds the parts that apply once optional cloud saving (Supabase) is switched on.
+- **Version A** records the earlier guest-only site, when cloud saving was off.
+- **Version B** is the draft that needs review for the current public beta with optional Supabase saving.
 
 ---
 
-## Version A: guest-only site (as deployed now)
+## Version A: earlier guest-only site
 
 ### Who we are
 

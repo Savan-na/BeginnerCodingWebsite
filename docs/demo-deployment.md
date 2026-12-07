@@ -1,6 +1,6 @@
 # Portfolio demo deployment check
 
-Authority: [portfolio-demo decision](decisions/0005-portfolio-demo-scope.md) and the [product specification](../Product_Specification_v1.0.md). This is a Vercel preview from the private repository, not a public V0.1 sign-off.
+Authority: [portfolio-demo decision](decisions/0005-portfolio-demo-scope.md) and the [product specification](../Product_Specification_v1.0.md). This checklist records the earlier protected Vercel preview. The current production site is a [public beta](decisions/0020-public-beta-testing.md), not a public V0.1 sign-off; see [release readiness](release-readiness.md) for current evidence and open gates.
 
 1. Confirm the Vercel project and import `Savan-na/BeginnerCodingWebsite` from the private GitHub repository. Use the reviewed release branch or its merged commit, Node 24, `npm ci` and `npm run build`. Leave all `NEXT_PUBLIC_SUPABASE_*` and `SUPABASE_SECRET_KEY` variables unset for the guest-only preview.
 2. Open the preview URL in a fresh browser profile. Start Quick Practice without registration; complete a short task, then open a workspace. Verify visible structure, authored help, source preservation, real Python output, infinite-loop Stop and a clean following Run. Reload to check local continuity and save status. Export and delete data, then confirm the old record does not return.

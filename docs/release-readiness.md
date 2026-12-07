@@ -4,14 +4,14 @@ The [root product specification](../Product_Specification_v1.0.md), Section 25, 
 
 ## Interim portfolio demo
 
-The product owner has chosen a [guest-only Vercel portfolio demo](decisions/0005-portfolio-demo-scope.md) before the full public V0.1 release. Its [deployment check](demo-deployment.md) covers the private-repository preview, guest learning and real browser execution. Supabase hosted sync, the Australian privacy/legal review and the novice study are deferred for this interim demo; that does not satisfy or remove the public V0.1 gates below. The Vercel project/access has not yet been confirmed.
+The product owner has chosen a [guest-only Vercel portfolio demo](decisions/0005-portfolio-demo-scope.md) before the full public V0.1 release. Its [deployment check](demo-deployment.md) covers the private-repository preview, guest learning and real browser execution. Supabase hosted sync, the Australian privacy/legal review and the novice study remain separate public V0.1 gates; this interim demo does not satisfy or remove them. The Vercel project and production domain are active.
 
 | Stage | Exit evidence | Status |
 |---|---|---|
 | 1. Baseline and collaboration | Current scope documented; existing changes reviewed; typecheck, lint, content, unit, production build and browser regression pass in CI | Local checks pass; new remote CI pending |
 | 2. Learner behaviour and privacy | Required scaffold behaviour and Focus Mode resolved; retention and deletion actually operate; export and ownership tested | Local implementation passes; hosted proof pending |
-| 3. Release quality | Target browser and assistive technology checks; first Run performance measured; privacy notice and Australian privacy/legal review completed | Local browser smoke passes; manual/deployed checks pending |
-| 4. Hosted verification | Supabase migrations/Auth/email/guest upgrade and two-user API isolation verified; deployed Monaco, parser Wasm and Pyodide Run/Stop smoke pass | Pending |
+| 3. Release quality | Target browser and assistive technology checks; first Run performance measured; privacy notice and Australian privacy/legal review completed | Five-browser deployed smoke passed; ordinary-device, full screen-reader and privacy review pending |
+| 4. Hosted verification | Supabase migrations/Auth/email/guest upgrade and two-user API isolation verified; deployed Monaco, parser Wasm and Pyodide Run/Stop smoke pass | Guest cloud-save smoke passed; account, ownership, deletion and retention checks pending |
 | 5. Learner trial and release | Average-marks to average-temperatures novice observation recorded; AC-01–29 evidence or approved exceptions reviewed; production release decision recorded | Pending |
 
 ### Portfolio demo preview evidence (5 December 2026)
@@ -71,6 +71,15 @@ The product owner has chosen a [guest-only Vercel portfolio demo](decisions/0005
     - **A typing bug the pass uncovered on the practice pages (Basics, Combined, Advanced).** These pages gave the editor the live code as its starting text, so every keystroke rebuilt the editor. Focus dropped after each letter, and a learner typing quickly lost the next keystrokes. The editor now gets its starting text only when the code is replaced or a file tab changes.
     - Covered by `tests/e2e/keyboard-access.spec.ts`.
   - **Still open:** a human screen-reader pass (NVDA on Windows or VoiceOver on macOS). It cannot be automated, so the owner's checklist is in the LOG.
+
+### Quick Practice and homepage update (7 December 2026)
+
+- The owner reported that both `202612060002_quick_practice_v3.sql` and `202612060003_quick_practice_v4.sql` returned `Success. No rows returned` in the website's Supabase project. This confirms the SQL Editor executions as reported, not a separate hosted ownership or RLS audit.
+- The release branch contains the twelve-scene Quick Practice update, the student-trial interaction changes, current homepage captures and rotating previews, and the copy/layout refinement recorded in [decision 0019](decisions/0019-homepage-demo-copy-and-current-screenshots.md).
+- Local verification passed: TypeScript, ESLint, content validation, 1,747 unit tests, production build, and all 413 Chromium browser tests against the production build. The preview deployment of the application code at `9419a3e` also passed the real Python Run/Stop/replay smoke in Chromium. The later commits through `0f4d645` only align browser regression tests with the v4 route and hosted metadata.
+- `main` was fast-forwarded to `0f4d645` after those checks. Vercel reported a successful production deployment. Unauthenticated requests to `/` and `/session?new=1` returned 200.
+- On the public production domain, all ten deployed smoke cases passed in Chromium, Chrome, Edge, Firefox and WebKit: the current homepage preview rotation, Quick Practice first answer and guest cloud-save status, plus real Python Run/Stop/replay. Production tests no longer send the Vercel bypass header; it is reserved for the protected preview. The earlier combined run that sent that header to production had four cloud-status failures, while individual retries passed. The clean public run passed 10/10.
+- The owner directed a [public beta testing phase](decisions/0020-public-beta-testing.md), not V0.1 completion. The Feedback form is reachable. The draft privacy notice still needs review before broad promotion, and hosted two-account isolation, account linking, deletion and retention remain open. The GitHub Linux CI run for `0f4d645` failed on one test that asserted the cloud-configured copy in an unconfigured CI build; the test has been corrected locally and a new CI run is required.
 
 ## Current local evidence
 
