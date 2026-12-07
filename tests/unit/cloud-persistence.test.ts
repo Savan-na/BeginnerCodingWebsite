@@ -22,6 +22,10 @@ function setup(existing:{id:string;anonymous:boolean}|null=null,marker:string|nu
   const controller=new CloudIdentityController(port,{read:()=>remembered,remember:id=>{remembered=id;}});return {port,controller,memory:()=>remembered};
 }
 describe("M3.1 identity",()=>{
+  // PROMPTS 78: a first visit creates no guest account until a learning action asks for one.
+  it("a first visit waits without creating a guest identity, then creates exactly one on request",async()=>{const s=setup();expect(await s.controller.ensure(false)).toEqual({kind:"waiting",user:null});expect(s.port.anonymous).not.toHaveBeenCalled();expect(s.memory()).toBeNull();expect((await s.controller.ensure(true)).kind).toBe("ready");expect(s.port.anonymous).toHaveBeenCalledTimes(1);expect(s.memory()).toBe(aid);});
+  it("an existing session is used even before any learning action",async()=>{const s=setup({id:aid,anonymous:true});expect((await s.controller.ensure(false)).kind).toBe("ready");expect(s.port.anonymous).not.toHaveBeenCalled();});
+  it("a creating request that overlaps a waiting check still creates one identity",async()=>{const s=setup();const [a,b]=await Promise.all([s.controller.ensure(false),s.controller.ensure(true)]);expect(a.kind).toBe("waiting");expect(b.kind).toBe("ready");expect(s.port.anonymous).toHaveBeenCalledTimes(1);});
   it("missing configuration remains local",async()=>{expect(await new CloudIdentityController(null,{read:()=>null,remember:()=>{}}).ensure()).toEqual({kind:"local-only",user:null});});
   it("creates one anonymous authenticated identity for concurrent requests",async()=>{const s=setup();await Promise.all([s.controller.ensure(),s.controller.ensure()]);expect(s.port.anonymous).toHaveBeenCalledTimes(1);expect(s.memory()).toBe(aid);});
   it.each([true,false])("reuses verified session, anonymous=%s",async anonymous=>{const s=setup({id:aid,anonymous});await s.controller.ensure();await s.controller.ensure();expect(s.port.anonymous).not.toHaveBeenCalled();expect(s.controller.current()).toEqual({kind:"ready",user:{id:aid,anonymous}});});

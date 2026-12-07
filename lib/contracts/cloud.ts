@@ -15,4 +15,5 @@ export interface CloudWrite { table:CloudTable; record:CloudRecord }
 export type CloudStatus="local-only"|"pending-cloud"|"synced"|"failed-retryable";
 export interface LearningCloudStore { write(userId:string,rows:readonly CloudWrite[]):Promise<void> }
 export interface CloudIdentity { id:string; anonymous:boolean }
-export type IdentityState={kind:"local-only"|"unavailable"|"lost";user:null}|{kind:"ready";user:CloudIdentity};
+/** `waiting`: cloud is configured but no guest identity is created until the first learning action (saves Auth sign-up capacity). */
+export type IdentityState={kind:"local-only"|"unavailable"|"lost"|"waiting";user:null}|{kind:"ready";user:CloudIdentity};

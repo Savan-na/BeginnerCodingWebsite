@@ -11,16 +11,21 @@ export class CloudIdentityController {
   private state:IdentityState={kind:"local-only",user:null};
   constructor(private port:IdentityPort|null,private memory:IdentityMemory,private online:()=>boolean=()=>true,private exclusive:(work:()=>Promise<IdentityState>)=>Promise<IdentityState>=work=>work()){}
   current(){return structuredClone(this.state);}
-  ensure():Promise<IdentityState>{
-    if(this.pending)return this.pending;
-    this.pending=this.exclusive(()=>this.resolve()).finally(()=>{this.pending=null;});return this.pending;
+  /**
+   * Resolves the identity. An existing session is always used. A new guest identity is created only when
+   * `create` is true, i.e. after a real learning action; otherwise a first visit stays `waiting`.
+   */
+  ensure(create=true):Promise<IdentityState>{
+    if(this.pending)return this.pending.then(state=>create&&state.kind==="waiting"?this.ensure(true):state);
+    this.pending=this.exclusive(()=>this.resolve(create)).finally(()=>{this.pending=null;});return this.pending;
   }
-  private async resolve():Promise<IdentityState>{
+  private async resolve(create:boolean):Promise<IdentityState>{
     if(!this.port)return this.state={kind:"local-only",user:null};
     try{const existing=await this.port.current();
       if(existing){await this.memory.remember(existing.id);return this.state={kind:"ready",user:existing};}
       if(await this.memory.read())return this.state={kind:"lost",user:null};
       if(!this.online())return this.state={kind:"unavailable",user:null};
+      if(!create)return this.state={kind:"waiting",user:null};
       // Record uncertainty before the network request: an interrupted creation
       // must not create another owner on the next visit.
       await this.memory.remember("creation-pending");
