@@ -9,6 +9,7 @@ const bundle = validateM12Bundle();
 async function start(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: "Start Quick Practice", exact: true }).press("Enter");
+  await page.getByRole("button", { name: "Continue without a timer" }).click();
   await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
 }
 
@@ -26,8 +27,8 @@ test("landing explains the flow and keyboard entry opens a task with its orienta
   await page.getByRole("link", { name: "Start Quick Practice", exact: true }).press("Enter");
   // Decision 0017: Start opens the first of twelve distinct scenes directly.
   await expect(page).toHaveURL(/\/session\?/);
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 12 · Catch the line that stores a value");
-  await expect(page.getByTestId("task-type")).toHaveText("bubbles");
+  await page.getByRole("button", { name: "Continue without a timer" }).click();
+  await expect(page.getByTestId("session-progress")).toContainText("Question 1 of 12 · Catch the line that stores a value");
   await expect(page.getByTestId("twelve-scene")).toHaveAttribute("data-method","bubbles");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(/\S/);
   expect(requests.some(url => /pyodide.asm.wasm|vendor\/monaco/.test(url))).toBe(false);

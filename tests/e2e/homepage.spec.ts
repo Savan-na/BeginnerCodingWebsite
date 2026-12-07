@@ -12,7 +12,8 @@ test("the whole Quick Start box opens Quick Practice", async ({ page }) => {
   const shot = (await box.locator(".quick-shot").boundingBox())!;
   await page.mouse.click(shot.x + shot.width / 2, shot.y + shot.height / 2);
   await expect(page).toHaveURL(/\/session\?/);
-  await expect(page.getByTestId("session-progress")).toHaveText("Task 1 of 12 · Catch the line that stores a value");
+  await page.getByRole("button", { name: "Continue without a timer" }).click();
+  await expect(page.getByTestId("session-progress")).toContainText("Question 1 of 12 · Catch the line that stores a value");
 });
 
 test("the staged-training carousel pages with chevrons, keys and tabs, and its main button opens the stage shown", async ({ page }) => {

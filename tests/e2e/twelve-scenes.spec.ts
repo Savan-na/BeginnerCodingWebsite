@@ -1,7 +1,23 @@
 import { test,expect,type Page } from "@playwright/test";
 import { twelveScenes } from "../../content/interactions/twelve-scenes";
+import {planTwelve} from "../../lib/session/planner";
+import {startSession} from "../../lib/session/state";
+import {SESSION_POLICY_V3} from "../../lib/contracts/session";
 
 const scenes=twelveScenes("first-session-v1");
+async function openLegacyScenes(page:Page){
+  const planned=planTwelve("first-session-v1");if(planned.kind!=="plan")throw Error(planned.message);
+  const plan={...planned.plan,policyVersion:SESSION_POLICY_V3,tasks:planned.plan.tasks.map(task=>({...task,contentVersion:2 as const}))};
+  const record=startSession(plan,crypto.randomUUID(),new Date().toISOString());
+  await page.goto("/");
+  await page.evaluate(record=>new Promise<void>((resolve,reject)=>{
+    const request=indexedDB.open("beginner-coding-local-v1",1);
+    request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("attempts"))request.result.createObjectStore("attempts");};
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{const db=request.result,tx=db.transaction("attempts","readwrite");tx.objectStore("attempts").put(record,`session:${record.id}`);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};};
+  }),record);
+  await page.goto(`/session?id=${record.id}`);
+}
 async function next(page:Page){await page.getByRole("button",{name:"Next task"}).click();}
 async function order(page:Page,ids:readonly string[]){
   const list=page.locator(".scene-order-board ol");
@@ -15,18 +31,18 @@ async function place(page:Page,id:string,group:string){
   await page.getByRole("button",{name:new RegExp(piece.label.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"))}).first().click();
   await page.getByRole("button",{name:group,exact:true}).click();
 }
-test("a new Quick Practice uses twelve distinct scenes, real execution trees, and two finish choices",async({page})=>{
+test("a stored v3 Quick Practice retains twelve distinct scenes, real execution trees, and two finish choices",async({page})=>{
   test.setTimeout(240000);
-  await page.goto("/session?new=1");
+  await openLegacyScenes(page);
   await expect(page.getByTestId("session-progress")).toContainText("Task 1 of 12");
   await expect(page.getByTestId("twelve-scene")).toHaveAttribute("data-method","bubbles");
   await page.getByRole("button",{name:"Start bubbles"}).click();
   await page.getByRole("button",{name:"score = 8",exact:true}).click();await next(page);
   await order(page,["b","a","c","d"]);await page.getByRole("button",{name:"Check order"}).click();await next(page);
   await place(page,"given","Given");await place(page,"work","Work out");await place(page,"show","Show");await next(page);
-  await expect(page.getByText("Your prediction")).toBeVisible();await page.getByRole("textbox",{name:"Your prediction"}).fill("10");await page.getByRole("button",{name:"Check my prediction"}).click();await expect(page.getByText("Python actually printed")).toBeVisible({timeout:60000});await next(page);
+  await expect(page.getByText("Your prediction",{exact:true})).toBeVisible();await page.getByRole("textbox",{name:"Your prediction"}).fill("10");await page.getByRole("button",{name:"Check my prediction"}).click();await expect(page.getByText("Python actually printed")).toBeVisible({timeout:60000});await next(page);
   await page.getByRole("button",{name:/Line 3: for number/}).click();await next(page);
-  await page.getByRole("slider",{name:"Loop bound"}).fill("5");await page.getByRole("button",{name:"It prints five lines."}).click();await page.getByRole("button",{name:"Run Python"}).click();await expect(page.getByText("Use the right chevron to continue.")).toBeVisible({timeout:60000});await next(page);
+  await page.getByRole("button",{name:"Change range(3) to range(5)"}).click();await page.getByRole("button",{name:"It prints five lines."}).click();await page.getByRole("button",{name:"Run Python"}).click();await expect(page.getByText("Use the right chevron to continue.")).toBeVisible({timeout:60000});await next(page);
   for(const answer of ["True","Line 3 · print('Cool')","Line 6 · print('Done')"]){await page.getByRole("button",{name:answer,exact:true}).click();}await next(page);
   for(const answer of ["2","5","9"]){await page.getByRole("button",{name:answer,exact:true}).click();}await next(page);
   for(const [id,group] of [["count","Main flow"],["loop","Main flow"],["if","Inside loop"],["update","Inside if"],["print","Main flow"]])await place(page,id,group);await next(page);
@@ -43,7 +59,7 @@ test("a new Quick Practice uses twelve distinct scenes, real execution trees, an
 });
 
 test("a wrong bubble can be retried and the countdown can be turned off",async({page})=>{
-  await page.goto("/session?new=1");
+  await openLegacyScenes(page);
   await page.getByRole("button",{name:"Start bubbles"}).click();
   await page.getByRole("button",{name:"Continue without a timer"}).click();
   await page.getByRole("button",{name:"print(8)",exact:true}).click();
@@ -56,7 +72,7 @@ test("a wrong bubble can be retried and the countdown can be turned off",async({
 });
 
 test("Task 4 makes the prediction field obvious and requires an explicit check after correction",async({page})=>{
-  await page.goto("/session?new=1");
+  await openLegacyScenes(page);
   await page.getByRole("button",{name:"Start bubbles"}).click();
   await page.getByRole("button",{name:"score = 8",exact:true}).click();await next(page);
   await order(page,["b","a","c","d"]);await page.getByRole("button",{name:"Check order"}).click();await next(page);
@@ -79,7 +95,7 @@ test("Task 4 makes the prediction field obvious and requires an explicit check a
 });
 
 test("Task 2 highlights a hovered line and supports dragging, keyboard order and both valid assignments",async({page})=>{
-  await page.goto("/session?new=1");
+  await openLegacyScenes(page);
   await page.getByRole("button",{name:"Start bubbles"}).click();
   await page.getByRole("button",{name:"score = 8",exact:true}).click();
   await next(page);
@@ -101,7 +117,7 @@ test("Task 2 highlights a hovered line and supports dragging, keyboard order and
 
 test("Task 2 timeout keeps the arranged lines and offers an untimed continuation",async({page})=>{
   await page.clock.install();
-  await page.goto("/session?new=1");
+  await openLegacyScenes(page);
   await page.getByRole("button",{name:"Start bubbles"}).click();
   await page.getByRole("button",{name:"score = 8",exact:true}).click();
   await next(page);

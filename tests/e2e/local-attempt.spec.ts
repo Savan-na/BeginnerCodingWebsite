@@ -50,7 +50,8 @@ test("real IndexedDB reload preserves exact source, stable attempt identity and 
   await expect(page.getByTestId("local-attempt")).toHaveAttribute("data-attempt-id", identity!);
   const after = (await record(page))!; expect(after.startedAt).toBe(before.startedAt); expect(after.revision).toBe(before.revision);
   expect(Object.keys(after).sort()).toEqual(["attemptId", "classificationPolicyVersion", "contentVersion", "hints", "nextSteps", "problemId", "revision", "schemaVersion", "source", "sourceRevision", "startedAt", "updatedAt"].sort());
-  const count = await page.evaluate(async ({ name, store }) => { const request = indexedDB.open(name, 1); const db = await new Promise<IDBDatabase>((r) => { request.onsuccess = () => r(request.result); }); try { return await new Promise<number>((r) => { const req = db.transaction(store).objectStore(store).count(); req.onsuccess = () => r(req.result); }); } finally { db.close(); } }, { name: LOCAL_DATABASE, store: LOCAL_STORE });
+  // The same store also holds cloud ownership metadata when Supabase is configured.
+  const count = await page.evaluate(async ({ name, store }) => { const request = indexedDB.open(name, 1); const db = await new Promise<IDBDatabase>((r) => { request.onsuccess = () => r(request.result); }); try { return await new Promise<number>((r) => { const req = db.transaction(store).objectStore(store).getAll(); req.onsuccess = () => r(req.result.filter((value: unknown) => typeof value === "object" && value !== null && "problemId" in value).length); }); } finally { db.close(); } }, { name: LOCAL_DATABASE, store: LOCAL_STORE });
   expect(count).toBe(1);
 });
 test("previous success is not restored; actual parser recomputes concepts and a fresh Run reestablishes completion", async ({ page }) => {
@@ -160,7 +161,7 @@ test("write/quota failure keeps working source in memory and does not claim it i
 });
 test("local status is keyboard/readable, no colour-only signal, and isolated storage starts a fresh attempt", async ({ page, browser }) => {
   const region = page.getByRole("region", { name: "Local progress" }); await region.focus(); await expect(region).toBeFocused();
-  await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite"); await expect(region).toContainText("no cloud backup"); await expect(region).toContainText("Undo starts fresh");
+  await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite"); await expect(region).toContainText("Local draft on this browser"); await expect(region).toContainText("Undo starts fresh");
   await fixture(page, canonical); await saved(page); const first = (await record(page))!;
   const context = await browser.newContext(); try {
     const fresh = await context.newPage(); await fresh.goto("http://127.0.0.1:3100/problem/add-two-numbers"); await ready(fresh); await saved(fresh);

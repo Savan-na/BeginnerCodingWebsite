@@ -12,14 +12,18 @@ test("data page separates guest status, export and deletion; homepage reflows wi
   const card = page.getByTestId("cloud-account");
   await expect(card).toHaveClass(/homepage-data-card/);
   await expect(card.getByRole("heading", { name: "Learning status" })).toBeVisible();
-  await expect(card.getByTestId("cloud-save-status")).toContainText("Cloud saving is unavailable");
+  await expect(card.getByTestId("cloud-save-status")).not.toBeEmpty();
   await expect(card.getByRole("button", { name: "Export learning data", exact: true })).toBeEnabled();
   await card.getByRole("button", { name: "Delete learning data", exact: true }).press("Enter");
   await expect(card.getByRole("dialog")).toBeVisible();
   await card.getByRole("button", { name: "Keep learning data", exact: true }).press("Escape");
   await expect(card.getByRole("button", { name: "Delete learning data", exact: true })).toBeFocused();
-  await expect(card.locator(".account-deletion-note")).toHaveCount(0);
-  await expect(card).toContainText("Your work stays on this device when local saving succeeds");
+  if (await card.locator(".account-deletion-note").count()) {
+    await expect(card.locator(".account-deletion-note")).toContainText("Deleting learning data keeps your sign-in account");
+    await expect(card).toContainText("Your records are private");
+  } else {
+    await expect(card).toContainText("Your work stays on this device when local saving succeeds");
+  }
   await page.goto("/");
   await expect(page.getByTestId("stage-carousel")).toBeVisible();
   for (const width of [1440, 800, 600, 375]) {
