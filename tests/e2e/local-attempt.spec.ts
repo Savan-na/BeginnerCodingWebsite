@@ -161,7 +161,7 @@ test("write/quota failure keeps working source in memory and does not claim it i
 });
 test("local status is keyboard/readable, no colour-only signal, and isolated storage starts a fresh attempt", async ({ page, browser }) => {
   const region = page.getByRole("region", { name: "Local progress" }); await region.focus(); await expect(region).toBeFocused();
-  await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite"); await expect(region).toContainText("Local draft on this browser"); await expect(region).toContainText("Undo starts fresh");
+  await expect(region.getByRole("status")).toHaveAttribute("aria-live", "polite"); await expect(region).toContainText("Saved locally on this browser"); await expect(region).toContainText("Undo starts fresh");
   await fixture(page, canonical); await saved(page); const first = (await record(page))!;
   const context = await browser.newContext(); try {
     const fresh = await context.newPage(); await fresh.goto("http://127.0.0.1:3100/problem/add-two-numbers"); await ready(fresh); await saved(fresh);

@@ -14,7 +14,10 @@ function localValue(name: string): string | undefined {
 }
 
 const deployedURL = process.env.SMOKE_BASE_URL ?? localValue("SMOKE_BASE_URL");
-const bypass = localValue("VERCEL_AUTOMATION_BYPASS_SECRET");
+// The public production domain must be tested without a protection bypass.
+const bypass = deployedURL && new URL(deployedURL).hostname.includes("-git-")
+  ? localValue("VERCEL_AUTOMATION_BYPASS_SECRET")
+  : undefined;
 
 export default defineConfig({
   testDir: "./tests/smoke",
