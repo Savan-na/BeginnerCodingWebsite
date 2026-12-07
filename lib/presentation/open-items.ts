@@ -12,7 +12,7 @@ export const openItems: readonly OpenItem[] = [
   { id: "screen-reader", timing: "Next phase", title: "Full screen-reader test",
     detail: "A first check with a screen reader found no major problems. A full test of every page is still to do." },
   { id: "cloud-saving", timing: "Next phase", title: "Saving across devices",
-    detail: "Guest cloud saving passed a deployed-browser check. Account linking, recovery across devices, privacy between two accounts, deletion and retention still need hosted verification." },
+    detail: "Guest cloud saving passed a deployed check. Rapid sign-ups can hit a provider limit and stay on this device; account recovery, two-account privacy, deletion and retention still need hosted checks." },
   { id: "learner-trial", timing: "Next phase", title: "Trial with beginner learners",
     detail: "Watch real beginners use the site, including the twelve Quick Practice scenes, to see whether they help." },
   { id: "performance", timing: "Next phase", title: "Speed on real devices",
