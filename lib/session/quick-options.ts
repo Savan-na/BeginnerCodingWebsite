@@ -2,6 +2,7 @@ import { planTwelve, firstEligibility } from "./planner";
 import type { Eligibility } from "../contracts/session";
 import { validateM12Bundle } from "../../content/m12-bundle";
 import { broaderTopicMicros } from "../../content/interactions/broader-topics";
+import { nextScenePack } from "../../content/interactions/twelve-scenes";
 
 /**
  * Quick Practice options (decision 0011 §1): how many tasks and which topics. Pure: no browser,
@@ -60,9 +61,11 @@ export function quickEligibility(options: QuickOptions, fromEvidence: Eligibilit
  * Plan a new practice. The very first practice on a device keeps the safe authored order (§7.5);
  * every later one uses a new seed. A few seeds are tried before reporting a shortage, because the
  * planner's search order depends on the seed.
+ * Decision 0021: a later round names the next question pack after the previous round's ("basic:r2:…"),
+ * so reopening Quick Practice on the same device shows different questions.
  */
-export function planQuickPractice(options: QuickOptions, fromEvidence: Eligibility, first: boolean, newSeed: () => string) {
-  const seed=first&&!options.difficulty?"first-session-v1":`${options.difficulty??"basic"}:${newSeed()}`;
+export function planQuickPractice(options: QuickOptions, fromEvidence: Eligibility, first: boolean, newSeed: () => string, previousSeed: string | null = null) {
+  const seed=first&&!options.difficulty?"first-session-v1":`${options.difficulty??"basic"}:r${nextScenePack(first?null:previousSeed)}:${newSeed()}`;
   return planTwelve(seed, fromEvidence);
 }
 

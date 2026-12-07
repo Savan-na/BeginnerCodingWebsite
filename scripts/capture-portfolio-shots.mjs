@@ -23,10 +23,11 @@ async function shot(file, path, act) {
 
 await shot("1-homepage", "/");
 await shot("2-quick-practice", "/session?new=1", async (page) => {
-  await page.getByRole("heading", { name: "Pick the right answer" }).waitFor({ timeout: 60_000 });
-  await page.locator('input[value="score"]').first().check();
-  await page.getByRole("button", { name: "Check answer" }).click();
-  await page.getByTestId("micro-feedback").waitFor();
+  // Twelve-question rounds (decisions 0017–0018): choose the untimed pace, then show question 2 in progress.
+  await page.getByRole("button", { name: "Continue without a timer" }).click({ timeout: 60_000 });
+  await page.getByTestId("twelve-scene").waitFor();
+  await page.locator(".scene-bubble").filter({ hasText: /^score = \d+$/ }).click();
+  await page.getByTestId("session-progress").getByText(/Question 2 of 12/).waitFor({ timeout: 10_000 });
 });
 await shot("3-basics-run", "/practice-path", async (page) => {
   await ready(page);

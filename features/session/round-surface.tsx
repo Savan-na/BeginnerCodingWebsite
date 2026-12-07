@@ -16,7 +16,7 @@ export function RoundSurface({record,bar,change,go}:{record:SessionRecord;bar:Re
   const sessionDifficulty=record.plan.seed.startsWith("hard:")?"hard":record.plan.seed.startsWith("intermediate:")?"intermediate":"basic";
   const [difficulty,setDifficulty]=useState<"basic"|"intermediate"|"hard">(sessionDifficulty);
   const celebratingIndex=useRef<number|null>(null);
-  const scenes=twelveScenes(record.plan.seed,3),index=record.index,scene=scenes[index],state=record.tasks[index];
+  const scenes=twelveScenes(record.plan.seed,record.plan.tasks[0].contentVersion===4?4:3),index=record.index,scene=scenes[index],state=record.tasks[index];
   const wrongAttempts=record.events.filter(event=>event.type==="interaction_answered"&&event.taskIndex===index&&event.correct===false).length;
   const challenge=record.plan.challenge?validateM12Bundle().problems.find(problem=>problem.id===record.plan.challenge?.contentId):undefined;
   const challengeHref=challenge?`/problem/${challenge.id.replaceAll("_","-")}?session=${encodeURIComponent(record.id)}`:"";

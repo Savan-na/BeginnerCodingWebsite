@@ -45,7 +45,8 @@ export function validateSessionPlan(input:unknown,b:SessionRegistry=validateM12B
   const p=planSchema.parse(input),e=p.eligibility,pool=candidates(b),path:SessionTask[]=[];
   if(p.policyVersion===SESSION_POLICY_V3||p.policyVersion===SESSION_POLICY_V4){
     const sceneRevision=p.tasks[0]?.contentVersion;
-    if(p.policyVersion===SESSION_POLICY_V4?sceneRevision!==3:sceneRevision!==1&&sceneRevision!==2)throw Error("Unknown twelve-scene content revision");
+    // v4 rounds pin revision 3 (one context) or revision 4 (four contexts per method, decision 0021).
+    if(p.policyVersion===SESSION_POLICY_V4?sceneRevision!==3&&sceneRevision!==4:sceneRevision!==1&&sceneRevision!==2)throw Error("Unknown twelve-scene content revision");
     const scenes=twelveScenes(p.seed,sceneRevision);validateTwelveScenes(scenes);
     if(p.tasks.length!==12||p.tasks.some((task,i)=>task.kind!=="scene"||task.contentId!==scenes[i].id||task.form!==scenes[i].method||task.contentVersion!==sceneRevision||task.presentationVersion!==1||task.itemIds))throw Error("A twelve-scene practice has exactly twelve distinct scenes in prerequisite order");
     const challenge=p.challenge;
@@ -76,8 +77,8 @@ export function validateSessionPlan(input:unknown,b:SessionRegistry=validateM12B
 export function planTwelve(seed:string,eligibility:Eligibility=firstEligibility):{kind:"plan";plan:SessionPlan}|{kind:"invalid-content";message:string}{
   try{
     if(!seed||seed.length>100)throw Error("Invalid seed");
-    const scenes=twelveScenes(seed,3);validateTwelveScenes(scenes);
-    const tasks:SessionTask[]=scenes.map(scene=>({contentId:scene.id,contentVersion:3,presentationVersion:1,kind:"scene",form:scene.method}));
+    const scenes=twelveScenes(seed,4);validateTwelveScenes(scenes);
+    const tasks:SessionTask[]=scenes.map(scene=>({contentId:scene.id,contentVersion:4,presentationVersion:1,kind:"scene",form:scene.method}));
     const challenge:SessionTask={contentId:"add_two_numbers",contentVersion:1,presentationVersion:1,kind:"workspace",form:"Problem Workspace"};
     return {kind:"plan",plan:validateSessionPlan({schemaVersion:1,policyVersion:SESSION_POLICY_V4,bundleVersion:SESSION_BUNDLE,seed,eligibility,tasks,challenge})};
   }catch{return {kind:"invalid-content",message:"The twelve-scene Quick Practice content is invalid. No practice was generated."};}

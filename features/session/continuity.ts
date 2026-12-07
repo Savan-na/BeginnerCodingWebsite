@@ -1,6 +1,7 @@
 import { openSessionStore,type SessionStore } from "../../lib/persistence/session-store";
 import { startSession,validateSession } from "../../lib/session/state";
 import { planTwelve } from "../../lib/session/planner";
+import { nextScenePack } from "../../content/interactions/twelve-scenes";
 import type { SessionRecord } from "../../lib/contracts/session";
 import { openLearningEvidenceStore } from "../../lib/persistence/learning-evidence-store";
 import { recommendExperience, evidenceEligibility } from "../../lib/evidence/recommend-experience";
@@ -37,11 +38,11 @@ export class SessionContinuity {
         const previous=await this.store?.read().catch(()=>null)??null;
         let fromEvidence=firstEligibility,evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;
         try{evidence=await openLearningEvidenceStore();fromEvidence=evidenceEligibility((await evidence.read()).rows);}catch{/* no evidence: first-session eligibility */}finally{evidence?.close();}
-        result=planQuickPractice(quick,fromEvidence,!previous,()=>crypto.randomUUID());
+        result=planQuickPractice(quick,fromEvidence,!previous,()=>crypto.randomUUID(),previous?.plan.seed??null);
       }
       if(fresh&&from){let evidence:Awaited<ReturnType<typeof openLearningEvidenceStore>>|null=null;try{
         const prior=await this.store?.read(from);if(!prior?.completedAt)throw Error("No completed source session");
-        evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result=prior.plan.policyVersion==="session-orchestration-v3"||prior.plan.policyVersion==="session-orchestration-v4"?planTwelve(`next:${from}`,evidenceEligibility(ledger.rows)):{kind:"plan",plan:next.plan};
+        evidence=await openLearningEvidenceStore();const ledger=await evidence.read(),next=recommendExperience(ledger.rows,`next:${from}`);if(!next)throw Error("No eligible next session");result=prior.plan.policyVersion==="session-orchestration-v3"||prior.plan.policyVersion==="session-orchestration-v4"?planTwelve(`next:r${nextScenePack(prior.plan.seed)}:${from}`,evidenceEligibility(ledger.rows)):{kind:"plan",plan:next.plan};
       }catch{this.publish(null,"Your evidence could not be verified. No new recommended session was created.");return;}finally{evidence?.close();}}
       if(result.kind!=="plan"){this.publish(null,result.message);return;}
       this.record=startSession(result.plan,crypto.randomUUID(),new Date().toISOString());

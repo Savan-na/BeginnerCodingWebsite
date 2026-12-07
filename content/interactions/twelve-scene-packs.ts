@@ -1,0 +1,251 @@
+import type { SceneChoice, SceneDefinition, SceneMethod, SceneStep } from "./twelve-scenes";
+
+/**
+ * Quick Practice revision 4 (PROMPTS 78, decision 0021): three more authored contexts for every method.
+ * Pack 0 is the revision 3 content in `twelve-scenes.ts`; packs 1–3 live here. Every program below was run
+ * in real Python and its line route, output and traced values are recorded on the scene, so the
+ * tracing scenes still open only after the worker's trace agrees (`lib/content/scene-trace.ts`).
+ */
+export type ScenePack = 1 | 2 | 3;
+
+const choice=(id:string,label=id,why?:string):SceneChoice=>({id,label,why});
+const pair=(id:string,prompt:string,a:SceneChoice,b:SceneChoice,answer:string,why:string,line?:number):SceneStep=>({id,prompt,choices:[a,b],answer,why,line});
+const line=(n:number,text:string)=>choice(String(n),`Line ${n} · ${text}`);
+
+/** The seven value-tree steps for `name = start; for item in [a, b]: name = name op item; print(name)`. */
+function valueSteps(name:string,item:string,start:number,[a,b]:readonly [number,number],[r1,r2]:readonly [number,number],verb:string,sign:string):SceneStep[]{
+  const v=(n:number)=>choice(String(n),`${name} = ${n}`);
+  return [
+    pair("v1",`After ${name} = ${start}, ${name} is…`,v(start),v(r1),String(start),`The assignment sets ${name} to ${start}.`,1),
+    pair("v2",`At the first loop header, ${name} is…`,v(start),v(r1),String(start),`The loop header selects ${item}; it does not change ${name}.`,2),
+    pair("v3",`After ${verb} ${item} = ${a}, ${name} is…`,v(r1),v(b),String(r1),`${start} ${sign} ${a} becomes ${r1}.`,3),
+    pair("v4",`At the next loop header, ${name} is…`,v(r1),v(start),String(r1),`The running ${name} is kept between passes.`,2),
+    pair("v5",`After ${verb} ${item} = ${b}, ${name} is…`,v(b),v(r2),String(r2),`The previous ${r1} ${sign} ${b} becomes ${r2}.`,3),
+    pair("v6",`When the loop ends, ${name} is…`,v(r2),v(start),String(r2),`Ending the loop does not reset ${name}.`,2),
+    pair("v7",`After print(${name}), ${name} is…`,v(start),v(r2),String(r2),"Printing reads the value but does not change it.",4),
+  ];
+}
+
+const transferPieces=(item:string,test:string,extra:string)=>[
+  {id:"start",label:"Start a count at 0"},{id:"visit",label:`Inspect each ${item}`},{id:"compare",label:test},
+  {id:"update",label:"Increase the count when it qualifies"},{id:"show",label:"Show the final count"},{id:"extra",label:extra},
+];
+const transferOrder=["start","visit","compare","update","show"];
+
+type Scene=Omit<SceneDefinition,"id"|"method"|"evidence">;
+type Pack=Record<SceneMethod,Scene>;
+
+function pack1(first:number,bonus:number):Pack{
+  const left=first-bonus;
+  return {
+    bubbles:{title:"Catch the line that stores a value",instruction:"Read the question, then choose the moving answer bubble.",question:`Which line stores ${first} in price?`,
+      choices:[choice("print",`print(${first})`,"This displays a value but does not store it."),choice("store",`price = ${first}`),choice("compare",`price == ${first}`,"This compares values; it does not assign one."),choice("reverse",`${first} = price`,"The name belongs on the left of =.")],answer:"store",
+      explanation:"An assignment stores the value on the right in the name on the left.",hint:"Look for a single = with a name on its left. == asks a question instead.",
+      reviewExplanation:[`price = ${first} stores ${first} under the name price. The name goes on the left of = and the value on the right.`,`print(${first}) only displays the number, and price == ${first} only asks whether two values are equal.`]},
+    "code-order":{title:"Put a small program together",instruction:"Move the scattered lines into an order that works. Hover or focus a line to highlight it.",question:"Store a price and a delivery fee, add them, then print the cost.",
+      pieces:[{id:"a",label:`price = ${first}`},{id:"b",label:`delivery = ${bonus}`},{id:"c",label:"cost = price + delivery"},{id:"d",label:"print(cost)"}],orderedIds:["a","b","c","d"],orderingBefore:[["a","c"],["b","c"],["c","d"]],
+      orderFeedback:"The two assignments can swap. Both must come before cost = price + delivery, and print(cost) must come after.",
+      explanation:"The price and the delivery fee can be assigned in either order. Both must exist before cost uses them, and printing comes last.",hint:"Ask which names must already have values before the calculation can use them.",
+      reviewExplanation:[`price = ${first} and delivery = ${bonus} do not depend on each other, so either can come first.`,"cost = price + delivery needs both names to exist already. print(cost) must follow the calculation."]},
+    "language-map":{title:"Draw the program inside the question",instruction:"Select each phrase, then place it in its role. Dragging also works.",question:`A book costs ${first} dollars and delivery adds ${bonus} more. Work out the full cost and show it.`,
+      pieces:[{id:"given",label:`costs ${first} dollars and delivery adds ${bonus} more`,role:"Given"},{id:"work",label:"work out the full cost",role:"Work out"},{id:"show",label:"show it",role:"Show"}],groups:["Given","Work out","Show"],
+      explanation:"The price and the delivery fee are given data. Adding them is the work; showing the cost is the output.",hint:"Separate values already given from the action that computes a new value.",
+      reviewExplanation:[`The ${first}-dollar price and the ${bonus}-dollar delivery fee are both supplied by the question.`,"Working out the full cost is what the program must compute. “Show it” is the requested output."]},
+    "console-predict":{title:"What will Python print?",instruction:"Read the program, type your prediction on the right, then check it with Python.",question:"What will Python print?",
+      source:`coins = ${first}\ncoins = coins - ${bonus}\nprint(coins)`,answer:String(left),printedName:"coins",
+      explanation:`The second line changes coins from ${first} to ${left}, so print shows ${left}.`,hint:"Follow each assignment in order; the second one changes the stored value.",
+      reviewExplanation:[`Line 1 sets coins to ${first}. Line 2 reads that value, subtracts ${bonus}, then stores ${left} back in coins.`,`Line 3 prints the current value of coins, so Python displays ${left}.`]},
+    "bug-line":{title:"Find the line that loses a value",instruction:"Choose the faulty line in the program, then inspect its effect.",question:"The goal is to add all three prices, but the program prints only the last price. Which line causes that?",
+      source:"prices = [3, 5, 2]\ntotal = 0\nfor price in prices:\n    total = price\nprint(total)",lineTask:"Select the line that loses the earlier prices.",
+      choices:[choice("2","Line 2: total = 0","Starting at zero is right for a total."),choice("3","Line 3: for price in prices:","The loop visits every price."),choice("4","Line 4: total = price")],answer:"4",
+      explanation:"total = price replaces the total on every pass, so only the last price, 2, remains.",hint:"Check whether each pass adds to the total or replaces it.",
+      reviewExplanation:["total = price throws away the earlier total on every pass, so the program prints 2.","total = total + price would keep the earlier prices and print 10. The start value and the loop are already right."]},
+    "value-change":{title:"Change one value and see what follows",instruction:"Choose a new loop bound, predict the output, then run real Python.",question:"The program prints one line per loop pass. What happens if the bound changes from 2 to 4?",
+      source:"for lap in range(2):\n    print(lap)",rangeChange:{from:2,to:4},
+      choices:[choice("2","It still prints two lines."),choice("4","It prints four lines."),choice("5","It prints five lines.")],answer:"4",
+      explanation:"range(4) visits 0, 1, 2 and 3: four passes and four printed lines.",hint:"A range ending at n starts at zero and visits n values.",
+      reviewExplanation:["range(2) visits 0 and 1, so print runs twice.","After changing the bound to 4, range(4) visits 0 through 3. That is four loop passes and four printed lines."]},
+    "branch-path":{title:"Walk through an if / else",instruction:"Follow the condition, choose the executed branch, then the shared next line.",question:"Which route does this program take?",rootLabel:"Start · rain = 0",
+      source:"rain = 0\nif rain > 0:\n    print('Take an umbrella')\nelse:\n    print('No umbrella needed')\nprint('Have a good day')",
+      steps:[pair("condition","Is rain > 0 true?",choice("yes","True"),choice("no","False"),"no","0 is not greater than 0, so the if body is skipped.",2),
+        pair("branch","Which line runs next?",line(3,"print('Take an umbrella')"),line(5,"print('No umbrella needed')"),"5","A false condition sends execution to the else body.",5),
+        pair("join","Where does execution continue after the branch?",line(3,"print('Take an umbrella')"),line(6,"print('Have a good day')"),"6","After one branch, execution returns to the shared next line.",6)],
+      explanation:"Only the else branch runs, then execution continues after the if / else.",hint:"Test the condition first, then follow only the chosen branch.",
+      reviewExplanation:["0 > 0 is false, so Python skips print('Take an umbrella') and runs the else body.","After that branch, execution continues at print('Have a good day'), which sits outside the if / else."]},
+    "loop-table":{title:"Fill a running total",instruction:"Complete one loop pass at a time; the next row appears after a correct update.",question:"What is total after each price is added?",
+      source:"total = 0\nfor price in [4, 6, 5]:\n    total = total + price\nprint(total)",loopValues:[4,6,5],loopColumn:"Price",
+      steps:[pair("pass1","After adding 4, total is…",choice("6","6"),choice("4","4"),"4","Start at 0, then add 4.",3),pair("pass2","After adding 6, total is…",choice("10","10"),choice("6","6"),"10","Keep the previous 4 and add 6.",3),pair("pass3","After adding 5, total is…",choice("5","5"),choice("15","15"),"15","Keep the previous 10 and add 5.",3)],
+      explanation:"The total carries forward from one pass to the next; Python prints 15.",hint:"Carry the previous total into the next pass before adding the new price.",
+      reviewExplanation:["The total starts at 0. Adding 4 makes 4; carrying that forward and adding 6 makes 10; adding 5 makes 15.","The assignment updates the same total on each pass. print(total) after the loop displays the final 15."]},
+    "indent-depth":{title:"Place each line at its depth",instruction:"Place each line by its immediate parent: main flow, loop body, or if body. A line inside the if is also inside the loop.",question:"Which structure directly contains each line? Add a price only when it is more than 5, and print after the loop.",
+      source:"total = 0\nfor price in [4, 12, 7]:\n    if price > 5:\n        total += price\nprint(total)",
+      pieces:[{id:"total",label:"total = 0",depth:0},{id:"loop",label:"for price in [4, 12, 7]:",depth:0},{id:"if",label:"if price > 5:",depth:1},{id:"update",label:"total += price",depth:2},{id:"print",label:"print(total)",depth:0}],groups:["Main flow","Inside loop","Inside if"],
+      explanation:"The update belongs inside both the loop and the condition; its immediate parent is the if. The if itself belongs in the loop.",hint:"Each extra indent places a line inside the structure directly above it.",
+      reviewExplanation:["total = 0 and the for loop begin at the main level. The if statement is inside the loop, so it checks every price.","total += price is inside the if body and runs only for a price over 5. print(total) returns to the main level and runs once, showing 19."]},
+    "flow-tree":{title:"Grow the execution route",instruction:"Choose which line Python executes next. The route grows only after a correct choice.",question:"Follow the real execution path through the loop and condition.",
+      source:"total = 0\nfor price in [6, 3]:\n    if price > 5:\n        total += price\nprint(total)",trace:{lines:"1,2,3,4,2,3,2,5",stdout:"6\n"},
+      steps:[pair("f1","After line 1, which line runs?",line(2,"for price…"),line(5,"print(total)"),"2","The loop starts after total is set.",1),
+        pair("f2","First loop pass (price is 6): after line 2?",line(4,"total += price"),line(3,"if price > 5"),"3","Python tests the condition before its body.",2),
+        pair("f3","price is 6: after line 3?",line(4,"total += price"),line(2,"next loop pass"),"4","6 is more than 5, so the body runs.",3),
+        pair("f4","After line 4?",line(5,"print(total)"),line(2,"check the loop"),"2","The loop checks for another price before continuing.",4),
+        pair("f5","Second loop pass (price is 3): after line 2?",line(3,"if price > 5"),line(5,"print(total)"),"3","The condition is checked for each price.",2),
+        pair("f6","price is 3: after line 3?",line(4,"total += price"),line(2,"next loop pass"),"2","3 is not more than 5, so the update is skipped.",3),
+        pair("f7","No prices remain: after line 2?",line(5,"print(total)"),line(3,"if price > 5"),"5","The loop is finished, so execution continues after it.",2)],
+      explanation:"Python visited lines 1, 2, 3, 4, 2, 3, 2 and 5, and printed 6.",hint:"After the condition, decide whether its body runs; then return to the loop header.",
+      reviewExplanation:["Python sets total, then checks each price through the loop and the if statement.","For price 6 the condition holds and total becomes 6. For price 3 it fails and line 4 is skipped. The loop checks for another price before the final print."]},
+    "value-tree":{title:"Grow the value of cost",instruction:"Predict cost after the highlighted line executes. Check against the real trace.",question:"Track cost as Python visits each line.",rootLabel:"Start · cost not set",
+      source:"cost = 0\nfor price in [4, 6]:\n    cost = cost + price\nprint(cost)",trace:{lines:"1,2,3,2,3,2,4",stdout:"10\n",name:"cost",values:"0,0,4,4,10,10,10"},
+      steps:valueSteps("cost","price",0,[4,6],[4,10],"adding","+"),
+      explanation:"The real run prints 10; cost grows 0 → 4 → 10 and remains 10 after print.",hint:"A loop header selects the next item but does not reset the running cost.",
+      reviewExplanation:["cost starts at 0. The first pass adds 4, so cost becomes 4; the second adds 6, so cost becomes 10.","The loop header and the final print do not reset or change cost. The recorded run ends with cost still equal to 10."]},
+    "transfer-plan":{title:"Use the pattern in a new setting",instruction:"Put the needed reasoning steps in order. Leave out the tempting extra step.",question:"A shop wants to count days with sales over 50. How should it work through the daily sales?",
+      pieces:transferPieces("day's sales","Check whether that day's sales are over 50","Replace the count with each day's sales"),orderedIds:transferOrder,
+      explanation:"The count starts at zero, changes only for qualifying days, and is shown after every day has been checked.",hint:"Keep the running count between days; display it only after the loop.",
+      reviewExplanation:["Start a count at zero, inspect each day's sales, and increase the count only when that day's sales are over 50.","Show the count after all days are checked. Replacing the count with each day's sales would lose the earlier days' result."]},
+  };
+}
+
+function pack2(first:number,bonus:number):Pack{
+  const afternoon=first+bonus;
+  return {
+    bubbles:{title:"Catch the line that stores a value",instruction:"Read the question, then choose the moving answer bubble.",question:`Which line stores ${first} in temperature?`,
+      choices:[choice("compare",`temperature == ${first}`,"This compares values; it does not assign one."),choice("reverse",`${first} = temperature`,"The name belongs on the left of =."),choice("store",`temperature = ${first}`),choice("print",`print(${first})`,"This displays a value but does not store it.")],answer:"store",
+      explanation:"An assignment stores the value on the right in the name on the left.",hint:"Look for a single = with a name on its left. == asks a question instead.",
+      reviewExplanation:[`temperature = ${first} stores ${first} under the name temperature. The name goes on the left of =.`,`${first} = temperature puts the value where the name belongs, so Python rejects it. == only compares.`]},
+    "code-order":{title:"Put a small program together",instruction:"Move the scattered lines into an order that works. Hover or focus a line to highlight it.",question:"Store a morning temperature and a rise, add them, then print the afternoon temperature.",
+      pieces:[{id:"a",label:`morning = ${first}`},{id:"b",label:`rise = ${bonus}`},{id:"c",label:"afternoon = morning + rise"},{id:"d",label:"print(afternoon)"}],orderedIds:["a","b","c","d"],orderingBefore:[["a","c"],["b","c"],["c","d"]],
+      orderFeedback:"The two assignments can swap. Both must come before afternoon = morning + rise, and print(afternoon) must come after.",
+      explanation:"The morning value and the rise can be assigned in either order. Both must exist before afternoon uses them, and printing comes last.",hint:"Ask which names must already have values before the calculation can use them.",
+      reviewExplanation:[`morning = ${first} and rise = ${bonus} do not depend on each other, so either can come first.`,"afternoon = morning + rise needs both names to exist already. print(afternoon) must follow the calculation."]},
+    "language-map":{title:"Draw the program inside the question",instruction:"Select each phrase, then place it in its role. Dragging also works.",question:`The morning is ${first} degrees and it warms by ${bonus} degrees. Work out the afternoon temperature and show it.`,
+      pieces:[{id:"given",label:`is ${first} degrees and it warms by ${bonus} degrees`,role:"Given"},{id:"work",label:"work out the afternoon temperature",role:"Work out"},{id:"show",label:"show it",role:"Show"}],groups:["Given","Work out","Show"],
+      explanation:"The morning temperature and the rise are given data. Adding them is the work; showing the result is the output.",hint:"Separate values already given from the action that computes a new value.",
+      reviewExplanation:[`The ${first}-degree morning and the ${bonus}-degree rise are both supplied by the question.`,"Working out the afternoon temperature is what the program must compute. “Show it” is the requested output."]},
+    "console-predict":{title:"What will Python print?",instruction:"Read the program, type your prediction on the right, then check it with Python.",question:"What will Python print?",
+      source:`temperature = ${first}\ntemperature = temperature + ${bonus}\nprint(temperature)`,answer:String(afternoon),printedName:"temperature",
+      explanation:`The second line changes temperature from ${first} to ${afternoon}, so print shows ${afternoon}.`,hint:"Follow each assignment in order; the second one changes the stored value.",
+      reviewExplanation:[`Line 1 sets temperature to ${first}. Line 2 reads that value, adds ${bonus}, then stores ${afternoon} back in temperature.`,`Line 3 prints the current value, so Python displays ${afternoon}.`]},
+    "bug-line":{title:"Find the line that counts the wrong days",instruction:"Choose the faulty line in the program, then inspect its effect.",question:"The goal is to count the days warmer than 20 degrees. Two days qualify, but the program prints 1. Which line causes that?",
+      source:"temps = [18, 22, 25]\nwarm = 0\nfor t in temps:\n    if t < 20:\n        warm += 1\nprint(warm)",lineTask:"Select the line that counts the wrong days.",
+      choices:[choice("2","Line 2: warm = 0","Starting at zero is right for a count."),choice("4","Line 4: if t < 20:"),choice("5","Line 5: warm += 1","Adding one for each qualifying day is right.")],answer:"4",
+      explanation:"t < 20 counts the cool day, 18, instead of the two warm days. The comparison should be t > 20.",hint:"Read the comparison aloud. Which days does it let through?",
+      reviewExplanation:["if t < 20 is true only for 18, so the program counts one cool day.","Changing the comparison to t > 20 counts 22 and 25, which prints 2. The start value and the update are already right."]},
+    "value-change":{title:"Change one value and see what follows",instruction:"Choose a new loop bound, predict the output, then run real Python.",question:"The program prints one line per loop pass. What happens if the bound changes from 4 to 6?",
+      source:"for seat in range(4):\n    print(seat)",rangeChange:{from:4,to:6},
+      choices:[choice("4","It still prints four lines."),choice("7","It prints seven lines."),choice("6","It prints six lines.")],answer:"6",
+      explanation:"range(6) visits 0, 1, 2, 3, 4 and 5: six passes and six printed lines.",hint:"A range ending at n starts at zero and visits n values.",
+      reviewExplanation:["range(4) visits 0, 1, 2 and 3, so print runs four times.","After changing the bound to 6, range(6) visits 0 through 5. That is six passes and six printed lines, not seven."]},
+    "branch-path":{title:"Walk through an if / else",instruction:"Follow the condition, choose the executed branch, then the shared next line.",question:"Which route does this program take?",rootLabel:"Start · pages = 30",
+      source:"pages = 30\nif pages >= 20:\n    print('Long read')\nelse:\n    print('Short read')\nprint('Logged')",
+      steps:[pair("condition","Is pages >= 20 true?",choice("no","False"),choice("yes","True"),"yes","30 is at least 20, so the if body runs.",2),
+        pair("branch","Which line runs next?",line(5,"print('Short read')"),line(3,"print('Long read')"),"3","The true branch enters the indented if body.",3),
+        pair("join","Where does execution continue after the branch?",line(4,"else:"),line(6,"print('Logged')"),"6","After one branch, execution skips the else body and continues at the shared line.",6)],
+      explanation:"Only the if branch runs, then execution continues after the if / else.",hint:"Test the condition first, then follow only the chosen branch.",
+      reviewExplanation:["30 >= 20 is true, so Python runs print('Long read') and skips the else body.","After that branch, execution continues at print('Logged'), which sits outside the if / else."]},
+    "loop-table":{title:"Fill a running total",instruction:"Complete one loop pass at a time; the next row appears after a correct update.",question:"What is total after each day's rain is added?",
+      source:"total = 0\nfor rain in [3, 0, 7]:\n    total = total + rain\nprint(total)",loopValues:[3,0,7],loopColumn:"Rain",
+      steps:[pair("pass1","After adding 3, total is…",choice("3","3"),choice("0","0"),"3","Start at 0, then add 3.",3),pair("pass2","After adding 0, total is…",choice("0","0"),choice("3","3"),"3","Adding 0 keeps the previous 3.",3),pair("pass3","After adding 7, total is…",choice("10","10"),choice("7","7"),"10","Keep the previous 3 and add 7.",3)],
+      explanation:"The total carries forward from one pass to the next; Python prints 10.",hint:"Carry the previous total into the next pass, even when the new value is 0.",
+      reviewExplanation:["The total starts at 0. Adding 3 makes 3; adding 0 leaves it at 3; adding 7 makes 10.","A dry day still runs a loop pass, but it does not reset the total. print(total) displays the final 10."]},
+    "indent-depth":{title:"Place each line at its depth",instruction:"Place each line by its immediate parent: main flow, loop body, or if body. A line inside the if is also inside the loop.",question:"Which structure directly contains each line? Add every day's rain, warn only when the total passes 10, and print after the loop.",
+      source:"total = 0\nfor rain in [3, 8]:\n    total += rain\n    if total > 10:\n        print(\"Flood warning\")\nprint(total)",
+      pieces:[{id:"total",label:"total = 0",depth:0},{id:"loop",label:"for rain in [3, 8]:",depth:0},{id:"update",label:"total += rain",depth:1},{id:"if",label:"if total > 10:",depth:1},{id:"warn",label:"print(\"Flood warning\")",depth:2},{id:"print",label:"print(total)",depth:0}],groups:["Main flow","Inside loop","Inside if"],
+      explanation:"The update runs on every pass, so it sits in the loop. The warning depends on the condition, so it sits in the if.",hint:"Each extra indent places a line inside the structure directly above it.",
+      reviewExplanation:["total += rain and the if statement are both inside the loop, so they run once for each day.","The warning is inside the if, so it prints only when the total passes 10. print(total) is back at the main level and runs once."]},
+    "flow-tree":{title:"Grow the execution route",instruction:"Choose which line Python executes next. The route grows only after a correct choice.",question:"Follow the real execution path through the loop and condition.",
+      source:"warm = 0\nfor t in [22, 25]:\n    if t > 20:\n        warm += 1\nprint(warm)",trace:{lines:"1,2,3,4,2,3,4,2,5",stdout:"2\n"},
+      steps:[pair("f1","After line 1, which line runs?",line(5,"print(warm)"),line(2,"for t…"),"2","The loop starts after warm is set.",1),
+        pair("f2","First loop pass (t is 22): after line 2?",line(3,"if t > 20"),line(4,"warm += 1"),"3","Python tests the condition before its body.",2),
+        pair("f3","t is 22: after line 3?",line(2,"next loop pass"),line(4,"warm += 1"),"4","22 is more than 20, so the body runs.",3),
+        pair("f4","After line 4?",line(2,"check the loop"),line(5,"print(warm)"),"2","The loop checks for another reading before continuing.",4),
+        pair("f5","Second loop pass (t is 25): after line 2?",line(5,"print(warm)"),line(3,"if t > 20"),"3","The condition is checked for each reading.",2),
+        pair("f6","t is 25: after line 3?",line(4,"warm += 1"),line(2,"next loop pass"),"4","25 is also more than 20, so warm increases again.",3),
+        pair("f7","After line 4?",line(5,"print(warm)"),line(2,"check the loop"),"2","Python returns to the loop header to look for another reading.",4),
+        pair("f8","No readings remain: after line 2?",line(3,"if t > 20"),line(5,"print(warm)"),"5","The loop is finished, so execution continues after it.",2)],
+      explanation:"Python visited lines 1, 2, 3, 4, 2, 3, 4, 2 and 5, and printed 2.",hint:"After the condition, decide whether its body runs; then return to the loop header.",
+      reviewExplanation:["Both readings pass the condition, so line 4 runs twice and warm becomes 2.","After every pass Python returns to line 2. Only when no readings remain does it continue to the final print."]},
+    "value-tree":{title:"Grow the value of level",instruction:"Predict level after the highlighted line executes. Check against the real trace.",question:"Track level as Python visits each line.",rootLabel:"Start · level not set",
+      source:"level = 10\nfor drop in [3, 2]:\n    level = level - drop\nprint(level)",trace:{lines:"1,2,3,2,3,2,4",stdout:"5\n",name:"level",values:"10,10,7,7,5,5,5"},
+      steps:valueSteps("level","drop",10,[3,2],[7,5],"subtracting","-"),
+      explanation:"The real run prints 5; level falls 10 → 7 → 5 and remains 5 after print.",hint:"A loop header selects the next item but does not reset level.",
+      reviewExplanation:["level starts at 10. The first pass subtracts 3, so level becomes 7; the second subtracts 2, so level becomes 5.","The loop header and the final print do not change level. The recorded run ends with level still equal to 5."]},
+    "transfer-plan":{title:"Use the pattern in a new setting",instruction:"Put the needed reasoning steps in order. Leave out the tempting extra step.",question:"A teacher wants to count students who scored below 50. How should the teacher work through the scores?",
+      pieces:transferPieces("student's score","Check whether that score is below 50","Replace the count with each score"),orderedIds:transferOrder,
+      explanation:"The count starts at zero, changes only for qualifying scores, and is shown after every score has been checked.",hint:"Keep the running count between students; display it only after the loop.",
+      reviewExplanation:["Start a count at zero, inspect each score, and increase the count only when that score is below 50.","Show the count after all scores are checked. Replacing the count with each score would lose the earlier result."]},
+  };
+}
+
+function pack3(first:number,bonus:number):Pack{
+  const read=first+bonus,doubled=first*2;
+  return {
+    bubbles:{title:"Catch the line that stores a value",instruction:"Read the question, then choose the moving answer bubble.",question:`Which line stores ${first} in pages?`,
+      choices:[choice("reverse",`${first} = pages`,"The name belongs on the left of =."),choice("print",`print(${first})`,"This displays a value but does not store it."),choice("compare",`pages == ${first}`,"This compares values; it does not assign one."),choice("store",`pages = ${first}`)],answer:"store",
+      explanation:"An assignment stores the value on the right in the name on the left.",hint:"Look for a single = with a name on its left. == asks a question instead.",
+      reviewExplanation:[`pages = ${first} stores ${first} under the name pages. The name goes on the left of =.`,`pages == ${first} asks whether two values are equal, and print(${first}) only displays the number.`]},
+    "code-order":{title:"Put a small program together",instruction:"Move the scattered lines into an order that works. Hover or focus a line to highlight it.",question:"Store the pages already read and the pages read today, add them, then print the total pages.",
+      pieces:[{id:"a",label:`read = ${first}`},{id:"b",label:`more = ${bonus}`},{id:"c",label:"pages = read + more"},{id:"d",label:"print(pages)"}],orderedIds:["a","b","c","d"],orderingBefore:[["a","c"],["b","c"],["c","d"]],
+      orderFeedback:"The two assignments can swap. Both must come before pages = read + more, and print(pages) must come after.",
+      explanation:"The two page counts can be assigned in either order. Both must exist before pages uses them, and printing comes last.",hint:"Ask which names must already have values before the calculation can use them.",
+      reviewExplanation:[`read = ${first} and more = ${bonus} do not depend on each other, so either can come first.`,"pages = read + more needs both names to exist already. print(pages) must follow the calculation."]},
+    "language-map":{title:"Draw the program inside the question",instruction:"Select each phrase, then place it in its role. Dragging also works.",question:`A reader has finished ${first} pages and reads ${bonus} more today. Work out the pages read so far and show it.`,
+      pieces:[{id:"given",label:`has finished ${first} pages and reads ${bonus} more today`,role:"Given"},{id:"work",label:"work out the pages read so far",role:"Work out"},{id:"show",label:"show it",role:"Show"}],groups:["Given","Work out","Show"],
+      explanation:"The two page counts are given data. Adding them is the work; showing the result is the output.",hint:"Separate values already given from the action that computes a new value.",
+      reviewExplanation:[`The ${first} finished pages and the ${bonus} pages read today are both supplied by the question.`,`Working out the pages read so far (${read}) is what the program must compute. “Show it” is the requested output.`]},
+    "console-predict":{title:"What will Python print?",instruction:"Read the program, type your prediction on the right, then check it with Python.",question:"What will Python print?",
+      source:`pages = ${first}\npages = pages * 2\nprint(pages)`,answer:String(doubled),printedName:"pages",
+      explanation:`The second line changes pages from ${first} to ${doubled}, so print shows ${doubled}.`,hint:"Follow each assignment in order; * multiplies the value already stored.",
+      reviewExplanation:[`Line 1 sets pages to ${first}. Line 2 reads that value, multiplies it by 2, then stores ${doubled} back in pages.`,`Line 3 prints the current value of pages, so Python displays ${doubled}.`]},
+    "bug-line":{title:"Find the line that makes the count too big",instruction:"Choose the faulty line in the program, then inspect its effect.",question:"The goal is to count the three books, but the program prints 4. Which line causes that?",
+      source:"books = [\"Atlas\", \"Poems\", \"Maps\"]\ncount = 1\nfor book in books:\n    count += 1\nprint(count)",lineTask:"Select the line that makes the count one too big.",
+      choices:[choice("2","Line 2: count = 1"),choice("3","Line 3: for book in books:","The loop visits each book exactly once."),choice("4","Line 4: count += 1","Adding one per book is right.")],answer:"2",
+      explanation:"count starts at 1 instead of 0, so after three books it is 4.",hint:"Before any book is counted, what should the count be?",
+      reviewExplanation:["The loop adds one for each of the three books, so the final count is the start value plus 3.","Starting at 1 gives 4. Starting at 0 gives the correct 3."]},
+    "value-change":{title:"Change one value and see what follows",instruction:"Choose a new loop bound, predict the output, then run real Python.",question:"The program prints one line per loop pass. What happens if the bound changes from 3 to 6?",
+      source:"for page in range(3):\n    print(page)",rangeChange:{from:3,to:6},
+      choices:[choice("5","It prints five lines."),choice("6","It prints six lines."),choice("3","It still prints three lines.")],answer:"6",
+      explanation:"range(6) visits 0, 1, 2, 3, 4 and 5: six passes and six printed lines.",hint:"A range ending at n starts at zero and visits n values.",
+      reviewExplanation:["range(3) visits 0, 1 and 2, so print runs three times.","After changing the bound to 6, range(6) visits 0 through 5. The last value printed is 5, but there are six lines."]},
+    "branch-path":{title:"Walk through an if / else",instruction:"Follow the condition, choose the executed branch, then the shared next line.",question:"Which route does this program take?",rootLabel:"Start · score = 4",
+      source:"score = 4\nif score >= 5:\n    print('Pass')\nelse:\n    print('Try again')\nprint('Done')",
+      steps:[pair("condition","Is score >= 5 true?",choice("yes","True"),choice("no","False"),"no","4 is less than 5, so the if body is skipped.",2),
+        pair("branch","Which line runs next?",line(5,"print('Try again')"),line(3,"print('Pass')"),"5","A false condition sends execution to the else body.",5),
+        pair("join","Where does execution continue after the branch?",line(6,"print('Done')"),line(3,"print('Pass')"),"6","After one branch, execution returns to the shared next line.",6)],
+      explanation:"Only the else branch runs, then execution continues after the if / else.",hint:"Test the condition first, then follow only the chosen branch.",
+      reviewExplanation:["4 >= 5 is false, so Python skips print('Pass') and runs print('Try again').","After that branch, execution continues at print('Done'), which sits outside the if / else."]},
+    "loop-table":{title:"Fill a running total",instruction:"Complete one loop pass at a time; the next row appears after a correct update.",question:"What is total after each day's pages are added?",
+      source:"total = 0\nfor pages in [10, 5, 8]:\n    total = total + pages\nprint(total)",loopValues:[10,5,8],loopColumn:"Pages",
+      steps:[pair("pass1","After adding 10, total is…",choice("10","10"),choice("5","5"),"10","Start at 0, then add 10.",3),pair("pass2","After adding 5, total is…",choice("5","5"),choice("15","15"),"15","Keep the previous 10 and add 5.",3),pair("pass3","After adding 8, total is…",choice("23","23"),choice("18","18"),"23","Keep the previous 15 and add 8.",3)],
+      explanation:"The total carries forward from one pass to the next; Python prints 23.",hint:"Carry the previous total into the next pass before adding the new pages.",
+      reviewExplanation:["The total starts at 0. Adding 10 makes 10; adding 5 makes 15; adding 8 makes 23.","The assignment updates the same total on each pass. print(total) after the loop displays the final 23."]},
+    "indent-depth":{title:"Place each line at its depth",instruction:"Place each line by its immediate parent: main flow, loop body, or if body. A line inside the if is also inside the loop.",question:"Which structure directly contains each line? Print every book, add a note only for the atlas, and print the last message once.",
+      source:"for book in [\"Atlas\", \"Poems\"]:\n    print(book)\n    if book == \"Atlas\":\n        print(\"Has maps\")\nprint(\"Shelf done\")",
+      pieces:[{id:"loop",label:"for book in [\"Atlas\", \"Poems\"]:",depth:0},{id:"show",label:"print(book)",depth:1},{id:"if",label:"if book == \"Atlas\":",depth:1},{id:"note",label:"print(\"Has maps\")",depth:2},{id:"done",label:"print(\"Shelf done\")",depth:0}],groups:["Main flow","Inside loop","Inside if"],
+      explanation:"print(book) and the if run for every book, so they sit in the loop. The note depends on the condition, so it sits in the if.",hint:"Each extra indent places a line inside the structure directly above it.",
+      reviewExplanation:["print(book) and the if statement are inside the loop, so they run for both books.","print(\"Has maps\") is inside the if and runs only for the atlas. print(\"Shelf done\") is back at the main level and runs once."]},
+    "flow-tree":{title:"Grow the execution route",instruction:"Choose which line Python executes next. The route grows only after a correct choice.",question:"Follow the real execution path through the loop and condition.",
+      source:"count = 0\nfor pages in [12, 30]:\n    if pages >= 20:\n        count += 1\nprint(count)",trace:{lines:"1,2,3,2,3,4,2,5",stdout:"1\n"},
+      steps:[pair("f1","After line 1, which line runs?",line(2,"for pages…"),line(5,"print(count)"),"2","The loop starts after count is set.",1),
+        pair("f2","First loop pass (pages is 12): after line 2?",line(4,"count += 1"),line(3,"if pages >= 20"),"3","Python tests the condition before its body.",2),
+        pair("f3","pages is 12: after line 3?",line(2,"next loop pass"),line(4,"count += 1"),"2","12 is below 20, so the update is skipped.",3),
+        pair("f4","Second loop pass (pages is 30): after line 2?",line(3,"if pages >= 20"),line(5,"print(count)"),"3","The condition is checked for each book.",2),
+        pair("f5","pages is 30: after line 3?",line(4,"count += 1"),line(2,"next loop pass"),"4","30 is at least 20, so count is updated.",3),
+        pair("f6","After line 4?",line(5,"print(count)"),line(2,"check the loop"),"2","The loop checks for another book before continuing.",4),
+        pair("f7","No books remain: after line 2?",line(5,"print(count)"),line(3,"if pages >= 20"),"5","The loop is finished, so execution continues after it.",2)],
+      explanation:"Python visited lines 1, 2, 3, 2, 3, 4, 2 and 5, and printed 1.",hint:"After the condition, decide whether its body runs; then return to the loop header.",
+      reviewExplanation:["For 12 pages the condition fails, so Python goes straight back to the loop header.","For 30 pages the condition holds and count becomes 1. The loop then finds no more books and the final print runs."]},
+    "value-tree":{title:"Grow the value of copies",instruction:"Predict copies after the highlighted line executes. Check against the real trace.",question:"Track copies as Python visits each line.",rootLabel:"Start · copies not set",
+      source:"copies = 1\nfor factor in [2, 3]:\n    copies = copies * factor\nprint(copies)",trace:{lines:"1,2,3,2,3,2,4",stdout:"6\n",name:"copies",values:"1,1,2,2,6,6,6"},
+      steps:valueSteps("copies","factor",1,[2,3],[2,6],"multiplying by","×"),
+      explanation:"The real run prints 6; copies grows 1 → 2 → 6 and remains 6 after print.",hint:"A loop header selects the next item but does not reset copies.",
+      reviewExplanation:["copies starts at 1. The first pass multiplies by 2, so copies becomes 2; the second multiplies by 3, so copies becomes 6.","Starting at 1 matters: multiplying by 0 would always give 0. The final print does not change copies."]},
+    "transfer-plan":{title:"Use the pattern in a new setting",instruction:"Put the needed reasoning steps in order. Leave out the tempting extra step.",question:"A film club wants to count films longer than 2 hours. How should it work through the film lengths?",
+      pieces:transferPieces("film's length","Check whether that film is longer than 2 hours","Replace the count with each film's length"),orderedIds:transferOrder,
+      explanation:"The count starts at zero, changes only for qualifying films, and is shown after every film has been checked.",hint:"Keep the running count between films; display it only after the loop.",
+      reviewExplanation:["Start a count at zero, inspect each film's length, and increase the count only when the film is longer than 2 hours.","Show the count after all films are checked. Replacing the count with each film's length would lose the earlier result."]},
+  };
+}
+
+export function packScenes(pack:ScenePack,first:number,bonus:number):Record<SceneMethod,Scene>{
+  return pack===1?pack1(first,bonus):pack===2?pack2(first,bonus):pack3(first,bonus);
+}

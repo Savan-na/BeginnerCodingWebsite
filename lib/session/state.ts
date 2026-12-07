@@ -2,7 +2,7 @@ import { validateM12Bundle } from "../../content/m12-bundle";
 import { sessionSchema,SESSION_POLICY_V4,type SessionRecord,type TaskState,type SessionEvent,type SessionPlan } from "../contracts/session";
 import { validateSessionPlan } from "./planner";
 import { warmUpItems } from "../../content/interactions/warm-up";
-import { twelveScenes } from "../../content/interactions/twelve-scenes";
+import { twelveScenes,type SceneRevision } from "../../content/interactions/twelve-scenes";
 import { evaluateScene } from "../content/evaluate-scene";
 export function validateSession(input:unknown):SessionRecord {
   const r=sessionSchema.parse(input);validateSessionPlan(r.plan);
@@ -16,8 +16,9 @@ export function validateSession(input:unknown):SessionRecord {
     const kind=r.plan.tasks[i].kind;
     if(kind==="scene"){
       const revision=r.plan.tasks[i].contentVersion;
-      const scene=twelveScenes(r.plan.seed,revision===1?1:revision===2?2:3)[i],ids=new Set(["answer",...(scene.steps?.map(step=>step.id)??[]),...(scene.pieces?.map(piece=>piece.id)??[])]);
-      const validFields=(value:Record<string,string>)=>Object.entries(value).every(([key,val])=>ids.has(key)&&val.length<=300);
+      const scene=twelveScenes(r.plan.seed,revision as SceneRevision)[i],ids=new Set(["answer",...(scene.steps?.map(step=>step.id)??[]),...(scene.pieces?.map(piece=>piece.id)??[])]);
+      // Value change also keeps the learner's changed bound as a draft field (the authored new bound only).
+      const validFields=(value:Record<string,string>)=>Object.entries(value).every(([key,val])=>(ids.has(key)||key==="bound"&&scene.method==="value-change"&&val===String(scene.rangeChange?.to))&&val.length<=300);
       const validOrder=(value:string[])=>!!scene.pieces&&value.length<=scene.pieces.length&&new Set(value).size===value.length&&value.every(id=>scene.pieces!.some(piece=>piece.id===id));
       if(t.attemptId||t.lab||t.fields&&!validFields(t.fields)||t.order&&!validOrder(t.order)||t.response&&(Array.isArray(t.response)?!validOrder(t.response):!validFields(t.response)))throw Error("Invalid twelve-scene response");
       if(newRound){

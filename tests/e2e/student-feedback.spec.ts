@@ -10,7 +10,7 @@ test("correct answer celebrates for two seconds before advancing",async({page})=
   await page.getByRole("button",{name:"Continue without a timer"}).click();
   await expect(page.getByTestId("session-progress")).toContainText("Question 1 of 12");
   await page.getByRole("button",{name:"score = 8",exact:true}).click();
-  await expect(page.getByText("You Pass!")).toBeVisible();
+  await expect(page.getByText("Pass!",{exact:true})).toBeVisible();
   await expect(page.getByTestId("session-progress")).toContainText("Question 1 of 12");
   await expect(page.getByTestId("session-progress")).toContainText("Question 2 of 12",{timeout:6000});
 });
