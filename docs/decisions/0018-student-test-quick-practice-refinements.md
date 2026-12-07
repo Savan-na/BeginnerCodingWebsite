@@ -6,7 +6,7 @@ Status: approved by the product owner in the 7 December 2026 student testing fee
 
 - Question 6 demonstrates the original three loop passes, highlighting the executing print line and revealing one output per pass. The learner then changes the bound to five, predicts the output count and checks with the real Python worker. This replaces the range slider.
 - Question 9 asks for each statement's **immediate parent**. The `if` header is directly in the loop body; the update is directly in the `if` body and therefore also nested in the loop. A placed code line remains a separate ordered block, and clicking it removes its placement. Existing pinned answers retain their authored grading; wording is clarified in revision 3.
-- A correct final answer displays a green check and “You Pass!” for two seconds before the next task. The display is feedback, not evidence. Reduced motion keeps it still. A clock expiry cannot displace an answer accepted before the deadline.
+- A correct final answer displays a green check and “Pass!” for two seconds before the next task. The display is feedback, not evidence. Reduced motion keeps it still. A clock expiry cannot displace an answer accepted before the deadline.
 - Execution trees have an internally scrolling path at a bounded height. New nodes move into view within that path; the source code stays visible beside it. Keyboard users can focus and scroll the path.
 - After three recorded incorrect submissions, an authored reasoning hint becomes available. After five, the learner can skip, with “We’ll think about this later.” displayed before leaving. Skipped is recorded separately from solved and timeout; it never counts as success. Hints do not edit code or claim independent evidence.
 
@@ -18,3 +18,15 @@ Status: approved by the product owner in the 7 December 2026 student testing fee
 ## Verification
 
 Check schema validation for skipped results, five attempt threshold, all three replay levels, twelve method references, keyboard operation, reduced motion, actual Python checks for execution trees, and browser transitions. Observe whether the longer homepage remains easy to scan on narrow screens.
+
+## Wording change, 7 December 2026
+
+At the owner's request (PROMPTS 77), the success message is shortened from "You Pass!" to **"Pass!"**. Its timing, meaning and evidence are unchanged.
+
+## Timed rounds confirmed, 7 December 2026
+
+The owner confirmed the timed-round rule as implemented in policy v4 (PROMPTS 79):
+- in a timed round, every question has its own clock: 30 seconds for question 1, 120 seconds for each execution tree, and 60 seconds for the others;
+- when a clock runs out, the question is recorded as timed out and the round moves on.
+
+Untimed remains available, and a timeout never affects learning evidence.

@@ -1024,3 +1024,45 @@ Your questions have been answered: "首页等改动目前还没有提交。部�
 ~~~~text
 屏幕阅读器检查，这个检查了大致没有问题。至于测试的话，先不管，当作后续下一阶段来做。现在请你再次检查首页，给我查看最新版首页的网址链接，之后我们再提交推送。至于法律相关内容我们后续查验，明确记录这一点。把所有未作的事情全部记录，展示再网页首页最下面。再次检测全部项目内容，采用英文。
 ~~~~
+
+## 75. 2026-12-06 · Instruction
+
+~~~~text
+提交并推送
+~~~~
+
+## 76. 2026-12-07 06:22 UTC · Instruction
+
+~~~~text
+检查项目文件下所有内容，尤其是LOG里面的内容。告诉我后续安排。
+~~~~
+
+*Note (2026-12-07):* the owner's instructions to the other agent (Codex) on 6–7 December are not in this file. They led to decisions 0017–0020: twelve scenes, the countdown exception, the student-trial refinements, the homepage copy and the public beta. Only their effects are recorded, in the decisions and in LOG.md. Earlier entries cannot be rebuilt word for word from this side.
+
+## 77. 2026-12-07 · Instruction
+
+~~~~text
+可以。把1、2执行完毕。把“You Pass!"直接改成”Pass!“
+~~~~
+
+## 78. 2026-12-07 · Instruction
+
+~~~~text
+”云端保存有上限。 Supabase 免费测试项目对同一网络连续注册会限流（429）。一个班的人同时使用时，部分人只能存在本机。网站会如实提示，但如果要拿去课堂用，需要先调整这个上限。“我希望更多使用的话需要做什么呢？ 初学者试用反馈，每次重新打开网页去练习”Quick Start"题目都是一模一样的，希望提供更多的题目。
+~~~~
+
+Answers to the follow-up questions:
+
+~~~~text
+"每种方法准备几套题？"="每种 4 道，共 48 道 (推荐)"
+"云端注册的时机？"="改成答题后才注册 (推荐)"
+~~~~
+
+## 79. 2026-12-07 · Instruction
+
+~~~~text
+1. 先帮我整理README文件，尽可能彻底的改成适合当作成品展示的README文件。
+2. “另外还有一件事想请你确认：现在选"计时"模式时，12 道题每道都计时，时间到会记为超时并自动进入下一题。这条规则已写进规格书，你看是否认可？”认可。
+3. 完成之后可以提交并推送。
+4. 最后，帮我编辑一段话，说明我们这个项目包含两个模式，一个是QUICK START MODE另一个是SATGE TRAINNING MODE。QUICK START MODE里面，1句话说明设计目的,然后列出QUICK START MODE下所有交互形式。SATGE TRAINNING MODE里面：详细列出STAGE TRAINING MODE下三个难度的训练思想，比如说第一个是BASIC MODE,简单训练某一知识点，提供详细知识点，；COMBINE里面就是两个以上知识点练习，提供详细知识点（列出来）和编写代码流程；复杂版就涉及到...（列出来，强调可能涉及到多个文件），提供训练“排序题-编写代码流程”和“解锁式伪代码”。请你帮我整理出一个可以给老师汇报的版本。使用Bulletpoint，使用自然简洁，具体清晰的用词。给我中文版和英文版。顺便附上我们GITHUB链接和网站公开网址（确保是所有人在任何电脑任何网络下都可以打开）。
+~~~~

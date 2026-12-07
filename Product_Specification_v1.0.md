@@ -232,13 +232,43 @@ Quick Select → Sequence → Prediction → Keyword Mapping → Bug Hunt
 
 The workspace may occupy more time than a micro-interaction. Ten minutes is an invitation and design target, not a hard cutoff.
 
+*Owner-requested exception for new Quick Practice rounds ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md), [decision 0018](docs/decisions/0018-student-test-quick-practice-refinements.md)):*
+- A round starts with a one-time choice: **Continue with a timer** or **Continue without a timer**. The untimed choice has no clock at all.
+- **Timed rounds (session policy v4).** Question 1 has 30 seconds, the two execution trees have 120 seconds each, and every other question has 60 seconds. The clock starts when the question appears and is computed from the saved start time. When it reaches zero, the question is recorded as timed out (not correct) and the round moves to the next question. An answer accepted before the deadline is never displaced. *Implemented in policy v4 and confirmed by the product owner on 7 December 2026 (PROMPTS 79). It widens the narrower decision 0017 exception below.*
+- **Saved policy v3 rounds** keep the narrower exception: 30 seconds for the answer bubbles and 60 seconds for ordering code. At zero the scene pauses and offers **Try again** or **Continue without a timer**. The countdown uses a fixed deadline, so a slow page cannot stretch it.
+- **Unchanged in both:**
+  - time never affects correctness of a later answer, skill evidence, scaffold level, completion classification or any ranking (round answers create no skill evidence);
+  - the Problem Workspace, the challenge and the Practice path stay untimed.
+
 **Starting and presentation (approved, decision 0011):**
 
 - **Start Quick Practice** begins a new practice every time, opening its first task in one click.
 - An unfinished practice is kept and offered as **Continue your last practice**.
 - **New practice** in the practice page's top bar asks for confirmation first.
+- **Rounds since [decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md):** every new Quick Practice round has exactly **12 questions**, mixed across topics. The finish page offers another round at **Basic**, **Intermediate** or **Hard**; only the numbers grow more complex. The length and scope options below apply only to practices saved under policies v1 and v2.
 - **Adjust**, inside Quick Practice under **New practice ▾**, offers 10, 13 or 15 tasks and a Mixed, Variables or Loops scope. Options the authored pool cannot fill are shown disabled, with the reason. Mixed includes the short tasks for the broader decision 0008 topics; Loops includes only while and nested loops among them, and Variables includes none (decision 0011 stage 4).
-- **Presentation** (revised by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md)):
+- **Presentation of new rounds** ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md) and [decision 0018](docs/decisions/0018-student-test-quick-practice-refinements.md); it replaces the decision 0013 presentation below for new rounds):
+  - **One method per question, each used once, in prerequisite order:**
+    1. recognise storage;
+    2. order code;
+    3. map language to code;
+    4. predict output;
+    5. find a bug;
+    6. change a value and observe;
+    7. trace a branch;
+    8. trace a loop;
+    9. place indentation;
+    10. follow the control-flow tree;
+    11. follow the variable-state tree;
+    12. transfer the pattern.
+
+    Each question has its own visual scene, without a shared bordered card. Progress reads "Question 5 of 12".
+  - **The execution trees** show the full source beside a path that grows only along the correct choices. They are checked against the real Python worker's trace. If the trace is unavailable, they do not invent execution facts.
+  - **A correct answer** shows a green check and **"Pass!"** for two seconds, then moves on. Motion is still under reduced motion.
+  - **A wrong answer** never moves on. The learner retries. After three wrong answers an authored hint is offered. After five, the learner may skip with "We'll think about this later." A skip is recorded as skipped, never as success.
+  - **The finish page** shows a reviewable list of the 12 questions with explanations, the replay levels, and the separate real-program **challenge**.
+  - **Four question packs** ([decision 0021](docs/decisions/0021-more-questions-and-later-cloud-signup.md)): each method has four authored contexts, 48 questions in all. The first round on a device uses the first pack. Each later round on that device uses the next pack, so consecutive rounds do not repeat questions. Every program was checked in real Python, and the tracing questions still open only when the browser's real trace agrees. Rounds saved under the earlier scene revision keep their original questions.
+- **Presentation of practices saved under policy v2** (revised by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md)):
   - a practice opens with a **Warm-up** of five one-tap questions on basics;
   - progress is a thin segmented bar with quiet orientation ("Task 5 of 13");
   - each task is one card with one heading. Its form has its own action: tap, sort into groups, click in the code, change a value in the code, type the output, or order cards. Tasks without a typed answer check themselves once every answer is given;
@@ -248,7 +278,7 @@ The workspace may occupy more time than a micro-interaction. Ten minutes is an i
   - the finish offers the practice's **challenge**, a real program to write, as well as capability cards and a **Shuffle a new practice** action.
 - None of this is a score, and all motion is off under reduced motion.
 
-**Acceptance:** A generated session contains 10–15 task instances, no interaction form appears more than three times, and a learner can always see what the next action is.
+**Acceptance:** A generated session contains 10–15 task instances, no interaction form appears more than three times, and a learner can always see what the next action is. A new round ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md)) contains exactly 12 questions, each of the twelve methods once, in the prerequisite order.
 
 ### 5.3 Problem Workspace
 
@@ -362,7 +392,8 @@ Implement a compact set that covers the learning objectives:
 | Manipulation | Adjust a value, loop bound, or logic piece and observe consequences. | Causal understanding. |
 | Problem Workspace | Build and run a real program. | Implementation and explanation. |
 | Rematch/Transfer | Solve the same pattern in a different context with less assistance. | Independence and transfer. |
-| Warm-up (decision 0013) | Answer five quick one-tap questions on basics at the start of a practice. | Orientation only; no skill evidence. |
+| Warm-up (decision 0013) | Answer five quick one-tap questions on basics at the start of a practice. Policy v2 practices only; new rounds have no Warm-up. | Orientation only; no skill evidence. |
+| Twelve-scene round ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md)) | Twelve short questions, one per method: storage, code order, language mapping, output prediction, bug finding, value change, branch trace, loop trace, indentation, control-flow tree, variable-state tree, transfer. | Recognition and tracing on supplied code; not evidence of writing code independently. |
 
 Practice Timer is an optional presentation mode over an eligible short interaction, not a new form or curriculum item. It starts at 00:00 and counts up. There is no countdown, deadline, automatic timeout or time-triggered submission. The learner chooses **Finish task**, which freezes elapsed time; do not call that control Stop, which terminates Python execution. Timing is orientation and optional bounded learning metadata, not pressure. Eligibility requires prior untimed orientation/practice; sparse use must retain an untimed help path. Elapsed time cannot affect correctness, mastery, completion classification or public comparison, and must not produce speed rankings or shame language. Engineering limits on Python execution remain separate and unchanged.
 
@@ -373,17 +404,20 @@ Practice Timer is an optional presentation mode over an eligible short interacti
 1. Choose a target topic and a small set of skills based on recent evidence or a first-session default.
 2. Include recognition/decomposition before implementation for an unseen pattern.
 3. Include at least one prediction or trace task before or after workspace work.
-4. Include exactly one substantial Problem Workspace item in a standard session. *Amended by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md):* the workspace is not a task but the practice's **challenge**, chosen by the same rules and offered on the finish page after the short tasks. Its evidence is recorded against the practice. The first task is a Warm-up of five one-tap questions, which creates no skill evidence.
+4. Include exactly one substantial Problem Workspace item in a standard session. *Amended by [decision 0013](docs/decisions/0013-quick-practice-rhythm.md):* the workspace is not a task but the practice's **challenge**, chosen by the same rules and offered on the finish page after the short tasks. Its evidence is recorded against the practice. The first task is a Warm-up of five one-tap questions, which creates no skill evidence. *Amended by [decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md):* new rounds have no Warm-up. They are 12 fixed-order questions, and the challenge remains after the round.
 5. Prefer a new context for a rematch if the learner previously used code-revealing support.
 6. Shuffle among eligible authored candidates using a stored session seed.
 7. Reject a candidate if its inclusion would exceed three uses of a form, violate a prerequisite, or repeat the same prompt too soon.
 8. End with a summary and one recommended next action.
 
-Session size: 10–15 tasks. A content shortage must fail visibly in authoring validation; do not silently fill with repeated clones.
+Session size: 10–15 tasks; new rounds have exactly 12 ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md)). A content shortage must fail visibly in authoring validation; do not silently fill with repeated clones.
 
 ### 7.4 Interaction feedback
 
-Feedback should name the reasoning, not merely “correct/incorrect.” For a wrong prediction, show the relevant state transition. Do not move forward automatically after an error; allow review and retry. Practice Timer elapsed time must not change correctness, mastery or completion classification. Finish task is learner-controlled; there is no automatic timeout or submission, and no "too slow" feedback.
+Feedback should name the reasoning, not merely “correct/incorrect.” For a wrong prediction, show the relevant state transition. Do not move forward automatically after an error; allow review and retry. Practice Timer elapsed time must not change correctness, mastery or completion classification. Finish task is learner-controlled; there is no automatic timeout or submission, and no "too slow" feedback. *Exceptions for new rounds ([decision 0018](docs/decisions/0018-student-test-quick-practice-refinements.md)):*
+- a correct answer moves on automatically after "Pass!";
+- after an error the round still never moves on by itself;
+- in a timed round, an expired clock records a timeout and moves on (see P10).
 
 ### 7.5 Deterministic first-session path
 
@@ -1329,10 +1363,10 @@ The IDs below form a release checklist. A criterion is complete only with a repr
 |---|---|---|
 | AC-01 | No registration wall | A new visitor can start a session without creating an account. |
 | AC-02 | First structure | On first exposure to a pattern, problem structure or a first reasoning action appears before the blank editor is the primary demand. |
-| AC-03 | Session length | Standard session has 10–15 task instances and records its selection seed. |
+| AC-03 | Session length | Standard session has 10–15 task instances and records its selection seed. New rounds: exactly 12 ([decision 0017](docs/decisions/0017-twelve-scene-quick-practice.md)). |
 | AC-04 | Form variety | No form occurs more than three times in a session; authored pool shortage is flagged. |
 | AC-05 | Structured randomness | Prerequisites, skill coverage, rematch, and transfer constraints hold across many seeds. |
-| AC-06 | Practice Timer | Sparse optional use on eligible short interactions starts at 00:00 and counts up; learner-controlled Finish task freezes elapsed time. No countdown, deadline, automatic timeout or time-triggered submission. Elapsed time does not affect correctness, mastery or completion classification; no speed ranking, public comparison or shame language. |
+| AC-06 | Practice Timer | Sparse optional use on eligible short interactions starts at 00:00 and counts up; learner-controlled Finish task freezes elapsed time. No countdown, deadline, automatic timeout or time-triggered submission. Elapsed time does not affect correctness, mastery or completion classification; no speed ranking, public comparison or shame language. The Quick Practice round countdown is an owner-approved exception (P10); it never affects evidence. |
 | AC-07 | Mapping | Clicking/focusing a mapped prompt phrase highlights related logic, pseudocode, and code when present; reverse mapping works where authored. |
 | AC-08 | Anatomy | Input/Process/Output/Constraints are visible or accessible according to scaffold level; a learner can annotate at least one problem. |
 | AC-09 | Logic and plan | A learner can inspect a simple Logic Canvas and linked pseudocode without leaving the workspace. |

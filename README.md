@@ -1,68 +1,177 @@
-# Beginner Coding Website
+# Beginner Python
 
-Beginner Python learning platform with authored sessions and workspaces, real browser-worker execution, deterministic assistance, separate functional/concept checks, local-first learning evidence and optional Supabase account sync. The next target is a [guest-only portfolio demo](docs/demo-deployment.md); public V0.1 still has [release gates](docs/release-readiness.md).
+**Learn Python by thinking in steps.** A free, browser-based Python course for complete beginners. Every problem connects four things: the words of the problem, a plan in plain pseudocode, ordinary Python code, and what really happens when that code runs.
 
-Read the complete [canonical product specification](Product_Specification_v1.0.md), [repository instructions](AGENTS.md), and [approved V0.1 policy](docs/decisions/0001-v01-implementation-policy.md) before product or architectural work. Subsequent product-owner approvals authorised [Unit 1](docs/phase-2-unit-1-review.md), [Unit 2](docs/phase-2-unit-2-review.md), [Unit 3 read-only selection](docs/phase-2-unit-3-review.md), [Unit 4 pure planning](docs/phase-2-unit-4-review.md), [Unit 5 guarded application/undo](docs/phase-2-unit-5-review.md), [Unit 6 learner-facing Next Step](docs/phase-2-unit-6-review.md), [Unit 7 assessment](docs/phase-2-unit-7-review.md), [Unit 8 classification](docs/phase-2-unit-8-review.md) and [Unit 9 local continuity](docs/phase-2-unit-9-review.md). Unit 10 is approved at `0110de7`; Unit 11 bounded real trace replay is approved at `7e1d24f`; Unit 12 authored teaching-error explanations are approved at `4b2cef5`. Unit 13 learner UX simplification is approved and frozen at `03b97a8`. The curriculum-definition checkpoint is approved at `b4e7b90`; M1.1 content foundation is approved at `fcec8c7`; M1.2 Loops and builtin-average content is approved at `797dc4a`. The [M1.3 final bundle audit](docs/m1-3-review.md) and [Practice Timer decision](docs/decisions/0002-practice-timer-and-m21-priority.md) are approved at `c30806d`, completing M1. M2.1 Interactive Syntax & Logic Lab is approved at `d3fdecb`; see its [architecture](docs/architecture/m2-1-code-arrange.md), [review](docs/m2-1-review.md) and [approved timing clarification](docs/decisions/0003-code-arrange-timing.md). There is no M1.4. These milestone descriptions are historical; [decision 0004](docs/decisions/0004-release-readiness-authorisation.md) authorised release-readiness work and [decision 0005](docs/decisions/0005-portfolio-demo-scope.md) sets the guest-only portfolio demo as the next deployment. Focus Mode is implemented in Guided workspaces.
+**Live site:** https://beginner-coding-website.vercel.app (no sign-up needed)
+**Source:** https://github.com/Savan-na/BeginnerCodingWebsite
 
-## Run locally
+> **Status: public beta.** The site is open for testing and feedback; there is a Feedback link in the footer. Some release checks are still open; the homepage lists them under "Not finished yet". See [Project status](#project-status).
 
-Use Node **24.20.0** and npm **11.19.0**. All direct dependency versions are exact in `package.json`; commit `package-lock.json` for reproducible installs.
+![Homepage: Quick Start and the staged training](docs/portfolio/1-homepage.png)
+
+---
+
+## Contents
+
+- [Why it exists](#why-it-exists)
+- [Two ways to learn](#two-ways-to-learn)
+  - [Quick Start: Quick Practice](#quick-start-quick-practice)
+  - [Staged training: Basics, Combined, Advanced](#staged-training-basics-combined-advanced)
+- [What makes it different](#what-makes-it-different)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Run it locally](#run-it-locally)
+- [Quality checks](#quality-checks)
+- [Project status](#project-status)
+- [Documentation](#documentation)
+- [Credits](#credits)
+
+---
+
+## Why it exists
+
+Beginners often meet a blank editor before they know how to break a problem down. They copy answers that "work" without knowing why. This site teaches the step **before** the code: what is given, what must be worked out, and what must be shown. It then links each step to the line of Python that does it.
+
+It is deliberately calm:
+- no points, streaks, rankings or progress percentages;
+- no AI chatbot, and no AI grading;
+- no registration wall.
+
+Help is always available and is never a penalty.
+
+## Two ways to learn
+
+### Quick Start: Quick Practice
+
+A short round of **12 questions**, each with a different way of thinking about code. The questions follow a fixed learning order, from storing a value to applying a pattern in a new setting.
+
+| # | Method | What the learner does |
+|---|---|---|
+| 1 | Catch the bubble | Pick, from floating bubbles, the line that stores a value |
+| 2 | Put code in order | Arrange scattered lines into a program that works (independent lines may swap) |
+| 3 | Map the words | Sort phrases from a word problem into *Given*, *Work out* and *Show* |
+| 4 | Predict the output | Type what Python will print, then check it against a real run |
+| 5 | Find the bug | Click the faulty line in a short program |
+| 6 | Change a value | Watch a loop run, change its bound, predict the new output, then run it |
+| 7 | Walk an if / else | Follow the condition, choose the branch that runs, then the shared next line |
+| 8 | Fill a loop table | Complete a running total one loop pass at a time |
+| 9 | Place the indentation | Put each line in the main flow, the loop body or the if body |
+| 10 | Grow the route | Choose which line runs next; the path is checked against Python's real trace |
+| 11 | Grow the value | Predict a variable's value after each line, checked against the real trace |
+| 12 | Use it somewhere new | Order the reasoning steps for a new situation and leave out a tempting wrong step |
+
+- **Pace.** At the start, the learner chooses timed or untimed. Time never affects the learning record.
+- **Feedback.**
+  - A correct answer shows **Pass!** and moves on.
+  - A wrong answer explains why and lets the learner try again.
+  - After 3 wrong answers a hint appears; after 5, the learner may skip, and the skip is recorded honestly.
+- **More than one round.** There are 48 questions: four authored contexts for each method (scores, shopping, weather, reading). Reopening Quick Practice on the same device moves on to the next set.
+- **Replay levels.** Basic, Intermediate and Hard change the numbers.
+- **Finish page.** It lists every question with its explanation and offers a real program to write.
+
+### Staged training: Basics, Combined, Advanced
+
+| Stage | Problems | Idea |
+|---|---|---|
+| **Basics** | 34 | One Python rule per problem: sequence, variables, numbers, text, lists, loops, choices, `while`, nested loops, string tools, functions, dictionaries, tuples, sets, `try`/`except`, classes, modules, comments. Each problem shows the rule as "How Python reads it", "In symbols" and "One more example". |
+| **Combined** | 17 | Two or more rules in one realistic problem. The page links the problem's words (**Problem Anatomy**) to a **plan** and to the code. The learner can ask for a **Hint**, which teaches the reasoning without touching the code, or for **Next Step**, which reads the learner's own code and adds exactly one step. |
+| **Advanced** | 6 | Programs built from functions, dictionaries, classes and **several files that import each other**. The learner first puts the human reasoning in order; this **unlocks the pseudocode plan**. They then write the code in file tabs and run it against several test cases, including edge cases. A reference answer is available after a Run, and viewing it is recorded honestly. |
+
+## What makes it different
+
+- **Everything is connected.** Problem words ↔ logic ↔ pseudocode ↔ Python ↔ the actual run. A learner can see *why* each line exists.
+- **Two kinds of help, kept apart.**
+  - **Hint** has five authored categories and never edits code.
+  - **Next Step** adds one atomic action, chosen by analysing the learner's current code against an authored step graph. It never copies a model answer line by line, and Undo restores the exact previous code.
+- **Two checks, not one.** A program can print the right number the wrong way. For example, `print(15)` instead of adding and storing two values. Each problem checks the output **and** whether the intended idea was actually used.
+- **Real Python in the browser.** Code runs in Pyodide (CPython compiled to WebAssembly) inside a Web Worker.
+  - **Stop** always works, even on an infinite loop.
+  - **Step Through** replays the real execution line by line, with variable values.
+- **Honest records.** Completion, the help used and the scaffold level are kept separate. A learner who saw code-revealing help is never labelled "Independent".
+- **Private by default.** Progress is saved on the device first and can be exported or deleted. Optional cloud saving uses Supabase. A guest identity is created only after the first answer, and the site says honestly when work is saved only on this device.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Quick Practice](docs/portfolio/2-quick-practice.png) **Quick Practice:** one of the 12 question methods | ![Basics](docs/portfolio/3-basics-run.png) **Basics:** a real Python run with both checks |
+| ![Combined](docs/portfolio/4-combined-hint.png) **Combined:** problem words linked to the plan, and a Hint that teaches without touching the code | ![Advanced](docs/portfolio/5-advanced.png) **Advanced:** put the reasoning in order to unlock the plan |
+
+## How it works
+
+| Layer | Technology |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Editor | Monaco |
+| Python runtime | Pyodide 314 (Python 3.14) in a dedicated Web Worker |
+| Code analysis | Tree-sitter Python (WebAssembly) |
+| Persistence | IndexedDB on the device; optional Supabase (anonymous or email account, row-level security) |
+| Hosting | Vercel |
+| Tests | Vitest (unit), Playwright (browser and cross-browser smoke tests) |
+
+Design rules the code follows:
+
+- **Content is data.** Problems, step graphs, hints and question packs are versioned, declarative content. Content validation checks every cross-reference, and every authored output was verified with real Python.
+- **Pure logic, thin UI.** The Step Engine, assessment, evidence and scaffold policies are pure TypeScript modules. They have no React or editor imports and are unit-tested in isolation.
+- **No LLM.** All help is deterministic and authored, and learner code is never sent to an AI service.
+
+## Run it locally
+
+Requirements: **Node 24** and **npm 11** (exact versions are pinned in `package.json`).
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000/problem/add-two-numbers` for the authored problem, connected phrase/logic/pseudocode mappings, Problem Anatomy, execution contract, five-category Hint and separate Next Step. Next Step analyses current source each time and applies at most one verified action. Targeted repairs require explicit acceptance; uncertain source opens authored help. Undo Next Step restores the exact preceding source without erasing code-exposure history. The root route is Welcome; its guest entry opens a locally continuous 13-task session. The Phase 1 infrastructure preview remains at `/inspect/infrastructure`. Both share ordinary editable Python in Monaco, Tree-sitter syntax inspection, Run, Stop, bounded output/errors and actual-trace inspection. The problem route shows separate functional/concept findings, a current-attempt label and honest local-save status. A compatible saved attempt restores exact source and assistance history on reload in this browser. Assessment, plans, repair consent and native/targeted undo capabilities start fresh; Run again before claiming current functional success. Wait for Saved locally before closing; storage failure or abrupt shutdown can lose unsaved work. Local learning works without configuration. Optional Supabase identity and durable sync are implemented but have not passed hosted verification. When configured and synced, cloud history is available through export and reconciliation; automatic cross-device editor restoration is not implemented. Skill evidence, rematch and authored transfer policy are implemented.
+Open http://localhost:3000. The build steps copy Monaco, the Tree-sitter parser and Pyodide from `node_modules` into `public/vendor/` and `public/workers/`, so no CDN is used.
 
-The dev/build commands prepare local Monaco, parser/Wasm, and Pyodide assets from installed packages. Generated `public/vendor/` and `public/workers/` are ignored by Git. Do not use a remote CDN or manually edit these generated files.
+Everything works without configuration; progress is then saved on the device only. To enable cloud saving, follow the [Supabase setup guide](docs/supabase-setup-owner-guide.md) and put only the project URL and publishable key in `.env.local`.
 
-## Verify
+## Quality checks
 
 ```sh
-npm run typecheck
-npm run lint
-npm run validate:content
-npm test
-npm run build
+npm run typecheck          # TypeScript
+npm run lint               # ESLint, zero warnings
+npm run validate:content   # every problem, step graph and question pack
+npm test                   # unit tests (Vitest)
+npm run build              # production build
 npx playwright install chromium
-npm run test:e2e
-npx playwright install firefox webkit
-npm run test:smoke
+npm run test:e2e           # browser tests against the production build on port 3100
+npm run test:smoke         # Chromium, Chrome, Edge, Firefox and WebKit
 ```
 
-Playwright starts the **production build** on `127.0.0.1:3100`; that port must be free. It shuts down its server after the suite. The full regression suite uses Chromium; the smoke suite checks Chromium, installed Chrome and Edge, Firefox, and WebKit. On Linux CI, install browser system dependencies with `npx playwright install --with-deps chromium firefox webkit`; CI runs the three portable engines. Failure traces and the HTML report are generated in ignored test-output directories.
+Latest local run (7 December 2026):
+- 1,757 unit tests passed;
+- 419 of 420 browser tests passed. The remaining test is a known load-sensitive one: it passes when run on its own and is logged for a fix.
 
-Content validation retains the M1.1 compatibility view and checks the M1.2 composition: seventeen canonical skills, two compatibility records, nine workspaces, twenty micros and three declared transfers. It also checks the original planning/assessment fixtures, the synthetic infrastructure fixture, the technical error registry and the separately evidenced boundary rule. Hint reveals retain category, strength, band and code-revealing status. Next Step records requests, resolution, exposure/application, consent, undo/redo and rejection separately. Classification remains attempt-scoped; mastery and cloud persistence remain deferred. M2.2 session witnesses are also validated. See [M1.2 architecture](docs/architecture/m1-2-collections.md) for the exact Loop/Average subset, repair predicate and preservation limits.
+Every push to GitHub also runs the CI workflow on Linux.
 
-Unit 2 adds pure semantic recognition under `lib/step-engine/`, with real Tree-sitter tests and a browser adapter bundled at `/vendor/analysis/semantic.js`. The adapter is verified directly by browser tests; it does not introduce learner-facing assessment or code edits. It reports completed/incomplete/uncertain/absent actions with source evidence, and treats unsupported forms conservatively. Consumers must reject stale results using `isRecognitionCurrent` before using their ranges. See the Unit 2 review for supported forms and limitations.
+> When `.env.local` holds Supabase settings, blank them for browser tests:
+> `NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY= npm run build` (and likewise for `npx playwright test`).
 
-Unit 3 adds `selectNextAction` and the browser adapter `/vendor/analysis/next-action.js`. Proposals contain one action/recovery reason, authored Hint metadata, or structural completion; they contain no generated Python or edit ranges. Consumers must check `isProposalCurrent` against the current source/content and latest runtime evidence. These adapters have no learner-facing controls or source-editing capability.
+## Project status
 
-Unit 4 adds `planSafeEdit` and `/vendor/analysis/planner.js`. One correlated proposal can produce one insertion or an acceptance-required constrained syntax repair, validated by real reparse and semantic recognition on an in-memory string copy. Planning never changes Monaco. Consumers must check `isPlanCurrent` against source, versions, selection and latest runtime evidence. Ambiguous placement/provenance/repairs return authored Hint metadata. The planner has no editor controls. See the [Unit 4 review](docs/phase-2-unit-4-review.md) for the supported subset and verification evidence.
+The site is a **public beta** ([decision 0020](docs/decisions/0020-public-beta-testing.md)). The full V0.1 release still needs:
+- a full screen-reader test;
+- hosted checks of account recovery, privacy between accounts, deletion and retention;
+- a trial with beginner learners;
+- speed checks on ordinary devices;
+- an Australian privacy and legal review. The [privacy notice](docs/privacy-notice-draft.md) is still a draft.
 
-Unit 5 adds the narrow Monaco transaction adapter and an editor-independent application controller, composed at `/vendor/analysis/application.js`. Browser tests exercise exact one-operation application, explicit repair consent, fresh reanalysis, rollback, native undo and typed in-memory assistance events. The controller revalidates through Unit 4 before mutation; the adapter temporarily makes the editor read-only during bounded post-edit verification. Other programmatic writers must respect this transaction. See the [Unit 5 review](docs/phase-2-unit-5-review.md) for EOL handling, race guards, rollback and undo limits.
+The current list is in [open items](docs/open-items.md), and the gates are in [release readiness](docs/release-readiness.md).
 
-Unit 6 composes those boundaries at `/vendor/analysis/learner.js`. The React panel contains presentation and keyboard controls; an editor-independent flow owns request freshness and in-memory evidence. The learner editor port adds native undo-stack identity for sequential undo/redo without relaxing any edit-plan correlation. Each successful action shows the authored step explanation, relevant phrase/logic mapping and current high-confidence code ranges. Structural completion is only a no-edit status, never a correctness or mastery label.
+## Documentation
 
-Unit 7 adds pure assessment under `lib/assessment/` and an in-memory evidence coordinator under `features/assessment/`. Functional checks use only the latest correlated real Run and exact stdout `"15\n"`, without trimming or ignoring extra output. Trace capture is inspection; use Run for this check. Concept checks independently require a current coherent two-input/addition/distinct-storage/output evidence chain. Direct print and `print(15)` can pass functionally while leaving the concept incomplete. Unsupported syntax forms stay uncertain. Every source change, including Next Step, undo and redo, invalidates prior runtime evidence even when earlier text is restored; a fresh Run is required. Hint use does not change either verdict. Assessment does not edit code or calculate attempt independence.
+- [Product specification](Product_Specification_v1.0.md): the single source of truth for learner behaviour
+- [Decision records](docs/decisions/): every product decision, numbered and dated
+- [Acceptance evidence](docs/acceptance-evidence.md): which test proves which acceptance criterion
+- [Curriculum map](docs/v0.1-curriculum-map.md) and [content inventory](docs/v0.1-content-inventory.md)
+- [Architecture notes](docs/architecture/): runtime, Step Engine, persistence, trace replay
+- [Portfolio summary](docs/portfolio/README.md): short descriptions in English and Chinese
+- [Repository instructions](AGENTS.md): rules for anyone changing the code
+- `LOG.md` and `PROMPTS.md`: the full working log and the product owner's instructions
 
-Unit 8 adds the pure `attempt-assistance-v1` policy under `lib/evidence/` and append-only in-memory coordination under `features/attempt/`. Both current assessment results must pass before a completed label is possible. Distinct visible code-revealing requests determine Independent (zero), Guided Independent (one) or Supported (two or more). Preview, application and redo of the same Next Step request count once; Undo, cancellation and rollback retain exposure. Each authored code-revealing Hint reveal uses its stable event ID as a separate request, while non-code-revealing Hints preserve strength metadata without blocking Independent. Foreign attempt/problem/content evidence cannot affect the current label. Source changes return classification to Incomplete until fresh passing evidence exists. The rematch flag is only a typed signal for later policy. Classification never edits code, runs Python, opens help, or schedules a session.
+## Credits
 
-Unit 9 adds native IndexedDB behind `lib/persistence/` and a continuity coordinator under `features/persistence/`. Schema 1 records stable attempt identity, pinned content/policy versions, exact source, revisions/timestamps and Hint/Next Step histories. Manual source saves debounce for 350 ms; assistance saves immediately. Compare-and-swap transactions reject competing tab revisions. Invalid/incompatible records remain untouched and learning continues in memory with a warning. Current analysis and Run are rebuilt after restoration; no executable plan, repair consent or undo stack is persisted. New browser Next Step requests use UUIDs. Editor code exposure is forwarded synchronously before pending post-edit verification, allowing already-displayed assistance to be saved while verification is pending. See [local continuity architecture](docs/architecture/unit-9-local-continuity.md) for limits and failure semantics. Reflection Gate, mastery/transfer, sessions, cloud persistence and all LLM functionality remain deferred.
-
-See [Phase 1 architecture](docs/architecture/phase-1.md) for contracts, lifecycle, limits, and scope; see [Phase 1 review](docs/phase-1-review.md) for the verified results and complete file inventory.
-
-Unit 10 adds confirmed **Reset source** within the same attempt (help stays, exact pre-reset source is retrievable), **Start new attempt** (archive the closing attempt, begin with starter code and a unique ID), **Export local learning data** and **Delete local learning data**. Conflict recovery explicitly reloads saved data after consent or preserves the current draft with saving paused; it does not merge tabs. Export is a versioned JSON download, with any unsaved memory draft labelled separately. Delete clears the authorised product store and creates a fresh attempt atomically; failure preserves prior data and reports an error. Historical findings are descriptive, never current Run authority. See [Unit 10 architecture](docs/architecture/unit-10-local-lifecycle.md) for storage/validation and failure boundaries. No import, cloud sync, account data, mastery, session or LLM feature is included.
-
-Unit 11 adds actual execution replay on the problem route, now labelled **Step Through**: one actual worker execution followed by bounded Previous/Next/Play/Pause replay, pre-line variable state, source-free Monaco highlights and confident authored meaning links. Any source change invalidates the trace, including Undo; reload and attempt lifecycle transitions never restore trace authority. Step Through is inspection, so use normal Run for functional assessment. It adds no code-revealing assistance. Raw traces stay transient and are excluded from local export. See [trace replay architecture](docs/architecture/unit-11-trace-replay.md) and [Unit 11 review](docs/phase-2-unit-11-review.md).
-
-Unit 12 adds short authored explanations beside the original current normal-Run error for NameError, SyntaxError, TypeError, ZeroDivisionError and IndexError. Unknown errors keep their raw report and an honest unsupported notice. Exact source/revision/attempt/run correlation governs the paragraph, optional source-line decoration and learner-controlled existing Hint/Debug actions. Source changes, Undo and lifecycle recovery invalidate teaching authority; no error history is added to local persistence/export. Explanations do not edit source, diagnose misconceptions or change assessment/assistance policy. See [teaching-error architecture](docs/architecture/unit-12-teaching-errors.md) and [Unit 12 review](docs/phase-2-unit-12-review.md).
-
-Unit 13 replaces persistent prose with a validated authored five-node logic flow and four-line pseudocode. Visible results require an explicit current Run; edits collapse earlier output and require Run again. The unchanged assessment/classification and assistance policies continue internally, with a read-only local inspection port for audit/tests instead of learner event timelines. Next Step feedback and Why are adjacent to its control, loading failure offers Retry, and eligible Undo/active Stop are state-dependent. Step Through starts on the first actual source-line event while retaining earlier events for Previous; a table shows real bounded variables. See [Unit 13 architecture](docs/architecture/unit-13-learner-ux.md) and [review](docs/phase-2-unit-13-review.md). No Focus Mode, live debugger, new curriculum or LLM dependency is included.
-
-M1.1 adds direct workspaces at `/problem/shopping-subtotal` and `/problem/travel-distance`, using the same verified runtime, atomic Next Step, separate checks and problem-scoped local continuity. The shopping workspace also offers phrase-role annotation and a draft reasoning plan without changing Python. `/inspect/micro-interactions` is a minimal untimed content-inspection harness for the twelve authored micros; it is not Session UI or evidence of learner eligibility/mastery. The V2-to-V3 transfer relationship is declared, not an automatic learner transfer award. Loops, average workspaces, sessions, adaptive scaffolding and cloud persistence remain deferred. See [M1.1 architecture](docs/architecture/m1-1-content.md) and [review](docs/m1-1-review.md).
-
-M2.1 adds `/lab`: three Code Arrange presentations of frozen content, rectangular cards with keyboard order/indent controls, independent order and indentation findings, real Pyodide Play and bounded trace replay. Captured stdout progress is additive and versioned; normal Run output and previous trace semantics remain unchanged. A count-up Practice Timer ends only at explicit Finish task, never a deadline or correctness gate. Local latest snapshots restore cards and finished/elapsed state; execution is always fresh after reload. Lab keys share the existing product store so product-wide deletion clears them. Legacy workspace export reports these records as omitted unsupported data. No workspace source is changed, and supplied code does not establish syntax recall. M2.2 now composes these activities into a session; mastery and cloud persistence remain deferred.
-
-M2.2 adds Welcome ? `/session` ? one existing full Problem Workspace ? the same session ? factual completion/review. The pure seeded planner enforces 10?15 distinct tasks, max-three form use, prerequisites and exactly one workspace; Code Arrange remains Sequence. The first entry uses the approved safe 13-task Variables path, with reviewed orientation before implementation. Pinned session plans, latest responses, bounded meaningful events and scoped Lab state persist locally; storage failures remain honest visit-only states. No mastery, adaptation, final evidence summary or cloud feature is added. See [session architecture](docs/architecture/m2-2-session.md) and [review](docs/m2-2-review.md). Earlier unit descriptions retain their historical scope; M2.2 is the current session boundary.
+The product owner defined the product: they wrote the specification, designed the learning approach, made every product decision and reviewed each stage in the browser. The code was written with AI coding assistants (Claude Code and Codex) working under the owner's direction.

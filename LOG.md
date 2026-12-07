@@ -812,3 +812,106 @@ The owner asked me to finish everything I can do alone, then send them their own
 - **GitHub Linux CI:** the `main` run for `0f4d645` passed audit, typecheck, lint, content validation, unit tests, build and secret audit, then stopped at browser case 194/413. Its assertion expected the cloud-configured local-save explanation in CI, where cloud variables are absent. The test now checks the common visible save status in both configurations. A new run is needed after the next push; the old run is not green.
 - **Recheck of the CI fix:** the changed browser case passed once with the configured Supabase build and again after a production build with both public Supabase environment values deliberately blank, matching CI. The normal configured build was restored afterward. The homepage and local-attempt browser files passed 28/28, and typecheck, lint, content validation, 1,747 unit tests and the production build passed again after the public-beta copy update.
 - **Open before broad promotion/full V0.1:** the [privacy notice](docs/privacy-notice-draft.md) remains a draft and needs an Australian privacy/legal review under specification §25. Hosted two-account RLS isolation, email linking and recovery, cloud deletion/retention, ordinary-device speed, the full screen-reader pass and novice observation remain to be recorded. Public beta availability does not close these gates.
+
+## 2026-12-07 · Latest public-beta commits, CI investigation and owner pause
+
+- **Further commits and deployment:** `7ff7ca8` added a public-site Quick Practice smoke check and limited the Vercel bypass header to protected previews; `17deb22` recorded the public-beta scope; `d0a4e11` logged the rollout; `a890901` made the smoke distinguish a confirmed anonymous-auth HTTP 429 from an ordinary cloud-save failure; `14fa242` explained the limit in beta guidance; `579d138` recorded the repeated public smoke and local fallback. These commits were pushed to `release/v0.1-readiness` and fast-forwarded onto `main`. Production served the latest beta copy, and the working tree was clean at `579d138` before this log-only edit.
+- **Production observations:** unauthenticated requests to `/` and `/session?new=1` returned HTTP 200. The owner’s Google Form returned HTTP 200. The latest production smoke passed 10/10 in Chromium, Chrome, Edge, Firefox and WebKit: first-question Quick Practice and real Python Run/Stop/replay. In a rapid multi-browser run, the first anonymous Supabase Auth request succeeded and later ones received HTTP 429; those browsers continued locally and displayed the truthful local-only save status. This does not establish cloud saving under classroom-scale shared-IP load.
+- **Linux CI failure investigated:** GitHub Actions run `47756442699` for `d0a4e11` passed the earlier gates and 412 of 413 Chromium browser tests, then failed `tests/e2e/twelve-scenes.spec.ts` case “Task 2 timeout keeps the arranged lines and offers an untimed continuation.” After the test advanced Playwright’s clock by 61 seconds, the expected “Time is up for this try.” text did not appear. The captured failure state still showed “30s remaining.” The same full Chromium suite had passed 413/413 on local Windows. This points to timing drift in the legacy scene’s chained one-second timeout under Linux CI load, but the cause is not confirmed by a passing fix. The current test also installs a fake clock before opening the scene, which may affect local-save timing. No timer code or test was changed after this investigation.
+- **Planned but not executed:** use an elapsed-time deadline for the 30/60-second legacy scene countdown, reset that deadline on retry, then test timeout through Playwright clock fast-forward; consider increasing the CI job limit from 50 to 60 minutes because the failed run took about 48 minutes and skipped later smoke work. Run targeted and full relevant checks, push the fix, and verify a green GitHub run before calling the release gate passed. This is a proposed next step, not completed work.
+- **State at the owner’s pause:** GitHub Actions run `47758355917` for `579d138` was still in progress when checked; its result was not yet known. The owner explicitly paused the previous run and asked only for the attempts and progress to be recorded here. No further functional change, commit, push or deployment is part of this log-only update.
+
+## 2026-12-07 · Review of the project and the log (PROMPTS 75–76)
+
+- **Commit and push (PROMPTS 75):** the other agent did this before I acted. Everything up to `579d138` is on `main` and live, including decisions 0013 and 0016 from this session. Nothing of mine is waiting to be committed.
+- **CI:**
+  - The last two GitHub runs failed: `47725461676` and `47756442699`. The cause is the Task 2 countdown test in `twelve-scenes.spec.ts` on Linux.
+  - Run `47758355917` (`579d138`) was still in progress at 06:22 UTC.
+  - The last green run is `13c06fb`.
+- **Documents behind the code:**
+  - **Specification.** It does not yet mention decisions 0017–0020. Its §5 and §7.2–7.3 still describe the Warm-up from decision 0013, which new practices no longer use. The countdown in scenes 1–2 is an exception to P10, recorded only in decision 0017.
+  - **`docs/acceptance-evidence.md`.** AC-03 and AC-04 still cite the Warm-up and 10/13/15 tasks. New practices have exactly 12 scenes.
+  - **`PROMPTS.md`.** The owner's instructions to the other agent are missing (see the note after entry 76).
+- **Uncommitted:** the other agent's last LOG entry ("owner pause") and this entry.
+
+## 2026-12-07 · CI fix, specification catch-up, "Pass!" (PROMPTS 77)
+
+- **CI cause:**
+  - The saved-v3 scene countdown (`features/session/twelve-scene.tsx`) took one second per timeout. Each next second was scheduled only after React redrew.
+  - Under Playwright's fake clock, and on a loaded Linux runner, redraws lag. So `clock.runFor(61 s)` ran only about half the ticks, which matches the "30s remaining" captured in CI.
+- **Fix:**
+  - The countdown now stores a fixed deadline and computes the remaining time from it, with a 250 ms interval.
+  - "Try again" sets a new deadline.
+  - A slow page can no longer stretch the time.
+  - The v4 per-question `RoundClock` already worked this way.
+- **CI time limit:** the job limit rose from 50 to 60 minutes (`.github/workflows/ci.yml`). The failed runs took 41–48 minutes.
+- **"You Pass!" is now "Pass!"** in `features/session/twelve-scene.tsx`, the browser and smoke tests, and decision 0018 (wording note).
+- **Specification updated to the 12-question rounds** (P10, the Quick Practice starting and presentation section, the §7.2 table, §7.3, §7.4, AC-03, AC-06):
+  - 12 questions, each method once, in prerequisite order;
+  - Basic, Intermediate and Hard replay;
+  - "Pass!", then the round moves on automatically;
+  - hint after 3 wrong answers, skip after 5;
+  - the pace choice;
+  - the countdown exception.
+  Saved v1–v3 practices keep their rules.
+- **Found and flagged:**
+  - Policy v4's timed mode puts a clock on all 12 questions. When it runs out, it records a timeout and moves on.
+  - Decision 0017 had allowed only the narrow v3 exception: two scenes, pause and choose.
+  - The specification now describes the v4 behaviour as implemented, and the owner is asked to confirm it.
+  - A timeout creates no skill evidence, because round answers create none.
+- **New tests:** two unit tests in `unit/twelve-scenes.test.ts` cover v4 expiry. Before them, `expireAndAdvance` had no test.
+- **`docs/acceptance-evidence.md`:** AC-03, AC-04 and AC-06 now cite the twelve-scene tests and the exception.
+- **Targeted checks:** `e2e/twelve-scenes.spec.ts` and `e2e/student-feedback.spec.ts` passed 27/27 (each test run 3 times); `unit/twelve-scenes.test.ts` passed 8/8.
+
+## 2026-12-07 · 48 Quick Practice questions and later guest sign-up (PROMPTS 78, decision 0021)
+
+- **Owner asked:**
+  - Learners see the same Quick Practice questions every time. They want more questions.
+  - What is needed for more people to save to the cloud?
+- **Owner chose:**
+  - four contexts per method, 48 questions;
+  - create the guest cloud identity only after the first learning action.
+- **Questions (scene revision 4):**
+  - Three new packs for all 12 methods: shopping, weather and reading, in `content/interactions/twelve-scene-packs.ts`. Pack 0 is the old content.
+  - They differ in bug type, operation, branch direction, loop bound and nesting, not only in names.
+  - The first round on a device is pack 0. Each later round takes the next pack, named in the seed (`basic:r2:<id>`).
+  - New rounds pin `contentVersion: 4`. Saved revision 3 rounds are unchanged, and no database migration is needed.
+- **Code made data-driven:**
+  - The renderer's hard-coded values now come from each scene: bound change, loop values and column, tree start label, printed name, order feedback and line-task text.
+  - `lib/content/scene-trace.ts` checks each scene's recorded route, output and values.
+- **Real Python:**
+  - Every new program was run in CPython 3.14 with a line tracer before authoring.
+  - `e2e/scene-packs.spec.ts` runs each new pack's prediction, changed bound and both trees in Pyodide inside the real round, and checks the pack rotation.
+- **Bug found and fixed:** in question 6, the changed bound was saved as a draft that the session validator rejected, so local saving could fail. The validator now accepts exactly the authored new bound as a draft field.
+- **Later sign-up:**
+  - `IdentityState` gained `waiting`.
+  - `browser-session.ts` creates the anonymous identity only on an answer, finish, run, help, evidence, workspace link or sign-in email request.
+  - Before that, the status reads "Saved on this device. Cloud saving starts after your first answer."
+- **Tests and checks:**
+  - unit: `twelve-scenes` 13/13, quick-options passed, cloud-persistence 99/99;
+  - content validation: 48 distinct questions at every level;
+  - typecheck, lint, content validation and the secret audit (324 files): passed;
+  - all unit tests: 1,757/1,757 passed;
+  - production build (Supabase variables blanked): passed;
+  - browser tests: 419 passed and 1 failed, out of 420.
+- **The one browser failure:** `learning-summary.spec.ts:51` fails only inside the full run. Run alone it passed 4/4, and it also failed in the earlier PROMPTS 77 run, whose build did not include this work. It looks like a load-dependent flaky test, not a regression; it is recorded here for a later fix.
+- **Environment note:** `cloud-sync.spec.ts` reads the Supabase URL from `.env.local` on the test side. Run browser tests with the two `NEXT_PUBLIC_SUPABASE_*` variables blanked for both the build and Playwright. Otherwise one deletion test looks in the wrong local store.
+- **PROMPTS 77 check:** typecheck, lint, content, audit, 1,749 unit tests and the build passed. Browser tests: 411 passed and 2 failed: the same flaky test, plus `cloud-sync` because of the environment note above. Both pass on re-run.
+- **Docs:** decision 0021, a new specification bullet ("Four question packs"), and the AC-03 evidence.
+- **Owner actions for classroom use (Supabase dashboard, not code):**
+  - raise the anonymous sign-in limit (default 30 per hour per IP);
+  - set up custom SMTP for email;
+  - consider the Pro plan (from US$25 a month), which does not pause.
+
+## 2026-12-07 · Showcase README, timed rule confirmed, commit and push (PROMPTS 79)
+
+- **README** rewritten as a showcase page:
+  - what the site is, with the live and GitHub links;
+  - the two modes, with all 12 Quick Practice methods in a table;
+  - the three stages, what makes the site different, screenshots and the stack;
+  - how to run and check it, an honest status and the documentation links.
+  The old milestone history stays in the decision and review documents.
+- **Portfolio screenshot script:** the Quick Practice step now follows the twelve-question round (untimed, answer question 1).
+- **Timed rounds confirmed** by the owner: every question is timed, and a timeout moves the round on. This is recorded in specification P10, in AC-06 evidence and in decision 0018.
+- **Links checked without login:** the live site and the GitHub repository both return 200, and the repository is public.
+- **Not guaranteed:** reachability from every network. `vercel.app` and GitHub are often blocked or slow in mainland China, and this cannot be tested from here.
