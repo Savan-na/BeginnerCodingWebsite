@@ -7,12 +7,12 @@ Screenshots of the live site are in this folder at 1440 × 900. Retake them with
 | File | Shows |
 |---|---|
 | `1-homepage.png` | The homepage: Quick Start and the staged training |
-| `2-quick-practice.png` | One Quick Practice task, checked, with its reason |
+| `2-quick-practice.png` | Quick Practice, question 2 of 12: put a small program in order |
 | `3-basics-run.png` | A Basics problem after a real Python run, with both checks passed |
 | `4-combined-hint.png` | A Combined problem: problem words linked to the plan, and a Hint that teaches without touching the code |
 | `5-advanced.png` | An Advanced problem: put the reasoning in order before the plan opens |
 
-The figures below are true as of 6 December 2026 (commit `8094214`).
+The figures below are true as of 7 December 2026 (commit `957ef1a`).
 
 ---
 
@@ -32,7 +32,7 @@ Beginner Python is a free web app that teaches programming the way a patient tut
 - **Basics:** 34 problems, one rule each.
 - **Combined:** 17 problems that join several rules.
 - **Advanced:** 6 problems with functions, classes and several files.
-- **Quick Practice:** 10–15 varied short tasks from a pool of 40.
+- **Quick Practice:** rounds of 12 questions, each using a different way of thinking about code; 48 questions in all, rotating between rounds.
 
 **What makes it different.**
 - **Every step is connected.** The problem's words, a plan in plain pseudocode, the Python code and the actual run are linked, so a learner can see why each line exists.
@@ -41,7 +41,7 @@ Beginner Python is a free web app that teaches programming the way a patient tut
 - **Real Python, safely.** Code runs in the browser with Python compiled to WebAssembly, inside a background worker. Stop always works, even on an infinite loop, and a run can be replayed step by step.
 - **Respectful by design.** No sign-up wall, no points or streaks, no rankings and no AI grading. Learning data stays on the device and can be exported or deleted.
 
-**Built with.** Next.js, React and TypeScript, the Monaco editor, Pyodide (Python in WebAssembly) in a Web Worker, and Tree-sitter for code analysis. It is deployed on Vercel. 1,722 unit tests (Vitest) and 383 browser tests (Playwright) run before each release, and a smoke test covers Chrome, Edge, Firefox and Safari's engine.
+**Built with.** Next.js, React and TypeScript, the Monaco editor, Pyodide (Python in WebAssembly) in a Web Worker, and Tree-sitter for code analysis. It is deployed on Vercel. 1,757 unit tests (Vitest) and 420 browser tests (Playwright) run before each release, and a smoke test covers Chrome, Edge, Firefox and Safari's engine.
 
 **My role.** I defined the product: I wrote the specification, designed the learning approach and made every product decision. I reviewed each stage in the browser. The code was written with Claude Code, an AI coding assistant, working under my direction.
 
@@ -63,7 +63,7 @@ Beginner Python 是一个免费的 Python 入门学习网站，像一位耐心�
 - **基础：** 34 题，每题一个规则。
 - **综合：** 17 题，把几个规则合起来用。
 - **进阶：** 6 题，涉及函数、类和多文件。
-- **快速练习：** 从 40 个小练习里随机组成一组，每组 10–15 个，形式多样。
+- **快速练习：** 每轮 12 道题，每道用一种不同的思考方式；共 48 道，每轮轮换。
 
 **特色。**
 - **每一步都连起来。** 题目文字、伪代码计划、Python 代码和实际运行结果互相对应，学习者能看到每一行代码为什么存在。
@@ -72,6 +72,6 @@ Beginner Python 是一个免费的 Python 入门学习网站，像一位耐心�
 - **真实的 Python。** 代码在浏览器里通过 WebAssembly 运行，放在后台线程里。即使写出死循环也能随时停止，还能逐步回放运行过程。
 - **尊重学习者。** 不强制注册，没有积分、连续打卡和排行榜，也不用 AI 打分。学习数据只保存在本机，可以导出或删除。
 
-**技术。** Next.js、React、TypeScript、Monaco 编辑器、Pyodide（运行在 Web Worker 里的 WebAssembly 版 Python）、Tree-sitter 代码分析，部署在 Vercel 上。每次发布前都会跑 1722 个单元测试（Vitest）和 383 个浏览器测试（Playwright），并在 Chrome、Edge、Firefox 和 Safari 内核上做冒烟测试。
+**技术。** Next.js、React、TypeScript、Monaco 编辑器、Pyodide（运行在 Web Worker 里的 WebAssembly 版 Python）、Tree-sitter 代码分析，部署在 Vercel 上。每次发布前都会跑 1757 个单元测试（Vitest）和 420 个浏览器测试（Playwright），并在 Chrome、Edge、Firefox 和 Safari 内核上做冒烟测试。
 
 **我的角色。** 我负责产品本身：写产品规格，设计教学方法，做所有产品决策，并在浏览器里逐个阶段验收。代码是在我的指导下，由 AI 编程助手 Claude Code 编写的。
