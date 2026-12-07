@@ -919,3 +919,4 @@ The owner asked me to finish everything I can do alone, then send them their own
 - **Pushed** 3e3f05b, f46c918, 957ef1a and dc2584f to `release/v0.1-readiness` and `main`.
 - **Live site after the Vercel deploy:** three fresh rounds showed score, price and temperature, so the packs rotate. Portfolio screenshots were retaken from the live site, and `docs/portfolio/README.md` figures were updated.
 - **CI run 47776757849 (957ef1a):** failed only because `unit/broader-topic-micros.test.ts` timed out. It plans 300 sessions, which took 6.1 s against the 5 s default; it is not related to this work. The test now has a 30 s limit. The earlier e2e countdown failure did not recur at the unit stage.
+- **CI run 47777236701 (191517b) passed** on Linux: unit, browser and smoke tests (Chromium, Firefox, WebKit). This is the first green CI since `13c06fb`. The "Remote CI" row is removed from `docs/open-items.md`.
