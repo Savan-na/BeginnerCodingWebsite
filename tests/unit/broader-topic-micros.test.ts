@@ -66,7 +66,7 @@ describe("broader-topic short tasks", () => {
     const first = planSession("first-session-v1", 13, firstEligibility);
     expect(first.kind).toBe("plan");
     if (first.kind === "plan") for (const t of first.plan.tasks) expect(broaderTopicMicros.some((m) => m.id === t.contentId)).toBe(false);
-  });
+  }, 30_000); // 300 planned sessions: allow for slower CI runners than the 5 s default.
 
   it("Variables and Loops scopes leave out the topics that are not theirs", () => {
     const loopsOnly = new Set(broaderTopicMicros.filter((m) => m.topicId === "loops").map((m) => m.id));

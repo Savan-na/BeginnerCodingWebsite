@@ -915,3 +915,7 @@ The owner asked me to finish everything I can do alone, then send them their own
 - **Timed rounds confirmed** by the owner: every question is timed, and a timeout moves the round on. This is recorded in specification P10, in AC-06 evidence and in decision 0018.
 - **Links checked without login:** the live site and the GitHub repository both return 200, and the repository is public.
 - **Not guaranteed:** reachability from every network. `vercel.app` and GitHub are often blocked or slow in mainland China, and this cannot be tested from here.
+
+- **Pushed** 3e3f05b, f46c918, 957ef1a and dc2584f to `release/v0.1-readiness` and `main`.
+- **Live site after the Vercel deploy:** three fresh rounds showed score, price and temperature, so the packs rotate. Portfolio screenshots were retaken from the live site, and `docs/portfolio/README.md` figures were updated.
+- **CI run 47776757849 (957ef1a):** failed only because `unit/broader-topic-micros.test.ts` timed out. It plans 300 sessions, which took 6.1 s against the 5 s default; it is not related to this work. The test now has a 30 s limit. The earlier e2e countdown failure did not recur at the unit stage.
