@@ -1,6 +1,8 @@
 import {expect,test} from "@playwright/test";
 
 test("current homepage previews and Quick Practice save work on the deployed site",async({page})=>{
+  const authResponses:number[]=[];
+  page.on("response",response=>{const url=new URL(response.url());if(url.hostname.endsWith(".supabase.co")&&url.pathname.startsWith("/auth/v1/"))authResponses.push(response.status());});
   await page.goto("/");
   await expect(page.getByRole("heading",{name:"12 Ways to think"})).toBeVisible();
   const shots=page.getByTestId("quick-shot-carousel").locator("img");
@@ -15,5 +17,9 @@ test("current homepage previews and Quick Practice save work on the deployed sit
   await expect(page.getByText("You Pass!")).toBeVisible();
   await expect(page.getByTestId("session-progress")).toContainText("Question 2 of 12",{timeout:6000});
   await expect(page.getByTestId("session-save")).toHaveText("Saved on this device.");
-  if(process.env.SMOKE_REQUIRE_CLOUD==="1")await expect(page.getByTestId("cloud-save-status")).toHaveText("Saved to cloud for this identity.",{timeout:30000});
+  if(process.env.SMOKE_REQUIRE_CLOUD==="1"){
+    console.log(JSON.stringify({browser:test.info().project.name,authResponses}));
+    if(authResponses.includes(429))await expect(page.getByTestId("cloud-save-status")).toHaveText("Learning continues on this device. Cloud saving is unavailable.");
+    else await expect(page.getByTestId("cloud-save-status")).toHaveText("Saved to cloud for this identity.",{timeout:30000});
+  }
 });
