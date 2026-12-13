@@ -453,3 +453,32 @@ body:has(main.workspace-page, main.practice-page) .site-footer button { backgrou
 :is(.workspace-page, .practice-page) .rule-says samp { font-family: var(--mono); color: var(--err); }
 :is(.workspace-page, .practice-page) .rule-says[data-error="false"] samp { font-family: inherit; color: var(--warn); }
 :is(.workspace-page, .practice-page) .rule-says-label { font-weight: 600; }
+
+.editor-toolbar kbd { margin-inline-start: .55em; padding-inline-start: .55em; border-inline-start: 1px solid currentColor; font: 500 .75em var(--mono); }
+.workspace-page .editor-card > .region-bar {
+  padding-inline-start: 0;
+  background: var(--surface);
+}
+.workspace-page #source-heading {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-inline: 14px;
+  border-top: 2px solid var(--accent-panel);
+  border-inline-end: 1px solid var(--line);
+  background: #1e1e1e;
+}
+.workspace-page #source-heading .region-sub {
+  color: var(--ink);
+  font-size: .86rem;
+}
+.workspace-page .editor-toolbar .controls {
+  padding-inline-end: 12px;
+  border-inline-end: 1px solid var(--line);
+}
+.workspace-page .pane-tabs [role="tab"][aria-selected="true"] {
+  background: var(--surface);
+  box-shadow: inset 0 -2px var(--accent-panel);
+}

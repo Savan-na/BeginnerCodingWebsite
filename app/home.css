@@ -15,13 +15,13 @@
 .home-continue:empty + .home-path-link { margin-left: auto; }
 .home-path-link:hover { color: var(--ink); background: var(--surface-3); }
 .home-inner { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 40px 0 96px; }
-.home-page .button.primary { background: var(--brand); border: 0; color: #fff; border-radius: 10px; padding: 14px 28px; font-weight: 700; font-size: 1.05rem; text-decoration: none; box-shadow: 0 4px 0 #004a85, 0 12px 30px rgb(0 120 212 / .35); }
+.home-page .button.primary { background: var(--brand); border: 0; color: #fff; border-radius: 10px; padding: 14px 28px; font-weight: 700; font-size: 1.05rem; text-decoration: none; box-shadow: none; }
 .home-page .button.primary:hover { background: var(--brand-hover); filter: none; }
 
 /* ===== ① Quick Start: the whole box opens Quick Practice ===== */
 .quick-box { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center; gap: 34px; min-height: 430px; padding: 48px 0 0 54px; border-radius: 12px; overflow: hidden; cursor: pointer;
-  background: linear-gradient(105deg, #19344b 0%, #1b262f 53%, #1b1d1f 100%); transition: background-color .2s ease; }
-.quick-box:hover { background: linear-gradient(105deg, #21425e 0%, #1d2c38 53%, #1b1d1f 100%); }
+  border: 1px solid #354451; background: radial-gradient(ellipse at top right, #20384a, transparent 65%), #151b22; transition: background-color .2s ease; }
+.quick-box:hover { border-color: #64829b; }
 .quick-text { align-self: center; padding-bottom: 48px; }
 .quick-kicker { margin: 0 0 10px; font: 600 .8rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #75beff; }
 .home-page h1 { font-size: clamp(2.4rem, 4vw, 3.45rem); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 18px; color: #fff; }

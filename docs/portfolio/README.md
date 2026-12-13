@@ -18,13 +18,17 @@ The figures below are true as of 7 December 2026 (commit `957ef1a`).
 
 ## English
 
+### Try the design decision
+
+Open [Add two numbers](https://beginner-coding-website.vercel.app/problem/add-two-numbers). The task asks you to store 5 and 10, calculate their sum, and print the stored result. Try `print(15)`: Python prints the expected number, but the concept check still asks for the calculation. Now assign the two inputs to names, store their sum in a third variable, and print that variable. The output stays the same; the evidence of learning changes. This distinction is why the app runs Python and analyses its structure separately.
+
 ### One line
 
 A browser-based Python course for complete beginners that teaches them to think in steps: every problem links its words, the plan, the Python code and the real run.
 
 ### Short version (about 80 words)
 
-Beginner Python is a free web app that teaches programming the way a patient tutor would: one idea at a time. Learners link a problem's words to a plan, then to real Python that runs in the browser. A Hint explains the reasoning without touching their code; Next Step adds exactly one line. Correct output alone is not enough: each problem also checks that the intended idea was used. No sign-up, no ads, no AI chatbot. Progress stays on the learner's device.
+Beginner Python is a free web app that teaches programming the way a patient tutor would: one idea at a time. Learners link a problem's words to a plan, then to real Python that runs in the browser. A Hint explains the reasoning without touching their code; Next Step offers at most one programming action and lets the learner decide whether to apply it. Correct output alone is not enough: each problem also checks that the intended idea was used. No sign-up, no ads, no AI chatbot. Progress stays on the learner's device.
 
 ### Longer version
 
