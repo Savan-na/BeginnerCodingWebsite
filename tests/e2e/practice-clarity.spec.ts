@@ -105,5 +105,5 @@ test("homepage road opens a topic's first Basics problem; continue strip appears
   await expect(page).toHaveURL(/\/practice-path\?problem=/);
   await expect(page.locator("main")).toContainText("Make a function");await expect(page.getByTestId("single-concept-problem")).toContainText("Define a function cheer");
   await page.goto("/");
-  await expect(page.locator(".home-continue").getByRole("link", { name: /^Basics/ })).toContainText("Make a function");
+  await expect(page.locator(".home-continue").getByRole("link", { name: /^Resume Basics/ })).toContainText("Make a function");
 });

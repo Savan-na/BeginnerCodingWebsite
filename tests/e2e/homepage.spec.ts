@@ -115,9 +115,11 @@ test("the homepage ends with every open item and its timing", async ({ page }) =
   }
 });
 
-test("the homepage workspace entry supports a keyboard run without changing source", async ({ page }) => {
+test("the Combined workspace supports a keyboard run without changing source", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Open Python workspace" }).click();
+  await page.getByRole("link", { name: "Choose a stage" }).click();
+  await page.getByTestId("stage-carousel").getByRole("button", { name: "Combined", exact: true }).click();
+  await page.getByTestId("stage-open").click();
   await expect(page.getByTestId("editor-status")).toHaveAttribute("data-state", "ready");
   await page.locator(".monaco-editor .view-lines").first().click();
   await page.keyboard.type("print(314)");

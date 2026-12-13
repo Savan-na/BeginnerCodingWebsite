@@ -34,7 +34,7 @@
 .quick-box:hover .quick-shot { translate: 0 -6px; }
 
 /* ===== ② Staged training: a carousel of the three real pages ===== */
-.stages-box { margin-top: 28px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 32px; padding: 26px 32px 20px 48px; border-radius: 12px;
+.stages-box { scroll-margin-top: calc(var(--bar-h) + 12px); margin-top: 28px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 32px; padding: 26px 32px 20px 48px; border-radius: 12px;
   background: linear-gradient(105deg, #1d3a33 0%, #1d2c29 53%, #1b1d1f 100%); }
 .stages-box .quick-kicker { color: #4ec9b0; }
 .home-page .stages-text h2 { margin: 0 0 18px; color: #fff; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1.1; letter-spacing: -.025em; }
