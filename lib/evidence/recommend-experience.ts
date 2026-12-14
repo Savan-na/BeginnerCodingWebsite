@@ -33,7 +33,7 @@ export function recommendExperience(input:readonly LearningEvidence[],seed:strin
     const misconception=rows.slice(-36).some(r=>r.misconceptionRuleId&&p.primarySkillId===r.skillId&&!rows.some(later=>later.taskId===r.taskId&&later.occurredAt>r.occurredAt&&successful(later)))?0:1;
     const supported=rows.filter(r=>r.kind==="workspace"&&r.functional==="pass"&&r.concept==="pass"&&r.assistance==="code-revealing").at(-1);
     const relation=bundle.registry.transfers.find(t=>t.targetProblemId===p.id&&rows.some(r=>r.taskId===t.sourceProblemId&&r.functional==="pass"&&r.concept==="pass"));
-    const assistance=relation?.sourceProblemId===supported?.taskId?0:1;
+    const assistance = supported && relation?.sourceProblemId === supported.taskId ? 0 : 1;
     const context=relation?0:rows.some(r=>r.contextId===p.contextId)?2:1;
     const lastForm=rows.map(r=>r.form).lastIndexOf(form);
     return {p,kind,priority:[weak,misconception,assistance,context,lastForm]};

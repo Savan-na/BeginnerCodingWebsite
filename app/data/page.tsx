@@ -11,7 +11,7 @@ export default function Page() {
     <p className="intro">Your learning work is saved in this browser so you can come back to it, and in the cloud only if cloud saving is available and turned on. You do not need an account. Below you can download a copy of everything saved, or delete it.</p>
     <ul className="intro">
       <li>Saved: your code, the help you used, and your session progress.</li>
-      <li>Not saved: anything you type is not recorded keystroke by keystroke, and no raw execution traces are kept.</li>
+      <li>Not saved: a keystroke-by-keystroke history or raw execution traces.</li>
     </ul>
     <p><Link href="/">Back to home</Link></p>
   </main>;

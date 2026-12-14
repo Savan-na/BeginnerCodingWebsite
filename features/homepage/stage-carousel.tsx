@@ -10,9 +10,9 @@ import { Chevron } from "../ui/chevron";
  * focus. Like Quick Start, the main button on the left opens the stage shown; the picture opens it too.
  */
 const SLIDES = [
-  { id: "basics", name: "Basics", who: "One rule per problem, checked twice.", href: "/practice-path", src: "/home/basics.jpg" },
-  { id: "combined", name: "Combined", who: "Problem, plan and code linked, with Hint and Next Step.", href: "/problem/add-two-numbers?from=path", src: "/home/combined.jpg" },
-  { id: "advanced", name: "Advanced", who: "Functions, classes and files, with test cases.", href: "/practice-path/advanced", src: "/home/advanced.jpg" },
+  { id: "basics", name: "Basics", who: "Practise one Python rule at a time.", href: "/practice-path", src: "/home/basics.jpg" },
+  { id: "combined", name: "Combined", who: "Combine familiar rules to solve a problem, with help when needed.", href: "/problem/add-two-numbers?from=path", src: "/home/combined.jpg" },
+  { id: "advanced", name: "Advanced", who: "Solve a longer problem and check it with different inputs.", href: "/practice-path/advanced", src: "/home/advanced.jpg" },
 ];
 
 export function StageCarousel() {
@@ -58,7 +58,7 @@ export function StageCarousel() {
         {/* Not a Tab stop: the stage buttons and arrows move it (browsers would otherwise focus the scroller itself). */}
         <div className="stages-track" ref={track} onScroll={onScroll} tabIndex={-1}>
           {SLIDES.map((s, i) => <Link key={s.id} href={s.href} className="stages-slide" aria-roledescription="slide" aria-label={`${s.name}: ${s.who} Open ${s.name}`} data-on={i === active || undefined} tabIndex={-1}>
-            <span className="stages-shot"><Image src={s.src} alt="" width={1440} height={900} sizes="(max-width: 960px) 100vw, 680px" priority={i === 0} /></span>
+            <span className="stages-shot"><Image unoptimized src={s.src} alt="" width={1440} height={900} sizes="(max-width: 960px) 100vw, 680px" priority={i === 0} /></span>
           </Link>)}
         </div>
         <button type="button" className="stages-arrow" data-side="next" aria-label="Next stage" onClick={() => go(active + 1)}><Chevron direction="right" /></button>

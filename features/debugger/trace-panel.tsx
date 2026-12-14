@@ -41,14 +41,16 @@ export function TracePanel({ state, onAction, onSeek, stepIds, problem, onMappin
         {printed !== null ? <pre data-testid="trace-printed">{printed || "Nothing printed yet."}</pre> : <p className="note">Not recorded for this run.</p>}
       </div>
       <div className="trace-side">
-        <table className="trace-variables"><caption>Values before this step runs</caption><thead><tr><th scope="col">Variable</th><th scope="col">Value</th></tr></thead><tbody>{variablesAt(trace, event).map(({ name, value }) => {
+        <table className="trace-variables"><caption>{event.event === "line" ? "Values before this line runs" : "Values at this event"}</caption><thead><tr><th scope="col">Variable</th><th scope="col">Value</th></tr></thead><tbody>{variablesAt(trace, event).map(({ name, value }) => {
           const before = previous?.find((item) => item.name === name)?.value;
-          const changed = !!value && (!before || before.display !== value.display) && state.index > 0;
-          return <tr key={name} data-testid={`trace-variable-${name}`} data-changed={changed}><th scope="row">{name}</th><td>{value ? <><code>{value.display}</code>{changed && <span className="trace-changed">{before ? "changed" : "just set"}</span>}</> : "Not created yet"}</td></tr>;
+          // Adjacent trace events can belong to different calls. Without a recorded
+          // frame ID, report snapshot differences, not assignment or creation.
+          const changed = !!value && !!before && (before.kind !== value.kind || before.display !== value.display);
+          return <tr key={name} data-testid={`trace-variable-${name}`} data-changed={changed}><th scope="row">{name}</th><td>{value ? <><code>{value.display}</code>{changed && <span className="trace-changed">Previous snapshot: <code>{before?.display}</code></span>}</> : "Not created yet"}</td></tr>;
         })}</tbody></table>
         {!Object.keys(event.locals).length && <p className="note">No local values were captured at this step.</p>}
       </div>
-      <details className="trace-about"><summary>About this replay</summary><p className="note">Drag the slider or use Previous and Next. Pause pauses replay only. Hover a variable in your code to see its value at this step.</p><p className="note">Line steps show values before the line executes. Values are bounded recorded copies, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per step; a name marked “Not created yet” can also be absent from this captured frame. None is a captured value, not a missing name.</p><p className="note">Use Run for the checks. Previous, Next and Play read recorded steps; Pause stops replay movement only.</p></details>
+      <details className="trace-about"><summary>About this replay</summary><p className="note">Drag the slider or use Previous and Next. Pause pauses replay only. Hover a variable in your code to see its value at this step.</p><p className="note">Line steps show values before the line executes. Previous snapshot compares recorded displays, not assignments. The snapshots may come from different calls. Values are bounded recorded copies, not live objects. Long, deep, container or unsupported values may be abbreviated. At most 32 local names are captured per step; a name marked “Not created yet” can also be absent from this captured frame. None is a captured value, not a missing name.</p><p className="note">Use Run for the checks. Previous, Next and Play read recorded steps; Pause stops replay movement only.</p></details>
     </div>}
     <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
   </section>;

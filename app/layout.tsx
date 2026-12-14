@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./workspace.css";
 import "./practice.css";
+import "./workspace-layouts.css";
 import "./session.css";
 import "./home.css";
 import { CloudAccount } from "../features/persistence/cloud-account";

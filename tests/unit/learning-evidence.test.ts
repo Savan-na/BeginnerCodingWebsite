@@ -133,6 +133,11 @@ describe("scaffold, recommendation, summary and versioning",()=>{
   it("Lab C alone never claims implementation prerequisites",()=>{const rows=sessionObservations(completed("code-arrange:student_marks_total")).filter(r=>r.kind==="code-arrange"&&r.taskId==="student_marks_total");const e=evidenceEligibility(rows);expect(e.orientedSkillIds.includes("construct_loop")).toBe(false);expect(e.transferSourceIds).toEqual([]);});
   it("temporary structure request preserves observations exactly",()=>{const rows=[row()],before=structuredClone(rows);scaffoldFor(rows,"combine_store_display",true);expect(rows).toEqual(before);});
   it("an invalid seed cannot invent an available path",()=>expect(recommendExperience([row()],"")).toBeNull());
+  it("does not recommend an assisted rematch when neither support nor a matched relation exists", () => {
+    const recommendation = recommendExperience([row()], "no-assisted-rematch");
+    expect(recommendation).not.toBeNull();
+    expect(recommendation?.reason).not.toBe("assisted-success-new-context-rematch");
+  });
   it("validated repeated misconception remains auditable and prevents promotion",()=>{
     const r=row("collection_boundary_repair",{skillId:"detect_boundary_error",dimension:"debugging/transfer",outcome:"fail",functional:"fail",concept:"fail",completion:"incomplete",misconceptionRuleId:"off_by_one_boundary",misconceptionPolicyVersion:"indexed-length-plus-one-v1",misconceptionEvidenceIds:["runtime:run:error"]});
     const later={...r,id:"second",runId:"second",misconceptionEvidenceIds:["runtime:second:error"],occurredAt:"2026-10-07T01:00:00.000Z"};const a=deriveEvidence([r,later],r.skillId,r.dimension);expect(a.state).toBe("exploring");expect(a.temporarySupport).toBe(true);expect(a.rule).toContain("unresolved");expect(a.misconceptionIds).toEqual(["off_by_one_boundary"]);

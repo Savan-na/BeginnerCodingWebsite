@@ -3,6 +3,7 @@
 // Quick Practice frames are taken from one fresh untimed session in authored order.
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { URL } from "node:url";
 
 const base=process.argv[2]??"http://127.0.0.1:3200";
 mkdirSync("public/home",{recursive:true});
@@ -43,7 +44,8 @@ for(const shot of [
   {name:"advanced",path:"/practice-path/advanced",ready:"main"},
 ]){
   const stageBrowser=await chromium.launch();
-  const stageContext=await stageBrowser.newContext({viewport:{width:1440,height:900},reducedMotion:"reduce",colorScheme:"dark"});
+  const stageContext=await stageBrowser.newContext({viewport:{width:1440,height:900},reducedMotion:"reduce",colorScheme:"dark",
+    storageState:{cookies:[],origins:[{origin:new URL(base).origin,localStorage:[{name:"beginner-python-workspace-view",value:"two"}]}]}});
   const stagePage=await stageContext.newPage();
   await stagePage.goto(base+shot.path,{waitUntil:"domcontentloaded"});
   await stagePage.locator(shot.ready).first().waitFor({timeout:90000});

@@ -186,7 +186,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     if (!handle) return;
     const decoration = traceDecoration(handle);
     const event = replay.status === "ready" ? replay.trace?.events[replay.index] : undefined;
-    decoration.show(event && replay.trace && replayController.current && isTraceCurrent(replay.trace, replayController.current.sourceContext()) ? traceLine(replay.trace.context.source, event) : null);
+    decoration.show(event?.event === "line" && replay.trace && replayController.current && isTraceCurrent(replay.trace, replayController.current.sourceContext()) ? traceLine(replay.trace.context.source, event) : null);
     return () => decoration.dispose();
   }, [handle, replay]);
   useEffect(() => {

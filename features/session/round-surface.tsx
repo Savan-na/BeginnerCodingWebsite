@@ -26,8 +26,8 @@ export function RoundSurface({record,bar,change,go}:{record:SessionRecord;bar:Re
     <main className="round-stage" data-testid="learning-session" data-session-id={record.id} data-task-index={index} data-seed={record.plan.seed} data-complete={!!record.completedAt}>
       {!record.roundMode?<section className="round-pacing" data-testid="round-pacing">
         <p className="scene-kicker">{sessionDifficulty} · twelve different questions</p><h2>Choose your pace</h2>
-        <p>Choose once for this round. Your choice applies to all 12 questions.</p>
-        <div><button type="button" className="primary" onClick={()=>change(current=>beginRound(current,"timed",now()))}>Continue with a timer</button><button type="button" onClick={()=>change(current=>beginRound(current,"untimed",now()))}>Continue without a timer</button></div>
+        <p>Practise at your own pace without a timer, or try a timed round. Your choice applies to all 12 questions.</p>
+        <div><button type="button" onClick={()=>change(current=>beginRound(current,"timed",now()))}>Continue with a timer</button><button type="button" className="primary" onClick={()=>change(current=>beginRound(current,"untimed",now()))}>Continue without a timer</button></div>
         <p className="round-pacing-note">Timed: 30 seconds for question 1, 60 seconds for most questions, and 120 seconds for each execution tree. The clock begins when each question appears.</p>
       </section>:record.completedAt?<section className="round-finish">
         <h2>Round complete</h2><p>Open any row to review the question and its full explanation.</p>

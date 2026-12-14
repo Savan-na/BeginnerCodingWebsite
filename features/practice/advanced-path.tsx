@@ -1,4 +1,5 @@
 "use client";
+import { LayoutPicker } from "../problem/layout-picker";
 import { useCallback, useEffect, useState } from "react";
 import type { AdvancedProblem } from "../../content/schema/advanced";
 import { completedWithAnswer, emptyPracticeRecord, isCompleted, openPracticeStore, withCompletion, type PracticeRecord } from "../../lib/persistence/practice-store";
@@ -62,6 +63,7 @@ export function AdvancedPathView({ problems }: { problems: AdvancedProblem[] }) 
           {statusOf(problem) === "completed" ? "✓ Completed" : "✓ Completed after viewing the reference answer"}</span>} />}
       <p className="practice-save" data-state={storage} role="status">{storage === "unavailable" ? "Progress is not saved on this browser." : storage === "saved" ? `${done} of ${problems.length} advanced done · saved on this browser` : ""}</p>
     </header>
+    <LayoutPicker chooseOnEntry />
     {problem
       ? <AdvancedProblemView key={problem.id} problem={problem} status={statusOf(problem)} onComplete={complete}
           nextTitle={next?.title ?? null} onNext={() => next && open(next.id)} />

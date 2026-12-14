@@ -1,4 +1,5 @@
 "use client";
+import { LayoutPicker } from "../problem/layout-picker";
 import { useCallback, useEffect, useState } from "react";
 import type { PracticePath, SingleConceptProblem } from "../../content/schema/practice";
 import { basicsOf, firstUnfinished, nextBasic } from "../../lib/practice/practice-policy";
@@ -64,6 +65,7 @@ export function PracticePathView({ path }: { path: PracticePath }) {
         status={isCompleted(record, problem.id, problem.version) && <span className="practice-done" data-testid="practice-completed">✓ Completed</span>} />}
       <p className="practice-save" data-state={storage} role="status">{storage === "unavailable" ? "Progress is not saved on this browser." : storage === "saved" ? `${done} of ${basics.length} basics done · saved on this browser` : ""}</p>
     </header>
+    <LayoutPicker chooseOnEntry />
     {problem && group && rule
       ? <SingleConceptProblemView key={problem.id} problem={problem} rule={rule} completed={isCompleted(record, problem.id, problem.version)}
           onComplete={complete} nextTitle={next?.title ?? null} onNext={() => next && open(next.id)} />

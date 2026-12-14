@@ -1,0 +1,202 @@
+/* Match the dark surfaces and primary accent shared by Home and Quick Practice. */
+.layout-picker {
+  position: relative;
+  display: flex;
+  flex: none;
+  min-height: 30px;
+  justify-content: flex-end;
+  padding: 2px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.layout-picker[data-layout-entry="false"] > .layout-choice-card {
+  position: absolute;
+  z-index: 42;
+  inset: 100% 8px auto auto;
+  width: min(calc(100% - 16px), 640px);
+  box-shadow: 0 10px 32px #0009;
+}
+.layout-picker[data-layout-entry="true"] {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 16px;
+}
+.practice-shell:has([data-layout-entry="true"]) > :is(.practice-problem, .practice-loading) {
+  display: none;
+}
+.layout-choice-card {
+  width: min(100%, 640px);
+  padding: clamp(16px, 4vw, 32px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.layout-choice-card h2 { margin: 0 0 20px; font-size: clamp(1.2rem, 3vw, 1.8rem); }
+.layout-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.layout-choice-card .note { margin: 16px 0 0; }
+:is(.workspace-page, .practice-page) .layout-choices button {
+  display: grid;
+  flex: 1 0 135px;
+  justify-items: center;
+  gap: 9px;
+  min-height: 90px;
+  padding: 12px 8px;
+  border: 2px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+:is(.workspace-page, .practice-page) .layout-choices button[aria-pressed="true"] {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+:is(.workspace-page, .practice-page) .layout-choices button[aria-pressed="false"]:hover {
+  background: var(--surface-2);
+}
+.layout-mini {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-rows: 1fr;
+  width: 64px;
+  height: 38px;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+}
+.layout-mini i { border-radius: 1px; }
+.layout-mini i:nth-child(1) { grid-area: problem; background: #a7c5a6; }
+.layout-mini i:nth-child(2) { grid-area: plan; background: #dcc07f; }
+.layout-mini i:nth-child(3) { grid-area: code; background: #63796d; }
+.layout-mini i:nth-child(4) { grid-area: results; background: #92b1dd; }
+[data-layout="two"] .layout-mini { grid-template-areas: "problem plan plan" "problem code code" ". results results"; }
+[data-layout="one"] .layout-mini { grid-template-areas: "problem" "plan" "code" "results"; }
+[data-layout="side"] .layout-mini { grid-template-areas: "problem plan plan results" "problem code code results" "problem code code results"; }
+.layout-picker button:is([aria-pressed="true"], :focus-visible) .layout-mini { transform: scale(1.2); }
+@media (hover: hover) {
+  .layout-picker button:hover .layout-mini { transform: scale(1.2); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layout-mini { transition: transform 120ms ease; }
+}
+
+@media (min-width: 1001px) {
+  /* Leave room for the editor and for keyboard growth below the layout control. */
+  .practice-shell .results-dock:not([data-open="false"]) { flex-basis: var(--results-h, 30%); }
+  .workspace-page .workspace-shell { height: calc(100dvh - 26px); min-height: 550px; }
+  .workspace-page .workspace-shell > .learning-workspace { flex: 1; height: auto; min-height: 0; }
+  .workspace-page .workspace-shell:has([data-workspace-layout="two"]) .learning-workspace {
+    grid-template-columns: minmax(240px, min(var(--problem-w, 33%), calc(100% - 425px))) 5px minmax(0, 1fr);
+  }
+}
+@media (min-width: 1180px) {
+  .workspace-page .workspace-shell:has([data-workspace-layout="side"]) .learning-workspace,
+  .practice-shell:has([data-workspace-layout="side"]) .practice-problem {
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 3.3fr);
+  }
+  :is(.workspace-shell, .practice-shell):has([data-workspace-layout="side"]) :is(.splitter-x, .splitter-panel, .splitter-results) { display: none; }
+  .workspace-page .workspace-shell:has([data-workspace-layout="side"]) .workspace-main:has(> .context-pane:not([hidden])) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(285px, 1fr);
+    grid-template-rows: minmax(0, var(--row-plan)) 5px minmax(160px, 2fr);
+  }
+  .workspace-page .workspace-shell:has([data-workspace-layout="side"]) .context-pane:not([hidden]) {
+    grid-area: 1 / 2 / -1 / 3;
+    border-left: 1px solid var(--line);
+  }
+  .workspace-page .workspace-shell:has([data-workspace-layout="side"]) .context-pane[data-open="false"] {
+    align-self: start;
+  }
+  .practice-shell:has([data-workspace-layout="side"]) .practice-code:has(> .results-dock:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(285px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .practice-shell:has([data-workspace-layout="side"]) .results-dock:not([hidden]) {
+    grid-area: 1 / 2 / -1 / 3;
+    border-left: 1px solid var(--line);
+  }
+  .practice-shell:has([data-workspace-layout="side"]) .results-dock[data-open="false"] { align-self: start; }
+}
+/* Below sidebar width, keep the choice accessible and show results below code. */
+body:has(.workspace-shell [data-workspace-layout="one"]) { overflow: auto; }
+.workspace-page .workspace-shell:has([data-workspace-layout="one"]),
+.practice-shell:has([data-workspace-layout="one"]) { height: auto; min-height: calc(100dvh - 26px); }
+.workspace-page .workspace-shell:has([data-workspace-layout="one"]) .learning-workspace,
+.practice-shell:has([data-workspace-layout="one"]) .practice-problem {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: 12px;
+}
+:is(.workspace-shell, .practice-shell):has([data-workspace-layout="one"]) .panel-splitter { display: none; }
+.workspace-page .workspace-shell:has([data-workspace-layout="one"]) .workspace-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace-page .workspace-shell:has([data-workspace-layout="one"]) .code-column,
+.practice-shell:has([data-workspace-layout="one"]) .practice-code-region { min-height: 330px; }
+.workspace-page .workspace-shell:has([data-workspace-layout="one"]) .context-pane[data-open="true"],
+.practice-shell:has([data-workspace-layout="one"]) .results-dock[data-open="true"] { min-height: 230px; }
+
+.workspace-page .workspace-shell [data-testid="trace-position"] {
+  background: var(--info-soft);
+  border-color: var(--accent-panel);
+  color: var(--info-ink);
+}
+.workspace-page .workspace-shell .trace-variables :is(th, code) { color: var(--ink); }
+.workspace-page .workspace-shell .trace-changed {
+  display: block;
+  margin-inline-start: 0;
+  color: var(--info-ink);
+}
+.workspace-page .workspace-shell .trace-changed code { color: inherit; }
+.workspace-page .workspace-shell .trace-variables td { overflow-wrap: anywhere; }
+.workspace-page .workspace-shell .trace-variables tr[data-changed="true"] > * { background: var(--info-soft); }
+[data-guided] .focus-region[data-focus-region] { opacity: .86; }
+[data-guided] .focus-region[data-focus-region]:is(:hover, :focus-within) { opacity: 1; }
+/* Reserve cue space before pointerdown: advancing guided focus must not move its target. */
+:is(.workspace-shell, .practice-shell) [data-guided] .focus-region:is(
+  [data-focus-region="anatomy"], [data-focus-region="thinking"],
+  [data-focus-region="rules"], [data-focus-region="plan"]
+) { padding-top: 23px; }
+:is(.workspace-shell, .practice-shell) [data-guided] .focus-region:not([data-focus-region="code"])::before {
+  inset: 1px auto auto 4px;
+  max-width: calc(100% - 8px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: none;
+}
+.workspace-page .learning-workspace[data-focus="true"] :is(.problem-pane, .context-pane, .plan-body > :not(.goal-card, .plan-lane:first-of-type)),
+.workspace-page .learning-workspace[data-focus="true"] .flow-node[aria-pressed="false"] { opacity: .86; }
+.workspace-page .learning-workspace[data-focus="true"] :is(.problem-pane, .context-pane):focus-within { opacity: 1; }
+.workspace-page .workspace-shell .editor-card .component-status,
+.practice-page .practice-shell .practice-editor .component-status { color: #bccac4; }
+.workspace-page .workspace-shell .code-column { min-height: 0; }
+.workspace-page .workspace-shell .plan-body { overflow-wrap: anywhere; }
+:is(.workspace-page, .practice-page) :is(.workspace-shell, .practice-shell) .nav-home:hover { background: var(--brand-soft); }
+
+@media (max-width: 700px) {
+  .practice-shell:has([data-layout-entry="true"]) { min-height: calc(100dvh - 26px); }
+  :is(.workspace-shell, .practice-shell) .workspace-bar { gap: 6px; }
+  :is(.workspace-shell, .practice-shell) .site-nav { max-width: 100%; flex-wrap: wrap; }
+  :is(.workspace-shell, .practice-shell) .practice-path-bar { max-width: 100%; flex-wrap: wrap; }
+  :is(.workspace-shell, .practice-shell) .mode-note { display: none; }
+  .workspace-page .workspace-shell .context-pane[data-open="false"] { min-height: 0; }
+  :is(.workspace-shell, .practice-shell) .workspace-bar .workspace-title { flex: 1 1 180px; flex-wrap: wrap; gap: 3px 8px; }
+  .workspace-page .workspace-shell .workspace-bar .local-save { flex-basis: 100%; padding-inline: 0; }
+  .workspace-page .workspace-shell .local-save details[open] > :not(summary) { left: 0; right: auto; width: min(300px, 85vw); }
+  body:has(main.workspace-page, main.practice-page) .site-footer {
+    height: auto;
+    min-height: 26px;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    justify-content: flex-start;
+    padding-block: 6px;
+  }
+  body:has(main.workspace-page, main.practice-page) .site-footer .footer-data { max-width: 100%; flex-wrap: wrap; }
+  body:has(main.workspace-page, main.practice-page) .site-footer .footer-data [role="status"] { white-space: normal; }
+}

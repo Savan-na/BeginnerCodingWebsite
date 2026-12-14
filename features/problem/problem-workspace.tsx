@@ -1,4 +1,5 @@
 "use client";
+import { LayoutPicker } from "./layout-picker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProblemDefinition } from "../../content/schema/problem";
 import { CodeWorkspace } from "../code-editor/code-workspace";
@@ -65,6 +66,7 @@ export function ProblemWorkspace({ problem, topic }: { problem: ProblemDefinitio
       {boot && <WorkspaceHandoff problemId={problem.id} attemptId={boot.record.attemptId} continuity={boot.session} readFindings={readFindings} onContinue={setSessionContinue} />}
       <LocalSaveFeedback value={status} />
     </header>
+    <LayoutPicker />
     {boot ? <ActiveProblemWorkspace key={boot.generation} problem={problem} record={boot.record} continuity={boot.session} status={status} notice={notice} onNotice={setNotice} onRestore={restored} onFindingsReader={onFindingsReader} sessionContinue={sessionContinue} />
       : <p className="pane-empty">Opening your workspace. The problem and reasoning structure will be available before you start coding.</p>}
   </div>;

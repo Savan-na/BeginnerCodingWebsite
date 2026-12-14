@@ -462,6 +462,8 @@ Advanced completion needs every test case and the idea check to pass. It is not 
 
 Hint and Next Step stay on Combined only, the reference answer on Advanced only, and Step Through on Combined only.
 
+**Optional workspace layouts (decision 0022):** On first entry through Practice path, learners choose from three previews; Two columns is highlighted by default. The browser remembers the choice and hides the chooser. Change layout remains available without changing learning or runtime state. See [the presentation decision](docs/decisions/0022-cognition-first-workspace-presentation.md).
+
 Use three persistent conceptual regions:
 
 - **Left: Problem and meaning.** Prompt, phrase mapping, Problem Anatomy, and current goal.

@@ -27,7 +27,7 @@ export default function Page() {
         <div className="quick-text">
           <p className="quick-kicker">Quick Start</p>
           <h1 id="home-title">Learn Python by thinking in steps</h1>
-          <p className="quick-sub">12 different ways to think through Python, one step at a time.</p>
+          <p className="quick-sub">12 short questions to read, predict and reason about Python.</p>
           <Link className="button primary quick-go" href="/session?new=1" data-testid="quick-start">Start Quick Practice</Link>
         </div>
         <QuickShots />

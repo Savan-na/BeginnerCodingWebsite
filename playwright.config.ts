@@ -7,7 +7,14 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 30_000 },
   reporter: [["list"], ["html", { open: "never" }]],
-  use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://127.0.0.1:3100",
+    trace: "retain-on-failure",
+    // Existing lesson flows test a learner whose workspace view is already chosen.
+    // The first-visit layout suite overrides this with empty storage.
+    storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:3100",
+      localStorage: [{ name: "beginner-python-workspace-view", value: "two" }] }] },
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1 --port 3100",
