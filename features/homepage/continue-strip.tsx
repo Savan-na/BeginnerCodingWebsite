@@ -20,7 +20,7 @@ export function ContinueStrip() {
   const combined = combinedOf(validatedPracticePath).find((c) => c.id === combinedId);
   return <nav className="home-continue" aria-label="Continue where you left off">
     <ContinuePractice className="continue-practice" />
-    {basic && <Link className="continue-practice" href={`/practice-path?problem=${encodeURIComponent(basic.id)}`}>Basics <span>· {basic.title}</span></Link>}
-    {combined && <Link className="continue-practice" href={combinedHref(combined.href)}>Combined <span>· {combined.title}</span></Link>}
+    {basic && <Link className="continue-practice" href={`/practice-path?problem=${encodeURIComponent(basic.id)}`}>Resume Basics <span>· {basic.title}</span></Link>}
+    {combined && <Link className="continue-practice" href={combinedHref(combined.href)}>Resume Combined <span>· {combined.title}</span></Link>}
   </nav>;
 }

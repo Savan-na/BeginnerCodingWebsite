@@ -42,7 +42,7 @@ export function StageCarousel() {
     if (e.key === "ArrowLeft") { e.preventDefault(); go(active - 1); }
   };
   const current = SLIDES[active];
-  return <section className="stages-box" aria-roledescription="carousel" aria-labelledby="stages-title" onKeyDown={onKey} data-testid="stage-carousel" data-home-reveal="shown">
+  return <section id="practice-stages" tabIndex={-1} className="stages-box" aria-roledescription="carousel" aria-labelledby="stages-title" onKeyDown={onKey} data-testid="stage-carousel" data-home-reveal="shown">
     <div className="stages-text">
       <p className="quick-kicker">Staged training</p>
       <h2 id="stages-title">Basics, Combined, Advanced</h2>

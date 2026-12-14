@@ -2,7 +2,7 @@
 
 > **状态：产品与界面提案，供产品负责人、设计师和工程师评审；不是已实现功能清单，也不替代当前 V0.1 规范。** 2026-12-04。
 >
-> 当前产品的唯一实施与验收依据是 [Product_Specification_v1.0.md](Product_Specification_v1.0.md) 和已批准的 [实施决策](docs/decisions/0001-v01-implementation-policy.md)。当前运行、部署与测试说明见 [README.md](README.md)。本文件中改变学习流程、帮助强度、完成标准或 V0.1 范围的建议，须先形成产品决策并更新规范，再进入开发。
+> 当前产品的唯一实施与验收依据是 [Product_Specification_v1.0.md](../../Product_Specification_v1.0.md) 和已批准的 [实施决策](../decisions/0001-v01-implementation-policy.md)。当前运行、部署与测试说明见 [README.md](../../README.md)。本文件中改变学习流程、帮助强度、完成标准或 V0.1 范围的建议，须先形成产品决策并更新规范，再进入开发。
 
 ## 0. 这份提案要解决什么
 

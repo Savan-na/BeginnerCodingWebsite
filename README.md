@@ -3,6 +3,8 @@
 **Learn Python by thinking in steps.** A free, browser-based Python course for complete beginners. Every problem connects four things: the words of the problem, a plan in plain pseudocode, ordinary Python code, and what really happens when that code runs.
 
 **Live site:** https://beginner-coding-website.vercel.app (no sign-up needed)
+**Try the workspace:** [Add two numbers](https://beginner-coding-website.vercel.app/problem/add-two-numbers). Select a phrase in the problem, inspect its plan, then run your own Python. Compare the output check with the concept check.
+
 **Source:** https://github.com/Savan-na/BeginnerCodingWebsite
 
 > **Status: public beta.** The site is open for testing and feedback; there is a Feedback link in the footer. Some release checks are still open; the homepage lists them under "Not finished yet". See [Project status](#project-status).

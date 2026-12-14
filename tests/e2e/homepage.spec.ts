@@ -114,3 +114,22 @@ test("the homepage ends with every open item and its timing", async ({ page }) =
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
 });
+
+test("the Combined workspace supports a keyboard run without changing source", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Choose a stage" }).click();
+  await page.getByTestId("stage-carousel").getByRole("button", { name: "Combined", exact: true }).click();
+  await page.getByTestId("stage-open").click();
+  await expect(page.getByTestId("editor-status")).toHaveAttribute("data-state", "ready");
+  await page.locator(".monaco-editor .view-lines").first().click();
+  await page.keyboard.type("print(314)");
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.getByTestId("runtime-state")).toHaveText("finished", { timeout: 70000 });
+  await expect(page.getByTestId("context-pane")).toContainText("314");
+  const source = await page.evaluate(async () => {
+    const url = "/vendor/monaco/editor.js";
+    const monaco = await import(url) as typeof import("monaco-editor");
+    return monaco.editor.getEditors()[0].getValue();
+  });
+  expect(source.trimEnd()).toBe("print(314)");
+});

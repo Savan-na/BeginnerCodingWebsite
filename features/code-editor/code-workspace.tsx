@@ -270,7 +270,7 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
     if (fresh?.actions.hint && !active && !nextBusy) onHint?.(fresh.actions.hint.id);
   }} />;
   const executionControls = <div className="controls">
-    <button ref={runControl} className="primary" disabled={active || nextBusy} onClick={() => run("run")} data-focus-to="results">Run</button>
+    <button ref={runControl} title={problem ? "Run Python (Shift+Enter in the editor)" : undefined} className="primary" disabled={active || nextBusy} onClick={() => run("run")} data-focus-to="results">Run{problem && <kbd aria-hidden="true">Shift + Enter</kbd>}</button>
     <button className={problem ? "stop" : undefined} disabled={!active} onClick={() => { client.current?.stop(); if (problem) requestAnimationFrame(() => runControl.current?.focus()); }}>Stop</button>
     <button disabled={active || nextBusy} onClick={() => run("trace")}>{problem ? "Step Through" : "Capture trace"}</button>
   </div>;
@@ -289,7 +289,14 @@ export function CodeWorkspace({ helpOpen = false, onHelpOpen, hintControl, sessi
       {plan}
       <PanelSplitter kind="plan" label="Resize the plan" />
       <section className="panel code-column focus-region" aria-label="Code" data-focus-region="code" data-focus-cue="Click to start writing code">
-        <div className="editor-card">
+        <div className="editor-card" onKeyDownCapture={(event) => {
+          if (event.key !== "Enter" || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey ||
+              event.nativeEvent.isComposing || !(event.target instanceof Element) ||
+              !event.target.closest(".monaco-editor")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) runControl.current?.click();
+        }}>
           <div className="region-bar"><h2 id="source-heading" className="region-label">Code <span className="region-sub">main.py</span></h2><span className="spacer" />
             {continuity && localSaveStatus && onLifecycleNotice && onRestoreAttempt && <LocalDataControls statusHost={statusHost} session={continuity} problem={problem} handle={handle} readFindings={readFindings} status={localSaveStatus} disabled={active || nextBusy} notice={lifecycleNotice ?? ""} onNotice={onLifecycleNotice} onRestore={onRestoreAttempt} />}
           </div>

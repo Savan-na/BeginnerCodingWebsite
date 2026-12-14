@@ -21,7 +21,8 @@ async function run(page: Page) {
 
 test("a new visitor reaches the first single-concept problem in two actions", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Practice path", exact: true }).click();
+  await page.getByRole("link", { name: "Choose a stage", exact: true }).click();
+  await page.getByTestId("stage-open").click();
   await expect(page.getByTestId("single-concept-problem")).toHaveAttribute("data-problem-id", "basic_run_order");
   await expect(page.getByRole("link", { name: /Basics/ })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("problem-picker")).toHaveCount(0);
